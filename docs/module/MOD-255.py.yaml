@@ -115,7 +115,7 @@ functions:
     process: |-
       1. 削除の対象ごとに、[期限の確認](id:MOD-244#classes[WriteSession].methods[check_deadline]) をしてから、バージョン・参照・権限を確認する。種類の行が `sqlite` を持つ参照元は、`on_referenced: fail` の拒否には含め、参照の除外の計画には含めない。失敗した対象は `failed` の行にし、`atomic` なら最初の失敗を送出する
       2. 削除の時点の検査を、残りの文書ごとの `checker.check_delete` と、残りの文書をまとめた `checker.check_batch(on="delete", delete_ids=残りの文書の id)` で実行し、文書ごとの違反を合わせる。違反があれば `atomic` は送出し、`atomic` でなければその文書を `failed` にして残りで検査し直す（新規の違反が出なくなるまで繰り返す）
-      3. 参照元ごとに期限の確認をしてから、参照元の `related` から削除する文書を指す行を除き、`checker.check`（`on="write"`・`defer_batch=True`）に合格した参照元を記録する。全ての参照元を記録した後、書き換えた参照元をまとめて `checker.check_batch(on="write")` で検査し、違反があれば `ValidationFailedError` を送出する
+      3. 参照元ごとに期限の確認をしてから、参照元の `related` から削除する文書を指す行を除き、[スクリプトを使用しない検査](id:MOD-75#classes[DocumentChecker].methods[check_rules]) に合格した参照元を記録する。合格しない参照元があれば、残りの参照元へ進まない。続けて、違反した参照元までを [検査のスクリプトの並列の実行](id:MOD-468-2#functions[check_scripts]) で検査し、参照元の順で最初に違反のある 1 件の違反（スクリプトを使用しない検査・スクリプトの順）を `ValidationFailedError` で送出する。違反が無ければ、書き換えた参照元をまとめて `checker.check_batch(on="write")` で検査し、違反があれば `ValidationFailedError` を送出する
       4. 結果の行・受け付けた文書・参照を除外した文書とバージョン・参照の除外の計画を返却する
     unit_tests:
       - name: test_apply_deletes_when_deadline_passed
@@ -142,6 +142,12 @@ functions:
         condition: 1 件の対象を参照する、SQLite の種類の文書が 1 件。`on_referenced` は `fail`
         mock: 文書の検査（偽物）
         expected: '`DocumentReferencedError` が伝わり、`referrers` が SQLite の種類の文書の ID を持つ'
+      - name: test_apply_deletes_when_unlink_violations
+        case: 異常
+        summary: 参照元の順で最初の違反を返却する
+        condition: 1 件の対象を参照する文書が 3 件あり、`on_referenced` が `unlink`。2 件目がスクリプトの違反、3 件目がスキーマの違反
+        mock: 文書の検査（偽物）・`check_scripts`（受けた文書を記録する偽物）
+        expected: '`check_scripts` が 3 件で 1 回呼ばれ、2 件目の違反のみの `ValidationFailedError` が伝わる'
 visibility: internal
 test_files:
   - tests/unit/project_index/features/write/test_delete_apply.py

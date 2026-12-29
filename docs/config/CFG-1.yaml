@@ -1309,7 +1309,7 @@ settings:
     file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
     type: int
     required: false
-    default: '48'
+    default: '70'
     allowed: 17 以上の整数
     description: 書き込みの API が、要求を受けてから応答を返却するまでの上限（秒）。延長する場合は、呼び出し側の待ちも延長する
     reload: restart
@@ -1319,7 +1319,7 @@ settings:
     file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
     type: int
     required: false
-    default: '32'
+    default: '54'
     allowed: 1 以上で、`timeouts.write_api_response_sec` − 16 以下の整数
     description: 書き込みの API で、要求を受けてからファイルを書き換え始めてよい上限（秒）
     reload: restart

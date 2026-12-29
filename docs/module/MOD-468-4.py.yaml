@@ -1,0 +1,166 @@
+id: MOD-468-4
+visibility: internal
+title: content_check.py
+lead: '`replace` の `content` の構文を子プロセスで並べて確認する処理を受け持ち、書き込みの content_check.py を修正する際に参照する。'
+functions:
+  - name: check_contents
+    title: content の構文の並列の確認
+    kind: 関数
+    container: project_index/features/write/content_check.py
+    usecase: 書き込み
+    role: 検証
+    summary: '`content` の並びを子プロセスに分けて読み込み、内容ごとの読み込みの誤りを返却する'
+    description: |-
+      往復編集の読み込みは純 Python の CPU の処理のため、スレッドでは短縮できない。確認の処理（`load_roundtrip`）は変えないため、判定の結果も変わらない。
+      `ProcessPoolExecutor` は、実行中の処理を期限で止められないため使用しない。
+    scope: public
+    thread_safe: true
+    side_effects: 子プロセスを起動する
+    args:
+      - name: contents
+        title: content の並び
+        type: Sequence[str]
+        required: true
+        passing: positional
+        description: 操作の `content`
+      - name: slots
+        title: 検査の枠
+        type: CheckSlots
+        required: true
+        passing: keyword
+        description: 文書の検査が持つ枠
+      - name: timeout_sec
+        title: 制限時間
+        type: float
+        required: true
+        passing: keyword
+        description: 端末の設定の `timeouts.script_sec`
+      - name: deadline
+        title: 書き込みの期限
+        type: Deadline | None
+        required: true
+        passing: keyword
+        description: 書き込みの期限
+    returns:
+      type: dict[str, YamlLoadError | None]
+      description: '`content` → 読み込みの誤り（`None` は読み込める）。確認しなかった `content` は含まない'
+    process: |-
+      1. 重なりを除いた `content` の文字数の合計が `CONTENT_CHECK_MIN_CHARS` 未満の場合、空の辞書を返却する（子プロセスを起動せず、操作の適用の中で確認する）
+      2. 文字数の合計がそろうように、`CHECK_CONCURRENCY` 個の組に分ける（合計が最も小さい組へ順に加える）
+      3. 組ごとに、枠を確保して [確認の子プロセス](id:MOD-468-5#functions[check_stream]) を [スクリプトの実行](id:MOD-88#functions[run_script]) で起動する処理を作り（コマンドは `CONTENT_CHECK_COMMAND`、`cwd` はこのファイルのフォルダ）、[並列の実行](id:MOD-468-1#functions[run_parallel]) で実行する。制限時間は `timeout_sec` と期限までの残りの短い方にする
+      4. 標準出力の JSON の配列を、`content` ごとの `YamlLoadError` か `None` にする
+      5. 子プロセスが失敗した・出力の件数が一致しない組は、期限を確認した後に警告のログを出し、結果に含めない（操作の適用の中で確認する）
+    exceptions:
+      - name: WriteDeadlineExceededError
+        condition: 期限を過ぎた
+        message: 『期限』.期限の確認のまま
+    unit_tests:
+      - name: test_check_contents
+        case: 正常
+        summary: 直接の読み込みと同じ誤りを返却する
+        condition: '`CONTENT_CHECK_MIN_CHARS` を 1 にし、読み込める内容・構文の誤り・最上位が配列・タブの字下げ・キーの重複を含む 6 件'
+        mock: なし（本物の子プロセス）
+        expected: 誤りの `reason`・`line`・`column` が、内容ごとの `load_roundtrip` の結果と一致する
+      - name: test_check_contents_when_small
+        case: 正常
+        summary: 少ない内容では子プロセスを起動しない
+        condition: 合計が `CONTENT_CHECK_MIN_CHARS` − 1 文字と、ちょうど
+        mock: '`run_script`（呼ばれた数を数え、全て読み込める結果を返却する偽物）'
+        expected: 前者は空の辞書で 0 回、後者は 1 回以上呼ばれる
+      - name: test_check_contents_when_worker_failed
+        case: 正常
+        summary: 失敗した組を結果に含めない
+        condition: 2 つ目の組のみ `ScriptFailedError`
+        mock: '`run_script`（偽物）'
+        expected: 失敗した組の内容が結果に無く、ほかの組の結果を返却する
+      - name: test_check_contents_when_deadline_passed
+        case: 異常
+        summary: 期限を過ぎたら止める
+        condition: 残りの時間が 0 の期限
+        mock: '`run_script`（呼ばれた数を数える）'
+        expected: '`WriteDeadlineExceededError` で、1 回も呼ばれない'
+        exception: 期限を過ぎた
+  - name: record_content_errors
+    title: 操作の content の確認
+    kind: 関数
+    container: project_index/features/write/content_check.py
+    usecase: 書き込み
+    role: サービス
+    summary: '`replace` の `content` をまとめて確認し、結果を検査の状態に記録する'
+    scope: public
+    side_effects: '`session.checks.content_errors` を変更する'
+    args:
+      - name: session
+        title: 書き込みの作業状態
+        type: WriteSession
+        required: true
+        passing: positional
+        description: 置き換える文書と、検査の状態・期限を持つ
+      - name: checker
+        title: 文書の検査
+        type: DocumentChecker
+        required: true
+        passing: positional
+        description: 検査の枠と制限時間を使用する
+      - name: operations
+        title: 操作の並び
+        type: Sequence[Operation]
+        required: true
+        passing: positional
+        description: 適用する前の操作
+    returns:
+      type: None
+      description: '-'
+    process: |-
+      1. `content` を持つ `ReplaceOp` のうち、文書が `session.docs` にあり、種類の行が `records`・`sqlite` を持たず、日時を付けない（`writes_dates` が偽）ものの `content` を並べる（日時を付ける文書は、適用の中で読み込んだ値を使用するため除く）
+      2. [content の構文の並列の確認](id:MOD-468-4#functions[check_contents]) の結果を `session.checks.content_errors` に加える
+    exceptions:
+      - name: WriteDeadlineExceededError
+        condition: 期限を過ぎた
+        message: 『期限』.期限の確認のまま
+    unit_tests:
+      - name: test_record_content_errors
+        case: 正常
+        summary: 適用の中で読み込みを省ける content のみを確認する
+        condition: '`content` の `replace`・`data` の `replace`・無い文書の `replace`・日時を付ける種類の `replace`・`update`'
+        mock: '`check_contents`（受けた並びを記録する偽物）'
+        expected: 1 件目の `content` のみを受け取り、結果が `content_errors` に入る
+constants:
+  - name: CONTENT_CHECK_MIN_CHARS
+    title: 子プロセスで確認する文字数の下限
+    container: project_index/features/write/content_check.py
+    usecase: 書き込み
+    summary: '`content` の文字数の合計がこれ以上の場合に、子プロセスで確認する'
+    description: 8 コア・負荷平均 18 の計測で、13 万文字は直接の読み込みが 0.34 秒・4 プロセスが 0.35 秒で差が無く、141 万文字は 6.58 秒が 2.43 秒になった。差が出る範囲から、区切りのよい値にする。
+    value: '200_000'
+  - name: CONTENT_CHECK_COMMAND
+    title: 確認の子プロセスのコマンド
+    container: project_index/features/write/content_check.py
+    usecase: 書き込み
+    summary: 確認の子プロセスを起動するコマンド
+    description: '`-P` で、作業ディレクトリをモジュールの検索先に加えない（作業ディレクトリにある同じ名前のファイルを import しないため）。'
+    value: (sys.executable, "-P", "-m", "project_index.features.write.content_check_worker")
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `check_contents` | YAML の確認・load_roundtrip・子プロセス・並列 | [op_update.py](id:MOD-249) の `_content_text`（1 件を直接読み込む）、[judge_pool.py](id:MOD-417-2)（常駐の子プロセス） | 別に新規作成する。読み込みの処理は `load_roundtrip` を使用する。件数の多い要求のみで使用し、起動は 1 回 0.04 秒のため、常駐させない |
+    | `record_content_errors` | content・操作の並び・確認 | [dispatch.py](id:MOD-254) の `apply_operations` | 別に新規作成する。dispatch.py が行数の基準（400 行）に近いため、対象の選択をこのファイルに配置する |
+    | 内部の関数 `_groups`・`_check_group` と型 `_LoadError` | 分割・組・子プロセスの出力の検証 | 該当なし | `check_contents` の手順 2〜5 を切り出す |
+    | `CONTENT_CHECK_COMMAND` | 起動のコマンド・sys.executable | [judge_pool.py](id:MOD-417-2) の `_COMMAND`（別のモジュールを起動する） | 別に新規作成する。起動するモジュールが異なる |
+    | `CONTENT_CHECK_MIN_CHARS` | 下限・文字数 | 該当なし | 別に新規作成する |
+refs:
+  - to: IF-6
+    item: constraints[本文の文字列の置き換え]
+    type: requires
+    when: '`content` の構文の確認の方法を変える際に、違反の決まりと合わせる。'
+tags:
+  - name: action:書き込み
+    main: true
+  - name: action:検証
+  - name: topic:yaml
+  - name: topic:並列
+  - name: topic:性能
+  - name: scope:書き込み
+test_files:
+  - tests/unit/project_index/features/write/test_content_check.py

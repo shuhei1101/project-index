@@ -1,0 +1,81 @@
+$ uv run pytest tests/unit/ -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/fix-write-shorten-bulk-write-under-load/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-write-shorten-bulk-write-under-load
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 2488 items / 5 errors
+
+==================================== ERRORS ====================================
+_ ERROR collecting tests/unit/project_index/features/validation/test_check_slots.py _
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/fix-write-shorten-bulk-write-under-load/tests/unit/project_index/features/validation/test_check_slots.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/validation/test_check_slots.py:11: in <module>
+    from project_index.features.validation.check_slots import (
+E   ModuleNotFoundError: No module named 'project_index.features.validation.check_slots'
+_ ERROR collecting tests/unit/project_index/features/validation/test_markdown.py _
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/fix-write-shorten-bulk-write-under-load/tests/unit/project_index/features/validation/test_markdown.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/validation/test_markdown.py:9: in <module>
+    from project_index.features.validation.markdown import (
+E   ImportError: cannot import name 'uses_markdown' from 'project_index.features.validation.markdown' (/home/shuhei2441/repo/project-index/.claude/worktrees/fix-write-shorten-bulk-write-under-load/src/project_index/features/validation/markdown.py)
+_ ERROR collecting tests/unit/project_index/features/validation/test_parallel_checks.py _
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/fix-write-shorten-bulk-write-under-load/tests/unit/project_index/features/validation/test_parallel_checks.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/validation/test_parallel_checks.py:11: in <module>
+    from project_index.features.validation.check_slots import CHECK_CONCURRENCY
+E   ModuleNotFoundError: No module named 'project_index.features.validation.check_slots'
+_ ERROR collecting tests/unit/project_index/features/validation/test_service.py _
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/fix-write-shorten-bulk-write-under-load/tests/unit/project_index/features/validation/test_service.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/validation/test_service.py:14: in <module>
+    from project_index.features.validation.check_slots import CheckSlots
+E   ModuleNotFoundError: No module named 'project_index.features.validation.check_slots'
+___________ ERROR collecting tests/unit/project_index/features/write ___________
+tests/unit/project_index/features/write/conftest.py:10: in <module>
+    from project_index.features.validation.check_slots import CheckSlots
+E   ModuleNotFoundError: No module named 'project_index.features.validation.check_slots'
+=========================== short test summary info ============================
+ERROR tests/unit/project_index/features/validation/test_check_slots.py
+ERROR tests/unit/project_index/features/validation/test_markdown.py
+ERROR tests/unit/project_index/features/validation/test_parallel_checks.py
+ERROR tests/unit/project_index/features/validation/test_service.py
+ERROR tests/unit/project_index/features/write - ModuleNotFoundError: No modul...
+!!!!!!!!!!!!!!!!!!! Interrupted: 5 errors during collection !!!!!!!!!!!!!!!!!!!!
+============================== 5 errors in 2.52s ===============================
+exit: 2
+
+# 収集エラーで実行されなかった残りのテスト。features/write は conftest が未実装の check_slots を import するため、全件が未実装による失敗
+
+$ uv run pytest --continue-on-collection-errors -v （分割 1/4）
+============================= 652 passed in 33.84s =============================
+exit: 0
+
+$ uv run pytest --continue-on-collection-errors -v （分割 2/4）
+ERROR tests/unit/project_index/features/validation/test_check_slots.py
+ERROR tests/unit/project_index/features/validation/test_markdown.py
+ERROR tests/unit/project_index/features/validation/test_parallel_checks.py
+ERROR tests/unit/project_index/features/validation/test_service.py
+======================== 546 passed, 4 errors in 11.86s ========================
+exit: 1
+
+$ uv run pytest --continue-on-collection-errors -v （分割 3/4）
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-249.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-468-1.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-468-2.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-468-3.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-468-4.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-468-5.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-72.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-75.py.yaml]
+======================== 8 failed, 876 passed in 45.28s ========================
+exit: 1
+
+$ uv run pytest --continue-on-collection-errors -v （分割 4/4）
+============================= 406 passed in 28.79s =============================
+exit: 0

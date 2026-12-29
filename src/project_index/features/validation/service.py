@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Literal
 
 from project_index.features.access.types import Target, script_at
 from project_index.features.sources.scripts import run_script_at, script_stamp
+from project_index.features.validation.check_slots import CheckSlots
 from project_index.features.validation.markdown import (
     MarkdownCheck,
     changed_markdown,
@@ -78,10 +79,12 @@ class DocumentChecker:
     def __init__(self, store: DocumentStore, timeout_sec: float) -> None:
         self.store = store
         self.timeout_sec = timeout_sec
+        # 書き込みと削除で起動する検査の数を、サーバー全体で制限する
+        self.slots = CheckSlots()
         self._read_cache: OrderedDict[_ReadKey, list[Violation]] = OrderedDict()
         self._lock = threading.Lock()
 
-    def _run_validator(
+    def run_validator(
         self,
         target: Target,
         document: Document,
@@ -90,7 +93,8 @@ class DocumentChecker:
         env: Mapping[str, str | None] | None = None,
     ) -> tuple[list[Violation], bool]:
         """検査のスクリプト 1 つを動かし、違反と、動かせたかを返す。"""
-        stdout, failure = self._run_script(target, document.body, validator_id, deadline, env)
+        with self.slots.hold(deadline):
+            stdout, failure = self._run_script(target, document.body, validator_id, deadline, env)
         if failure is not None:
             return [failure], False
         return parse_validator_output(stdout, validator_id=validator_id), True
@@ -106,7 +110,8 @@ class DocumentChecker:
     ) -> tuple[list[list[Violation]], bool]:
         """`input: documents` の検査のスクリプト 1 つを、文書の配列を標準入力にして 1 回動かす。"""
         stdin = batch_validator_input(documents)
-        stdout, failure = self._run_script(target, stdin, validator_id, deadline, env)
+        with self.slots.hold(deadline):
+            stdout, failure = self._run_script(target, stdin, validator_id, deadline, env)
         if failure is not None:
             return [[failure] for _ in documents], False
         return (
@@ -122,11 +127,8 @@ class DocumentChecker:
         deadline: Deadline | None,
         env: Mapping[str, str | None] | None,
     ) -> tuple[str, Violation | None]:
-        """検査のスクリプトを動かし、標準出力と、動かせなかったときの違反を返す。"""
+        """枠を確保した中で検査のスクリプトを動かし、標準出力と、動かせなかったときの違反を返す。"""
         entry = target.source.script("validators", validator_id)
-        # 書き込みの期限がある: 過ぎていれば動かさず、制限時間を残りの時間で切る
-        if deadline is not None:
-            deadline.check()
         limit, key = self.timeout_sec, timeout_limit("script_sec")[1]
         if deadline is not None:
             limit, key = deadline.limited(limit, key)
@@ -168,6 +170,26 @@ class DocumentChecker:
         """
         source = target.source
         table = source.table(document.kind)
+        violations = self.check_rules(target, document, new=new)
+        # SQLite の表の行は、検査を持たない
+        validators = [] if table.sqlite is not None else table.validators
+        for validator_id in validators:
+            entry = source.script("validators", validator_id)
+            if on not in entry.on or (defer_batch and entry.input == "documents"):
+                continue
+            violations.extend(
+                self._validate(
+                    target, document, validator_id, on=on, deadline=deadline, stamps=stamps
+                )
+            )
+        return violations
+
+    def check_rules(
+        self, target: Target, document: Document, *, new: bool = False
+    ) -> list[Violation]:
+        """スクリプトを使用しない検査（スキーマ・ID の形・関連の種類）を順に通す。"""
+        source = target.source
+        table = source.table(document.kind)
         # SQLite の表の行: データを持つアプリの行をそのまま配信し、スキーマも検査も持たない
         if table.sqlite is not None:
             return []
@@ -182,15 +204,6 @@ class DocumentChecker:
                 check_id_format(document.id, source.config.ids_format, kind=document.kind)
             )
         violations.extend(check_related(document.metadata, source.config.related_types))
-        for validator_id in table.validators:
-            entry = source.script("validators", validator_id)
-            if on not in entry.on or (defer_batch and entry.input == "documents"):
-                continue
-            violations.extend(
-                self._validate(
-                    target, document, validator_id, on=on, deadline=deadline, stamps=stamps
-                )
-            )
         return violations
 
     def check_delete(
@@ -213,7 +226,7 @@ class DocumentChecker:
             if "delete" not in entry.on or entry.input == "documents":
                 continue
             # 削除の検査はキャッシュしない
-            found, _ = self._run_validator(target, document, validator_id, deadline, env=env)
+            found, _ = self.run_validator(target, document, validator_id, deadline, env=env)
             violations.extend(found)
         return violations
 
@@ -276,7 +289,7 @@ class DocumentChecker:
             results, ran = self._run_batch(target, [document], validator_id, deadline)
             found = results[0]
         else:
-            found, ran = self._run_validator(target, document, validator_id, deadline)
+            found, ran = self.run_validator(target, document, validator_id, deadline)
         # 動かせなかった結果はキャッシュしない
         if key is not None and ran:
             with self._lock:
@@ -326,13 +339,14 @@ class DocumentChecker:
         # Markdown の値を変えていなければ mdmark を呼ばない
         if not values:
             return MarkdownCheck(violations=[], unchecked=[], stopped=stopped)
-        return check_markdown_values(
-            values,
-            cwd=target.base,
-            timeout_sec=self.timeout_sec,
-            stopped=stopped,
-            deadline=deadline,
-        )
+        with self.slots.hold(deadline):
+            return check_markdown_values(
+                values,
+                cwd=target.base,
+                timeout_sec=self.timeout_sec,
+                stopped=stopped,
+                deadline=deadline,
+            )
 
     def clear(self) -> None:
         """読み取りの結果のキャッシュを捨てる。"""

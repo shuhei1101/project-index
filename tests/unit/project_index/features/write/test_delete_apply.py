@@ -6,9 +6,15 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
+from project_index.features.write import delete_apply as delete_apply_module
 from project_index.features.write.delete_apply import apply_deletes, remove_documents
 from project_index.features.write.types import DeleteRequest, DeleteTarget
-from project_index.shared.errors import DocumentReferencedError, WriteDeadlineExceededError
+from project_index.shared.errors import (
+    DocumentReferencedError,
+    ValidationFailedError,
+    Violation,
+    WriteDeadlineExceededError,
+)
 from tests.unit.project_index.features.write.conftest import (
     FakeChecker,
     expire_when,
@@ -16,8 +22,9 @@ from tests.unit.project_index.features.write.conftest import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
 
+    from project_index.features.documents.types import Document
     from project_index.features.validation.service import DocumentChecker
     from project_index.features.write.session import WriteSession
 
@@ -137,6 +144,48 @@ def test_apply_deletes_when_deadline_passed_in_unlinks(
     with pytest.raises(WriteDeadlineExceededError, match="書き込みの期限"):
         apply_deletes(session, cast("DocumentChecker", FakeChecker()), request)
     assert list(session.pending) == ["rules/b.yaml"]
+
+
+def test_apply_deletes_when_unlink_violations(
+    make_session: Callable[[dict[str, str]], WriteSession], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """参照元の順で最初の違反を返却する（異常系）。"""
+    # 準備
+    related = "related:\n  - to: a\n    type: references\n"
+    session = make_session(
+        {
+            "rules/a.yaml": "id: a\nname: A\n",
+            "rules/b.yaml": f"id: b\nname: B\n{related}",
+            "rules/c.yaml": f"id: c\nname: C\n{related}",
+            "rules/d.yaml": f"id: d\nname: D\n{related}",
+        }
+    )
+    scripts: list[list[str]] = []
+
+    def fake_scripts(
+        _checker: object, _target: object, documents: Sequence[Document], **_kwargs: object
+    ) -> list[list[Violation]]:
+        scripts.append([document.id for document in documents])
+        return [
+            [Violation(path="name", rule="スクリプト")] if document.id == "c" else []
+            for document in documents
+        ]
+
+    def fake_rules(_target: object, document: Document, **_kwargs: object) -> list[Violation]:
+        return [Violation(path="name", rule="スキーマ")] if document.id == "d" else []
+
+    monkeypatch.setattr(delete_apply_module, "check_scripts", fake_scripts)
+    checker = FakeChecker()
+    monkeypatch.setattr(checker, "check_rules", fake_rules)
+    request = DeleteRequest(
+        targets=[DeleteTarget(id="a", expected_version=session.docs["a"].version)],
+        on_referenced="unlink",
+    )
+    # 実行・検証
+    with pytest.raises(ValidationFailedError, match="検査に通らない操作があります: 1 件") as raised:
+        apply_deletes(session, cast("DocumentChecker", checker), request)
+    assert scripts == [["b", "c", "d"]]
+    assert [violation.rule for violation in raised.value.violations] == ["スクリプト"]
 
 
 def test_apply_deletes_when_sqlite_referrer(make_session: Callable[..., WriteSession]) -> None:

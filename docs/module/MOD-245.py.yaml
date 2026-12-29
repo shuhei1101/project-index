@@ -82,9 +82,12 @@ functions:
       description: 新しい内容を文書にして検査し、通れば記録する（点検できなかった Markdown のキーも返却する）
     process: |-
       1. 新規の内容から文書を作る。作れない場合、`ValidationFailedError` を送出する
-      2. `path`・`text`・`bodies`・`previous`・`new`・`index`・`doc_id` のハッシュが `session.check_results` にあれば、記録した違反と点検できなかったキーを使用し、手順 3・4 を飛ばす（`atomic` でない適用し直しの周回で、同じ内容の文書の検査を再び起動しない）
-      3. `checker.check` を `on="write"`・`defer_batch=True` で呼ぶ（`input: documents` の行は [操作の適用](id:MOD-254#functions[apply_operations]) が全ての操作の後にまとめて実行する）。値の無いフローのエントリの違反を加える。新規の内容と書き込む前の内容のそれぞれについて、`{` も `[` も含まない文字列はフロー形式を持たないため、構文を解析せずにエントリ無しとする
-      4. 違反が無ければ、変えた Markdown の値を mdmark の点検で確認する。違反と点検できなかったキーを手順 2 のハッシュで `session.check_results` に記録する（mdmark を期限や制限時間で止めた場合は記録しない）
+      2. `path`・`text`・`bodies`・`previous`・`new`・`index`・`doc_id` のハッシュが [検査の状態](id:MOD-468-3#data_models[CheckState]) の `results` にあれば、記録した違反と点検できなかったキーを使用し、手順 3・4 を飛ばす（適用し直しの周回で、同じ内容の文書の検査を再び起動しない）
+      3. `session.checks.deferring` の場合、`checker.check_rules` と、値の無いフローのエントリの確認をする。違反が無ければ、手順 2 のハッシュ・文書・`previous`・空の `unchecked` の並びを `session.checks.pending` に加え、手順 5 へ進む（スクリプトと mdmark の点検は [操作の適用](id:MOD-254#functions[apply_operations]) が並べて実行し、結果の行と同じ並びへ点検できなかったキーを追加する）。違反があれば、手順 4 へ進む
+      4. その場で検査する
+         - `checker.check` を `on="write"`・`defer_batch=True` で呼ぶ（`input: documents` の行は操作の適用が全ての操作の後にまとめて実行する）。値の無いフローのエントリの違反を加える。新規の内容と書き込む前の内容のそれぞれについて、`{` も `[` も含まない文字列はフロー形式を持たないため、構文を解析せずにエントリ無しとする
+         - 違反が無ければ、変えた Markdown の値を mdmark の点検で確認する。`checker.check_markdown` の `stopped` に `session.checks.markdown_stopped` を指定し、返却された止めた理由を同じ項目に記録する（止めた後は、内容が変わった文書でも mdmark を起動しない）
+         - 違反と点検できなかったキーを手順 2 のハッシュで `results` に記録する（mdmark を止めた場合も記録する）
       5. 違反があれば、スキーマの説明を添えて `ValidationFailedError` を送出する。無ければ、手順 1 で作った文書を渡して作業状態に記録し（同じ内容から文書を再度作らない）、文書と点検できなかったキーを返却する
     unit_tests:
       - name: test_check_and_commit_when_same_input
@@ -121,6 +124,34 @@ functions:
         mock: 文書の検査（偽物）
         expected: '`ValidationFailedError` で、違反のパスが分かれたキーを指す'
         exception: 検査の違反がある
+      - name: test_check_and_commit_when_deferring
+        case: 正常
+        summary: スクリプトと mdmark の点検を後に回す
+        condition: '`deferring` が真で、`check_rules` の違反が無い'
+        mock: 文書の検査（呼び出しを記録する偽物）
+        expected: '`check`・`check_markdown` が呼ばれず、`pending` に 1 件が加わり、作業状態に記録する。返却した並びと `pending` の `unchecked` が同じオブジェクト'
+        exception: '-'
+      - name: test_check_and_commit_when_deferring_rule_violation
+        case: 異常
+        summary: スキーマの違反がある文書は、その場でスクリプトまで検査する
+        condition: '`deferring` が真で、`check_rules` が違反 1 件、`check` が同じ違反とスクリプトの違反の 2 件を返却する'
+        mock: 文書の検査（偽物）
+        expected: 違反 2 件の `ValidationFailedError` で、`pending` が空
+        exception: 検査の違反がある
+      - name: test_check_and_commit_when_markdown_stopped
+        case: 正常
+        summary: mdmark を止めた結果も使い回す
+        condition: '`check_markdown` が止めた理由を持つ結果を返却する入力を 2 回。間で `session.restore` で 1 回目の前の控えへ戻す'
+        mock: 文書の検査（偽物）
+        expected: '`check_markdown` が 1 回呼ばれ、2 回とも同じ点検できなかったキーを返却する'
+        exception: '-'
+      - name: test_check_and_commit_when_markdown_stopped_before
+        case: 正常
+        summary: mdmark を止めた理由を、後の文書の点検へ引き継ぐ
+        condition: '`deferring` が偽で、内容の違う 2 件を順に検査する。1 件目の `check_markdown` が止めた理由を持つ結果を返却する'
+        mock: 文書の検査（受けた `stopped` を記録する偽物）
+        expected: 1 件目の `stopped` が `None`、2 件目の `stopped` が 1 件目の理由で、`session.checks.markdown_stopped` がその理由になる
+        exception: '-'
   - name: check_and_append
     title: 検査と追加
     kind: 関数

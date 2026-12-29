@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 
 import pytest
+from project_index.features.validation.check_slots import CheckSlots
 
 from project_index.features.documents.loader import documents_from_text
 from project_index.features.documents.types import Document
@@ -29,6 +30,14 @@ if TYPE_CHECKING:
 
 RULES = DocumentTable(
     id="rules", paths=["rules/*.yaml"], schema_path="schemas/rule.schema.yaml", writable=True
+)
+# 日時を付けない種類の行（`content` の `replace` を、文字列のまま書き込む）
+UNDATED = DocumentTable(
+    id="undated",
+    paths=["undated/*.yaml"],
+    schema_path="schemas/rule.schema.yaml",
+    writable=True,
+    write_dates=False,
 )
 FILES = DocumentTable(
     id="files",
@@ -66,6 +75,8 @@ class FakeChecker:
         self.checked: list[str] = []
         self.deleted: list[str] = []
         self.store = SimpleNamespace(row_schema=self._row_schema)
+        self.slots = CheckSlots()
+        self.timeout_sec = 10
 
     def _row_schema(self, _target: object, _kind: str) -> YamlObject:
         return {"type": "object", "properties": {"id": {}, "name": {}}}
@@ -73,6 +84,9 @@ class FakeChecker:
     def check(self, _target: object, document: Document, **_kwargs: object) -> list[Violation]:
         self.checked.append(document.id)
         return []
+
+    def check_rules(self, target: object, document: Document, **_kwargs: object) -> list[Violation]:
+        return self.check(target, document)
 
     def check_markdown(self, *_args: object, **_kwargs: object) -> MarkdownCheck:
         return MarkdownCheck(violations=[], unchecked=[], stopped=None)

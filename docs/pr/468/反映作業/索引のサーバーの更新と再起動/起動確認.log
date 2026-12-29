@@ -1,0 +1,15 @@
+$ python3 docs/pr/468/反映作業/索引のサーバーの更新と再起動/疎通確認.py
+管理の MCP の status: ok
+クローンの HEAD: ok
+リモートの develop: ok
+端末の設定の検証: ok
+終了コード: 0
+
+$ python3 docs/pr/468/反映作業/索引のサーバーの更新と再起動/確認.py
+変更前の上限: failed（timeouts {'docs_mcp_response_sec': '48', 'docs_mcp_write_deadline_sec': '32', 'source_load_sec': '22'}）
+クローンの HEAD: failed（2e4f659e1edbb487b69bb1c6e303d89589c78a84）
+src/project_index/features/validation/check_slots.py の変更が無い（マージした変更を取り込んでいない）
+終了コード: 1
+
+$ python3 docs/pr/468/反映作業/索引のサーバーの更新と再起動/切り戻し-import.py
+終了コード: 0

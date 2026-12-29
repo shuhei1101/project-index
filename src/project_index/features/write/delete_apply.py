@@ -15,6 +15,7 @@ from project_index.features.documents.parse_build import (
     resolve_body_path,
 )
 from project_index.features.documents.types import Document
+from project_index.features.validation.parallel_checks import check_scripts
 from project_index.features.write.types import (
     DeleteRequest,
     DeleteTarget,
@@ -25,6 +26,7 @@ from project_index.shared.errors import (
     DocumentReferencedError,
     ProjectIndexError,
     ValidationFailedError,
+    Violation,
 )
 from project_index.shared.narrowing import is_dict, is_list
 from project_index.shared.yaml_io import (
@@ -163,25 +165,30 @@ def _apply_unlinks(
     """参照元の `related` から消す文書を指す行を除き、検査に通れば記録する。"""
     target = session.target
     unlinked: list[Document] = []
+    rules: list[Violation] = []
     for referrer_id, removed in unlink_plan.items():
         session.check_deadline()
         referrer = session.docs[referrer_id]
         table = target.source.table(referrer.kind)
         path, text = _unlink(session, referrer, removed)
         changed = new_document(session.build(path, text, table), referrer.record_index, referrer.id)
-        # `input: documents` の行は、全ての参照元を記録した後にまとめて実行する
-        violations = checker.check(
-            target, changed, on="write", deadline=session.deadline, defer_batch=True
-        )
-        if violations:
-            raise ValidationFailedError(
-                message=f"検査に通らない操作があります: {len(violations)} 件",
-                violations=violations,
-            )
-        session.commit(path, text, table)
         unlinked.append(changed)
+        rules = checker.check_rules(target, changed)
+        # スクリプトを使用しない検査の違反: 残りの参照元へ進まない
+        if rules:
+            break
+        session.commit(path, text, table)
     if not unlinked:
         return
+    # `input: documents` の行は、文書ごとの検査に合格した後にまとめて実行する
+    scripts = check_scripts(checker, target, unlinked, deadline=session.deadline)
+    found = [*scripts[:-1], [*rules, *scripts[-1]]]
+    # 参照元の順で、最初に違反のある 1 件のみを返却する
+    first = next((violations for violations in found if violations), None)
+    if first is not None:
+        raise ValidationFailedError(
+            message=f"検査に通らない操作があります: {len(first)} 件", violations=first
+        )
     results = checker.check_batch(target, unlinked, on="write", deadline=session.deadline)
     violations = [violation for found in results for violation in found]
     if violations:

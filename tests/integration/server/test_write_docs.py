@@ -4,11 +4,13 @@ import datetime
 import json
 import logging
 import os
+import re
 import shutil
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
+from itertools import accumulate
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -100,7 +102,7 @@ def _version(path: Path) -> str:
     return content_hash(path.read_text(encoding="utf-8"))
 
 
-def _update(doc_id: str, version: str, **operation: object) -> dict[str, object]:
+def _update(doc_id: str, version: str | dict[str, str], **operation: object) -> dict[str, object]:
     """`update` の操作を作る。"""
     return {"op": "update", "id": doc_id, "expected_version": version, **operation}
 
@@ -2062,6 +2064,74 @@ def test_error_when_mdmark_warning(
     assert load_yaml(first.read_text(encoding="utf-8"))["body"] == "<!-- embed: x -->\n"
 
 
+# 値が `止まる` のときは終了せず、ほかの値では 4 秒待って違反なしで終わる偽の mdmark。呼ばれた値を記録する
+STOPPING_MDMARK = (
+    "import pathlib, sys, time\n"
+    "text = sys.stdin.read().strip()\n"
+    "with pathlib.Path(sys.argv[0]).with_name('calls.txt').open('a', encoding='utf-8') as f:\n"
+    "    f.write(text + '\\n')\n"
+    "time.sleep(600 if text == '止まる' else 4)\n"
+    "print('ずれ 0 件')\n"
+)
+
+
+def test_normal_when_parallel_mdmark_times_out(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    sample_file_set: Callable[..., dict[str, str]],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """制限時間を超えた値と、その後に起動していない値は点検できなかったキーにし、並べて起動していた値は点検の結果を使用する（正常系）。"""
+    # 準備
+    bin_dir = _put_mdmark(tmp_path / "bin", STOPPING_MDMARK, monkeypatch)
+    source = make_source(
+        "sample", sample_file_set(**{"schemas/sample.schema.yaml": MARKDOWN_SCHEMA})
+    )
+    worktree = add_worktree(source.folder, "x")
+    env = make_server(source, settings_extra="timeouts: {script_sec: 6}\n")
+    bodies = ["止まる", "値 1", "値 2", "値 3", "値 4", "値 5", "値 6", "値 7"]
+    # 実行（決定値 4 の 2 倍の件数）
+    result = env.call(
+        "write_docs",
+        cwd=str(source.folder),
+        worktree=str(worktree),
+        operations=[
+            {
+                "op": "create",
+                "kind": "sample",
+                "data": {"id": f"new-{index}", "name": f"新規 {index}", "body": body},
+            }
+            for index, body in enumerate(bodies)
+        ],
+    )
+    # 検証
+    results = objects(result.data["results"])
+    unchecked = {
+        contents(item["id"]): item["unchecked"] for item in results if item.get("unchecked")
+    }
+    calls = (bin_dir / "calls.txt").read_text(encoding="utf-8").splitlines()
+    assert not result.is_error
+    assert result.data["applied"] is True
+    assert [item["id"] for item in results] == [
+        "new-0",
+        "new-1",
+        "new-2",
+        "new-3",
+        "new-4",
+        "new-5",
+        "new-6",
+        "new-7",
+    ]
+    assert [item["status"] for item in results] == ["created"] * 8
+    assert list(unchecked) == ["new-0", "new-7"]
+    assert dig(unchecked["new-0"], 0, "path") == "body"
+    assert "timeouts.script_sec" in contents(dig(unchecked["new-0"], 0, "reason"))
+    assert unchecked["new-7"] == unchecked["new-0"]
+    assert sorted(calls) == ["値 1", "値 2", "値 3", "値 4", "値 5", "値 6", "止まる"]
+
+
 def test_normal_when_relative_ref_in_defs(
     make_source: Callable[..., SourceSpec],
     make_server: Callable[..., ServerEnv],
@@ -2529,6 +2599,253 @@ def test_error_when_batch_validator_failed(
     assert load_yaml(first.read_text(encoding="utf-8"))["name"] == "新しい名前 1"
     assert second.read_text(encoding="utf-8") == second_before
     assert load_yaml(third.read_text(encoding="utf-8"))["name"] == "新しい名前 3"
+
+
+def _single_validator_files(
+    sample_file_set: Callable[..., dict[str, str]], script: str
+) -> dict[str, str]:
+    """`input` を省いた検査のスクリプト `single` を持つ配信元のファイル一式。"""
+    return _batch_validator_files(sample_file_set, {"single": script})
+
+
+def _recording_script(folder: Path, wait_sec: int) -> str:
+    """起動と終了の時刻を、`folder` の文書ごとのファイルに記録する検査のスクリプト。間に `wait_sec` 秒待つ。"""
+    return (
+        "import pathlib, sys, time\n"
+        "doc_id = sys.stdin.read().splitlines()[0].removeprefix('id: ')\n"
+        f"log = pathlib.Path({str(folder)!r}) / doc_id\n"
+        "with log.open('a', encoding='utf-8') as file:\n"
+        "    file.write(f'start {time.monotonic()}\\n')\n"
+        f"time.sleep({wait_sec})\n"
+        "with log.open('a', encoding='utf-8') as file:\n"
+        "    file.write(f'end {time.monotonic()}\\n')\n"
+        "print('[]')\n"
+    )
+
+
+def _recorded_events(folder: Path) -> dict[str, list[tuple[str, float]]]:
+    """`_recording_script` の記録を、文書の ID ごとに（起動か終了・時刻）の並びで返却する。"""
+    return {
+        file.name: [
+            (kind, float(moment))
+            for kind, moment in (
+                line.split() for line in file.read_text(encoding="utf-8").splitlines()
+            )
+        ]
+        for file in sorted(folder.iterdir())
+    }
+
+
+def _max_running(events: dict[str, list[tuple[str, float]]]) -> int:
+    """起動から終了までの区間が、同時に重なっていた数の最大を返却する。"""
+    ordered = sorted((event for row in events.values() for event in row), key=lambda row: row[1])
+    return max(accumulate(1 if kind == "start" else -1 for kind, _ in ordered))
+
+
+def _create_notes(count: int) -> list[dict[str, object]]:
+    """`new-0` からの `count` 件の文書を作成する `create` の操作を並べる。"""
+    return [
+        {
+            "op": "create",
+            "kind": "sample",
+            "data": {"id": f"new-{index}", "name": f"新規 {index}"},
+        }
+        for index in range(count)
+    ]
+
+
+def test_normal_when_validators_run_in_parallel(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    sample_file_set: Callable[..., dict[str, str]],
+    tmp_path: Path,
+) -> None:
+    """`input` を省いた行を、複数の文書について並べて起動し、同時に実行する数を決定値までに抑える（正常系）。"""
+    # 準備
+    records = tmp_path / "records"
+    records.mkdir()
+    files = _single_validator_files(sample_file_set, _recording_script(records, 1))
+    source, env, worktree = _setup(make_source, make_server, add_worktree, files)
+    # 実行（決定値 4 の 2 倍の件数）
+    result = env.call(
+        "write_docs",
+        cwd=str(source.folder),
+        worktree=str(worktree),
+        operations=_create_notes(8),
+    )
+    # 検証
+    results = as_yaml_list(result.data["results"])
+    events = _recorded_events(records)
+    ids = ["new-0", "new-1", "new-2", "new-3", "new-4", "new-5", "new-6", "new-7"]
+    assert not result.is_error
+    assert result.data["applied"] is True
+    assert [dig(item, "id") for item in results] == ids
+    assert [dig(item, "status") for item in results] == ["created"] * 8
+    assert 2 <= _max_running(events) <= 4
+    assert list(events) == ids
+    assert [[kind for kind, _ in row] for row in events.values()] == [["start", "end"]] * 8
+
+
+# `name` が `遅い NG` の文書は 1 秒待ってから、`速い NG` の文書は待たずに違反を出す検査のスクリプト
+SLOW_AND_FAST_NG_SCRIPT = (
+    "import json, sys, time\n"
+    "lines = sys.stdin.read().splitlines()\n"
+    "if 'name: 遅い NG' in lines:\n"
+    "    time.sleep(1)\n"
+    "    print(json.dumps([{'path': 'name', 'rule': '遅い違反'}]))\n"
+    "elif 'name: 速い NG' in lines:\n"
+    "    print(json.dumps([{'path': 'name', 'rule': '速い違反'}]))\n"
+    "else:\n"
+    "    print('[]')\n"
+)
+
+
+def test_error_when_parallel_validators_failed(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    sample_file_set: Callable[..., dict[str, str]],
+) -> None:
+    """並べて起動した検査の違反を、終了の順によらず操作の添字の順に返却する（異常系）。"""
+    # 準備
+    files = _single_validator_files(sample_file_set, SLOW_AND_FAST_NG_SCRIPT)
+    source, env, worktree = _setup(make_source, make_server, add_worktree, files)
+    first = worktree / "docs" / "doc-1.yaml"
+    second = worktree / "docs" / "doc-2.yaml"
+    third = worktree / "docs" / "doc-3.yaml"
+    first_before = first.read_text(encoding="utf-8")
+    second_before = second.read_text(encoding="utf-8")
+    third_before = third.read_text(encoding="utf-8")
+    operations = [
+        _update("doc-1", _version(first), set={"name": "遅い NG"}),
+        _update("doc-2", _version(second), set={"name": "速い NG"}),
+        _update("doc-3", _version(third), set={"name": "新しい名前 3"}),
+    ]
+    # 実行
+    atomic = env.call(
+        "write_docs", cwd=str(source.folder), worktree=str(worktree), operations=operations
+    )
+    first_after_atomic = first.read_text(encoding="utf-8")
+    second_after_atomic = second.read_text(encoding="utf-8")
+    third_after_atomic = third.read_text(encoding="utf-8")
+    not_atomic = env.call(
+        "write_docs",
+        cwd=str(source.folder),
+        worktree=str(worktree),
+        operations=operations,
+        atomic=False,
+    )
+    # 検証
+    assert atomic.is_error is True
+    assert atomic.text.startswith("ValidationFailedError:")
+    assert re.findall(r"operations\[\d+\]", atomic.text) == ["operations[0]", "operations[1]"]
+    assert re.findall(r"single: \S+違反", atomic.text) == ["single: 遅い違反", "single: 速い違反"]
+    assert first_after_atomic == first_before
+    assert second_after_atomic == second_before
+    assert third_after_atomic == third_before
+    results = as_yaml_list(not_atomic.data["results"])
+    assert not not_atomic.is_error
+    assert not_atomic.data["applied"] is True
+    assert [dig(item, "status") for item in results] == ["failed", "failed", "updated"]
+    assert first.read_text(encoding="utf-8") == first_before
+    assert second.read_text(encoding="utf-8") == second_before
+    assert load_yaml(third.read_text(encoding="utf-8"))["name"] == "新しい名前 3"
+
+
+# `description` が `NG` の文書に違反を 1 件出す検査のスクリプト（見本の文書は値を引用符で囲む）
+NG_DESCRIPTION_SCRIPT = (
+    "import json, sys\n"
+    "failed = 'description: \"NG\"' in sys.stdin.read().splitlines()\n"
+    "found = [{'path': 'description', 'rule': 'NG は使用できない'}] if failed else []\n"
+    "print(json.dumps(found))\n"
+)
+
+
+def test_error_when_earlier_operation_on_same_document_failed(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    sample_file_set: Callable[..., dict[str, str]],
+) -> None:
+    """後の操作で最後の内容が合格しても、先の操作の違反をその添字で返却し、後の操作は先の操作を取り消した状態に適用する（異常系）。"""
+    # 準備
+    files = _single_validator_files(sample_file_set, NG_DESCRIPTION_SCRIPT)
+    source, env, worktree = _setup(make_source, make_server, add_worktree, files)
+    target = worktree / "docs" / "doc-1.yaml"
+    before = target.read_text(encoding="utf-8")
+    name = {"name": value_hash("文書 1")}
+    description = {"description": value_hash("1 件目")}
+    operations = [
+        _update("doc-1", description, set={"description": "NG"}),
+        _update("doc-1", name, set={"name": "新しい名前"}),
+        _update("doc-1", description, set={"description": "新しい説明"}),
+    ]
+    # 実行
+    atomic = env.call(
+        "write_docs", cwd=str(source.folder), worktree=str(worktree), operations=operations
+    )
+    after_atomic = target.read_text(encoding="utf-8")
+    not_atomic = env.call(
+        "write_docs",
+        cwd=str(source.folder),
+        worktree=str(worktree),
+        operations=operations,
+        atomic=False,
+    )
+    # 検証
+    assert atomic.is_error is True
+    assert atomic.text.startswith("ValidationFailedError:")
+    assert re.findall(r"operations\[\d+\]", atomic.text) == ["operations[0]"]
+    assert atomic.text.count("single: NG は使用できない") == 1
+    assert after_atomic == before
+    results = as_yaml_list(not_atomic.data["results"])
+    written = load_yaml(target.read_text(encoding="utf-8"))
+    assert not not_atomic.is_error
+    assert [dig(item, "status") for item in results] == ["failed", "updated", "updated"]
+    assert written["name"] == "新しい名前"
+    assert written["description"] == "新しい説明"
+
+
+def test_error_when_parallel_validators_exceed_deadline(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    sample_file_set: Callable[..., dict[str, str]],
+    tmp_path: Path,
+) -> None:
+    """期限を過ぎたら、実行中の全てのスクリプトを止め、残りを起動せずに時間切れを返却する（異常系）。"""
+    # 準備
+    records = tmp_path / "records"
+    records.mkdir()
+    source = make_source(
+        "sample", _single_validator_files(sample_file_set, _recording_script(records, 10))
+    )
+    worktree = add_worktree(source.folder, "x")
+    env = make_server(source, settings_extra="timeouts: {docs_mcp_write_deadline_sec: 3}\n")
+    # 実行（決定値 4 の 2 倍の件数）
+    result = env.call(
+        "write_docs",
+        cwd=str(source.folder),
+        worktree=str(worktree),
+        operations=_create_notes(8),
+    )
+    # 止まらなかったスクリプトがあれば、終了を記録する時間まで待つ
+    time.sleep(10)
+    # 検証
+    events = _recorded_events(records)
+    assert result.is_error is True
+    assert result.text.startswith(
+        "WriteDeadlineExceededError: 書き込みの期限"
+        "（3 秒・設定のキー timeouts.docs_mcp_write_deadline_sec）を超えたため"
+    )
+    assert 1 <= len(events) <= 4
+    assert {tuple(kind for kind, _ in row) for row in events.values()} == {("start",)}
+    assert sorted(file.name for file in (worktree / "docs").iterdir()) == [
+        "doc-1.yaml",
+        "doc-2.yaml",
+        "doc-3.yaml",
+    ]
 
 
 NOTES_ROW = (

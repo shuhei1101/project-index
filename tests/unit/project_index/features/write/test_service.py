@@ -26,6 +26,7 @@ from project_index.features.sources.types import (
 )
 from project_index.features.validation.markdown import MarkdownCheck, UncheckedKey
 from project_index.features.validation.service import DocumentChecker
+from project_index.features.write import check_state as check_state_module
 from project_index.features.write import dispatch as dispatch_module
 from project_index.features.write import rename_referrers as rename_referrers_module
 from project_index.features.write import session as session_module
@@ -1206,13 +1207,22 @@ def test_write_docs_when_mdmark_warning(
     # 準備
     env = make_env()
 
-    def _fake(target: Target, document: Document, **kwargs: object) -> MarkdownCheck:
-        if document.id == "doc-2":
-            violation = Violation(path="body", rule="mdmark の diagram_invalid（3 行目）", fix="A")
-            return MarkdownCheck(violations=[violation], unchecked=[])
-        return MarkdownCheck(violations=[], unchecked=[])
+    violation = Violation(path="body", rule="mdmark の diagram_invalid（3 行目）", fix="A")
 
-    monkeypatch.setattr(env.checker, "check_markdown", _fake)
+    def _violations(document: Document) -> list[Violation]:
+        return [violation] if document.id == "doc-2" else []
+
+    def _fake(
+        _checker: object,
+        _target: object,
+        items: Sequence[tuple[Document, object]],
+        **_kwargs: object,
+    ) -> list[MarkdownCheck]:
+        return [
+            MarkdownCheck(violations=_violations(document), unchecked=[]) for document, _ in items
+        ]
+
+    monkeypatch.setattr(check_state_module, "check_markdown_documents", _fake)
     operations = [
         UpdateOp(
             op="update", id="doc-1", expected_version=content_hash(DOC_1), set={"name": "通る"}
@@ -1236,14 +1246,20 @@ def test_write_docs_when_mdmark_unavailable(
     received: list[str | None] = []
     previous: list[object] = []
 
-    def _fake(target: Target, document: Document, **kwargs: object) -> MarkdownCheck:
-        received.append(cast("str | None", kwargs.get("stopped")))
-        previous.append(kwargs.get("previous"))
-        return MarkdownCheck(
-            violations=[], unchecked=[UncheckedKey(path="body", reason="R")], stopped="R"
-        )
+    def _fake(
+        _checker: object,
+        _target: object,
+        items: Sequence[tuple[Document, object]],
+        *,
+        stopped: str | None,
+        **_kwargs: object,
+    ) -> list[MarkdownCheck]:
+        received.append(stopped)
+        previous.extend(data for _, data in items)
+        unchecked = [UncheckedKey(path="body", reason="R")]
+        return [MarkdownCheck(violations=[], unchecked=unchecked, stopped="R") for _ in items]
 
-    monkeypatch.setattr(env.checker, "check_markdown", _fake)
+    monkeypatch.setattr(check_state_module, "check_markdown_documents", _fake)
     operations = [
         UpdateOp(op="update", id="doc-1", expected_version=content_hash(DOC_1), set={"body": "x"}),
         UpdateOp(op="update", id="doc-2", expected_version=content_hash(DOC_2), set={"body": "y"}),
@@ -1256,7 +1272,7 @@ def test_write_docs_when_mdmark_unavailable(
         [UncheckedKey(path="body", reason="R")],
         [UncheckedKey(path="body", reason="R")],
     ]
-    assert received == [None, "R"]
+    assert received == [None]
     assert previous == [{"id": "doc-1", "name": "文書 1"}, {"id": "doc-2", "name": "文書 2"}]
 
 
@@ -2245,14 +2261,14 @@ def test_write_docs_when_deadline_passed_not_atomic(
     # 準備
     env = make_env()
 
-    def _passed(target: Target, document: Document, **kwargs: object) -> list[Violation]:
+    def _passed(*_args: object, **_kwargs: object) -> list[list[Violation]]:
         raise WriteDeadlineExceededError(
             message="書き込みの期限（32 秒）を超えたため、ファイルを書き換えずに止めました（経過 33.0 秒）",
             deadline_sec=32,
             elapsed_sec=33.0,
         )
 
-    monkeypatch.setattr(env.checker, "check", _passed)
+    monkeypatch.setattr(check_state_module, "check_scripts", _passed)
     operations = [
         UpdateOp(op="update", id="doc-1", expected_version=content_hash(DOC_1), set={"name": "一"}),
         UpdateOp(op="update", id="doc-2", expected_version=content_hash(DOC_2), set={"name": "二"}),

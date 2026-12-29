@@ -3042,6 +3042,76 @@ flows:
       - '`batch` の一時のファイルが `3` の 1 行だけ（起動が 1 回で、配列の要素が 3 件）'
       - '`single` の一時のファイルが 3 行'
     test: test_normal_when_batch_validator
+  - name: 正常系（文書ごとの検査を並べて起動する）
+    summary: '`input` を省いた `validators[]` の行を、複数の文書について並べて起動し、同時に実行する数を決定値までに抑える'
+    setup:
+      - name: Mock
+        description: なし
+      - name: 1 件ずつの検査
+        description: sample の種類の `validators[]` に、`input` を省いた行 `single` を配置する。スクリプトは起動した時刻と終了する時刻を文書ごとの一時のファイルへ記録し、その間に 1 秒待って `[]` を出す
+      - name: 入力
+        description: ワークツリー x に、決定値の 2 倍の数の文書を作成する `create`
+    flow: |-
+      <!-- map: {"title": "正常系（文書ごとの検査を並べて起動する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_docs
+        participant V as 検査のスクリプト
+        participant WT as ワークツリー x
+
+        C->>T: worktree: x, operations: create（決定値の 2 倍の件数）
+        T->>T: 全ての操作を適用し、文書ごとにスキーマで検査する
+        T->>V: single を決定値の数まで並べて起動する
+        V-->>T: []
+        T->>V: 終了するたびに、残りの文書の single を起動する
+        V-->>T: []
+        T->>WT: 全ての文書を書き込む
+        T-->>C: applied: true、操作の順の created
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`applied: true` で、`results` が操作の順に並び、全て `created`'
+      - 記録した時刻で、同時に実行していた `single` の数の最大が 2 以上、決定値以下
+      - '`single` の起動が文書ごとに 1 回'
+    test: test_normal_when_validators_run_in_parallel
+  - name: 正常系（mdmark の点検を並べて起動し、一部が制限時間を超える）
+    summary: 制限時間を超えた値と、その後に起動していない値は点検できなかったキーにし、並べて起動していた値は点検の結果を使用する
+    setup:
+      - name: Mock
+        description: '`PATH` の mdmark を、値が `止まる` の場合は終了せず、ほかの値では 4 秒待って `ずれ 0 件` を出すスクリプトに差し替える。端末の設定の `timeouts.script_sec` を 6 にする'
+      - name: Markdown のキーを持つ種類
+        description: 異常系（Markdown の値に mdmark の警告がある・ValidationFailedError）と同じ sample の種類
+      - name: 入力
+        description: '決定値の 2 倍の数の、`body` を持つ文書を作成する `create`。添字 0 の `body` のみ `止まる` にする'
+    flow: |-
+      <!-- map: {"title": "正常系（mdmark の点検を並べて起動し、一部が制限時間を超える）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_docs
+        participant MD as mdmark
+        participant WT as ワークツリー x
+
+        C->>T: worktree: x, operations: create（決定値の 2 倍の件数）
+        T->>MD: 決定値の数まで並べて起動する
+        MD-->>T: 添字 0 を除く値の結果
+        T->>MD: 空いた枠で次の値を起動する
+        T->>T: 添字 0 を制限時間で止め、まだ起動していない値を飛ばす
+        MD-->>T: 起動していた値の結果
+        T->>WT: 全ての文書を書き込む
+        T-->>C: applied: true、添字 0 と飛ばした値の unchecked
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`applied: true` で、`results` が操作の順に並び、全て `created`'
+      - 添字 0 と最後の添字の結果のみが `unchecked` に `body` を持ち、`reason` が同じ（制限時間の超過）
+      - 最後の添字の値では mdmark が起動していない
+    test: test_normal_when_parallel_mdmark_times_out
   - name: 異常系（まとめての入力の検査の違反・ValidationFailedError）
     summary: '`input: documents` の行の違反を、`index` が指す文書の操作の添字に振り分ける'
     setup:
@@ -3074,6 +3144,113 @@ flows:
       - 1 回目はワークツリー x の 3 件の文書がどれも書き換わらない
       - '2 回目（`atomic: false`）は `results` の添字 0・2 が `updated`、添字 1 が `failed` で同じ違反を持ち、文書 1・文書 3 だけが書き換わる'
     test: test_error_when_batch_validator_failed
+  - name: 異常系（並べて起動した検査の違反・ValidationFailedError）
+    summary: 並べて起動した検査の違反を、終了の順によらず操作の添字の順に返却する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 1 件ずつの検査
+        description: sample の種類の `validators[]` に、`input` を省いた行 `single` を配置する。スクリプトは `name` が `遅い NG` の文書では 1 秒待ってから、`速い NG` の文書では待たずに違反を 1 件出し、ほかの文書では `[]` を出す
+      - name: 入力
+        description: 'ワークツリー x の `update` 3 件で、添字 0 は `name` を `遅い NG`、添字 1 は `速い NG`、添字 2 は違反の無い値に `set` する。1 回目は `atomic: true`、2 回目は `atomic: false`'
+    flow: |-
+      <!-- map: {"title": "異常系（並べて起動した検査の違反・ValidationFailedError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_docs
+        participant V as 検査のスクリプト
+        participant WT as ワークツリー x
+
+        C->>T: operations: update 3 件, atomic: true
+        T->>V: single を並べて起動する
+        V-->>T: 添字 1 の違反
+        V-->>T: 添字 0 の違反
+        T-->>C: isError（添字 0・添字 1 の順の違反）
+        C->>T: 同じ operations, atomic: false
+        T->>V: single を並べて起動する
+        V-->>T: 添字 0・添字 1 の違反
+        T->>T: 最初の状態から 1 件ずつ適用し、1 回目の結果で添字 0・添字 1 の違反を確定して取り消す
+        T->>WT: 添字 2 の文書を書き込む
+        T-->>C: failed・failed・updated
+      ```
+
+      <!-- /map -->
+    expected:
+      - '1 回目は `isError: true` の `ValidationFailedError` で、違反が `operations[0]`・`operations[1]` の順に並び、どのファイルも書き換わらない'
+      - '2 回目は `applied: true` で、`results` の `status` が `failed`・`failed`・`updated` の順になり、添字 2 の文書のみが書き換わる'
+    test: test_error_when_parallel_validators_failed
+  - name: 異常系（同じ文書を書き換える先の操作が検査に合格しない・ValidationFailedError）
+    summary: 後の操作で最後の内容が合格しても、先の操作の違反をその添字で返却し、後の操作は先の操作を取り消した状態に適用する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 1 件ずつの検査
+        description: sample の種類の `validators[]` に、`input` を省いた行 `single` を配置する。スクリプトは `description` が `NG` の文書で違反を 1 件出す
+      - name: 入力
+        description: 'ワークツリー x の文書 1 への `update` 3 件で、添字 0 は `description` を `NG`、添字 1 は `name` を新規の値、添字 2 は `description` を違反の無い値に `set` する。1 回目は `atomic: true`、2 回目は `atomic: false`'
+        notes: '`expected_version` は書き換える項目の辞書で指定する。添字 2 の `description` の値は呼び出しの前のもの'
+    flow: |-
+      <!-- map: {"title": "異常系（同じ文書を書き換える先の操作が検査に合格しない・ValidationFailedError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_docs
+        participant V as 検査のスクリプト
+        participant WT as ワークツリー x
+
+        C->>T: operations: update 文書 1 を 3 件, atomic: true
+        T->>V: 操作ごとの内容で single を並べて起動する
+        V-->>T: 添字 0・添字 1 の内容の違反
+        T->>T: 最初の状態から 1 件ずつ適用し、添字 0 の違反を確定して取り消す
+        T->>V: 内容が変わった添字 1 の single を起動する
+        V-->>T: []
+        T->>V: 添字 0 を取り消して適用できた添字 2 の single を起動する
+        V-->>T: []
+        T-->>C: isError（添字 0 の違反のみ）
+        C->>T: 同じ operations, atomic: false
+        T->>WT: 添字 1・添字 2 の変更を書き込む
+        T-->>C: failed・updated・updated
+      ```
+
+      <!-- /map -->
+    expected:
+      - '1 回目は `isError: true` の `ValidationFailedError` で、違反が `operations[0]` の 1 件のみになり、文書 1 は書き換わらない'
+      - 2 回目は `results` の `status` が `failed`・`updated`・`updated` の順になり、文書 1 の `name` と `description` が添字 1・添字 2 の値になる
+    test: test_error_when_earlier_operation_on_same_document_failed
+  - name: 異常系（並べて起動した検査が期限を過ぎた・WriteDeadlineExceededError）
+    summary: 期限を過ぎたら、実行中の全てのスクリプトを止め、残りを起動せずに時間切れを返却する
+    setup:
+      - name: Mock
+        description: なし。端末の設定の `timeouts.docs_mcp_write_deadline_sec` を 3 にする
+      - name: 1 件ずつの検査
+        description: sample の種類の `validators[]` に、`input` を省いた行 `single` を配置する。スクリプトは起動と終了を文書ごとの一時のファイルへ記録し、その間に 10 秒待つ
+      - name: 入力
+        description: ワークツリー x に、決定値の 2 倍の数の文書を作成する `create`
+    flow: |-
+      <!-- map: {"title": "異常系（並べて起動した検査が期限を過ぎた・WriteDeadlineExceededError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_docs
+        participant V as 検査のスクリプト
+
+        C->>T: worktree: x, operations: create（決定値の 2 倍の件数）
+        T->>V: single を決定値の数まで並べて起動する
+        T->>V: 期限で実行中の全ての single を止める
+        T->>T: 残りの文書の single を起動しない
+        T-->>C: isError（書き込みの期限・設定のキー・経過した秒数）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`isError: true` で、`WriteDeadlineExceededError` を返却する'
+      - '`single` の起動の記録が 1 件以上、決定値以下で、終了の記録が無い'
+      - ワークツリー x に文書のファイルが作成されない
+    test: test_error_when_parallel_validators_exceed_deadline
   - name: 正常系（$ref と同じ階層のキー）
     summary: 種類のスキーマの `$ref` の参照先と、`$ref` と同じ階層のキーの両方を満たす文書を書き込む
     setup:
@@ -3918,7 +4095,7 @@ constraints:
     constraint: 変更していない項目は、コメント・順序・字下げ・引用符の種類（単一引用符・二重引用符・引用符なし）・フロー形式（`{}`・`[]`）のコレクションの記載方法を元のまま書き出す
     notes: 改行を含む引用符なしの文字列だけをブロックのリテラル（`|-`）で書く
   - item: 検査
-    constraint: 全ての操作を当ててから 1 回だけスキーマと `validators[]` に通し、通った文書の点検するキーの値を mdmark の点検に通す
+    constraint: スキーマ・ID の形式・関連の種類は操作を適用するたびに検査し、`validators[]` は全ての操作を適用した後に実行する。`validators[]` に合格した文書は、点検するキーの値を mdmark で点検する。スキーマ・ID の形式・関連の種類に違反した操作の `validators[]` は、その操作を適用した時点で実行し、違反をまとめて返却する
   - item: Markdown のキー
     constraint: '種類のスキーマで `contentMediaType: text/markdown` を持つ文字列のキー。`$ref` の先・`properties`・`items` をたどり、配列の要素の中のキーも含める'
     notes: '`contentMediaType` を持つキーが無い種類は、mdmark の CLI を呼ばない'
@@ -3930,7 +4107,7 @@ constraints:
     notes: 起動するフォルダは書き込む配信元の作業ツリーの直下（`mdmark.config.yaml` があればその設定で点検する）
   - item: mdmark の点検の結果
     constraint: '終了コード 0 はずれ無し。終了コード 1 で最後の行が `ずれ {件数} 件` のときは、`-:{行}: {種類}: {内容}` の行のうち種類が `diagram_invalid`・`syntax_warning`（描画時の書き方の警告）の行ごとに、パスをキーのパス、決まりを `mdmark の {種類}（{行} 行目）`、直し方を内容にした違反にする。ほかの種類の行（`unknown_mark`・`diagram_` で始まる配置のずれ・`missing_file`）では書き込みを止めない。それ以外（CLI が見つからない・制限時間を超えた・最後の行が `ずれ {件数} 件` でない）は点検できなかったとして `results[].unchecked` に理由を入れ、書き込みは止めない'
-    notes: 1 回の呼び出しの中で CLI が見つからなかった・制限時間を超えた後は、残りの値の点検も同じ理由で飛ばす
+    notes: 1 回の呼び出しの中で CLI が見つからなかった・制限時間を超えた後は、まだ起動していない値の点検も同じ理由で飛ばす。並べて起動していた値は、それぞれの点検の結果を使用する
   - item: commit
     constraint: '`commit` を省いた呼び出しでは、project-index は commit しない。`commit` を指定した呼び出しは制約「直コミットの流れ」'
   - item: 注釈
@@ -4105,7 +4282,14 @@ constraints:
     notes: 登録しなかった文書は、次の要求が解析して保存する。`generators[]` が書き換えたファイルは登録せず、次の要求が解析する
   - item: 改名前の ID の指定
     constraint: '書き込みの時点の `input: documents` の `validators[]` の行に、環境変数 `PROJECT_INDEX_RENAMED_IDS` で改名前の ID を 1 行に 1 件指定する。対象は、適用に成功した `rename` の改名前の ID のうち、呼び出しの前に配信元の文書にあり、全ての操作を適用した後の文書に無い ID とする。対象が無い場合は、環境変数を指定しない。`atomic: false` で違反のあった操作を除外して適用し直す場合は、適用し直した結果から再度求める'
-    notes: '次の改名は対象に含まれない: 適用に失敗した改名、検査の違反で除外された改名、`new_path` のみで ID が変わらない改名、改名した後に同じ呼び出しで同じ ID の文書を作成した改名。`input` を省いた行と `input: document` の行は、操作ごとに起動し、後の操作の改名を判別できないため、指定しない。ほかの文書と照合する検査は `input: documents` を使用する。検査は、作業ツリーに残っている改名前の文書を照合の相手から除外し、改名前の ID への参照を参照切れにするために使用する'
+    notes: '次の改名は対象に含まれない: 適用に失敗した改名、検査の違反で除外された改名、`new_path` のみで ID が変わらない改名、改名した後に同じ呼び出しで同じ ID の文書を作成した改名。`input` を省いた行と `input: document` の行には指定しない。ほかの文書と照合する検査は `input: documents` を使用する。検査は、作業ツリーに残っている改名前の文書を照合の相手から除外し、改名前の ID への参照を参照切れにするために使用する'
+  - item: 検査の並列の起動
+    constraint: '全ての操作を適用した後の `validators[]` の起動と、その後の mdmark の点検の起動は、並べて実行する。同時に起動する数の上限は、サーバー全体で決定値とする。全ての呼び出しの `validators[]`（`input: documents` の行と、削除の時点の検査を含む）と mdmark の点検と、`content` の構文を確認する子プロセスが、同じ枠を共有する。違反と `unchecked` は、起動の終了の順によらず、操作の添字・種類の行の `validators[]`・キーのパスの順に返却する。枠を待つ時間は書き込みの期限に含め、期限までの残りの時間を、枠を待つ前と、枠を得た後の起動の直前に確認する。期限を過ぎたら、実行中のスクリプトを止め、残りを起動せずに `WriteDeadlineExceededError` を返却する'
+    decided_by: NFR-1#requirements[書き込みの検査の同時起動数]
+    notes: '読み取りの時点の検査は、この枠を使用しない'
+  - item: 検査する内容と違反した操作
+    constraint: '`input` を省いた行と `input: document` の行、mdmark の点検は、操作ごとに、その操作を適用した時点の文書を検査する。同じ文書を複数の操作で書き換える場合も、途中の内容を操作ごとに検査する。違反した操作は取り消し、後の操作は、違反した操作を取り消した状態に適用した結果を返却する。`atomic` の値によらず、操作ごとの合否と違反は、操作を 1 件ずつ適用して検査した場合と一致する'
+    notes: '1 回目は全ての操作を適用してから並べて検査し、違反が無ければ終える。違反があれば、最初の状態から操作を 1 件ずつ再度適用し、その場で合否を確定して、違反した操作を取り消してから次の操作へ進む。1 回目と同じ内容の文書は 1 回目の結果を使用し、内容が変わった文書のみをその場で検査する（後の操作の内容が、先に違反した操作の内容を引き継いでいる場合があるため）。`input` を省いた行と `input: document` の行、mdmark の点検の違反による再度の適用は、違反の数によらず 1 回で終わる。再度の適用も書き込みの期限の中で終える。`input: documents` の行は、全ての操作の合否が確定した後の状態で起動し、違反があった場合の扱いは制約「まとめての入力の検査」のとおり'
 refs:
   - to: SC-7
     item: scenarios[正常シナリオ]

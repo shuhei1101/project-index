@@ -1,0 +1,17 @@
+前提確認: ok
+稼働中のプロセス: pid 10807・起動した commit 8da5db533d18f24adcf8249dc4a165f5c8315287
+クローンの HEAD: 2e4f659e1edbb487b69bb1c6e303d89589c78a84
+リモートの develop: 2e4f659e1edbb487b69bb1c6e303d89589c78a84
+update の引数の照合: ok
+restart の引数の照合: ok
+稼働中のプロセスが更新前か: ok（更新前）
+書き換えた端末の設定の検証: ok
+--- /home/shuhei2441/.config/project-index/settings.yaml
++++ /home/shuhei2441/.config/project-index/settings.yaml
+@@ -4,2 +4,4 @@
+ timeouts:
++  write_api_response_sec: 48
++  write_api_write_deadline_sec: 32
+   docs_mcp_response_sec: 48
+変更前の上限の記載: changed
+索引のサーバーの更新と再起動: changed

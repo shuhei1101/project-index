@@ -3,11 +3,15 @@ from __future__ import annotations
 import dataclasses
 import json
 import sys
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 
 import pytest
+from project_index.features.validation.check_slots import CheckSlots
 
 from project_index.features.documents.store import DocumentStore
 from project_index.features.history.snapshot import SnapshotStore
@@ -1025,3 +1029,87 @@ def test_document_checker_check_batch_when_renamed(
     )
     # 検証
     assert [violation.rule for violation in result[0]] == [expected]
+
+
+def test_document_checker_check_rules(
+    make_checked_target: Callable[..., Target],
+    make_document: Callable[..., Document],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """スクリプトを起動せずに違反をまとめる（正常系）。"""
+    # 準備
+    calls: list[object] = []
+
+    def fake(run: Sequence[str], **_kwargs: object) -> ScriptResult:
+        calls.append(run)
+        return ScriptResult(stdout="[]", stderr="")
+
+    monkeypatch.setattr(service_module, "run_script_at", fake)
+    target = make_checked_target(
+        [ScriptEntry(id="v", run=["v"], on=["write"])], row_validators=["v"]
+    )
+    document = make_document(
+        data={"id": "doc-1"},
+        metadata={"id": "doc-1", "related": [{"to": "a", "type": "blocks"}]},
+    )
+    # 実行
+    result = _checker(SCHEMA).check_rules(target, document)
+    # 検証
+    assert [violation.path for violation in result] == ["$", "related[0].type"]
+    assert calls == []
+
+
+def test_document_checker_run_validator_when_slot_shared(
+    make_checked_target: Callable[..., Target],
+    make_document: Callable[..., Document],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """書き込みの検査・まとめての検査・mdmark の点検が、同じ枠を使用する（正常系）。"""
+    # 準備
+    lock = threading.Lock()
+    running: list[int] = []
+    counts: list[int] = []
+
+    def occupy() -> None:
+        with lock:
+            running.append(1)
+            counts.append(len(running))
+        time.sleep(0.03)
+        with lock:
+            running.pop()
+
+    def fake_script(_run: Sequence[str], **_kwargs: object) -> ScriptResult:
+        occupy()
+        return ScriptResult(stdout="[]", stderr="")
+
+    def fake_markdown(*_args: object, **_kwargs: object) -> MarkdownCheck:
+        occupy()
+        return MarkdownCheck(violations=[], unchecked=[])
+
+    monkeypatch.setattr(service_module, "run_script_at", fake_script)
+    monkeypatch.setattr(service_module, "check_markdown_values", fake_markdown)
+    checker = _checker(
+        {"properties": {"name": {"type": "string", "contentMediaType": "text/markdown"}}}
+    )
+    checker.slots = CheckSlots(1)
+    target = make_checked_target(
+        [
+            ScriptEntry(id="single", run=["single"], on=["write"]),
+            ScriptEntry(id="batch", run=["batch"], on=["write"], input="documents"),
+        ],
+        row_validators=["single", "batch"],
+    )
+    document = make_document()
+    deadline = Deadline(
+        limit_sec=30, started=time.monotonic(), key="timeouts.docs_mcp_write_deadline_sec"
+    )
+    # 実行
+    with ThreadPoolExecutor(3) as pool:
+        futures = [
+            pool.submit(checker.run_validator, target, document, "single", deadline),
+            pool.submit(checker.check_batch, target, [document], on="write", deadline=deadline),
+            pool.submit(checker.check_markdown, target, document, previous=None, deadline=deadline),
+        ]
+    # 検証
+    assert [future.exception() for future in futures] == [None, None, None]
+    assert counts == [1, 1, 1]

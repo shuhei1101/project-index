@@ -1508,6 +1508,16 @@ files:
   related:
   - to: src/project_index/features/sources/types.py
     type: tests
+- path: unit/project_index/features/validation/test_check_slots.py
+  name: 検査の枠と、検査の並列の実行の単体テスト
+  description: 検査の同時起動数の制限と並列の実行の単体テストを受け持ち、検査の check_slots.py のテストを修正する際に参照する。
+  tags:
+  - topic:検査
+  - topic:並列
+  - tool:pytest
+  related:
+  - to: src/project_index/features/validation/check_slots.py
+    type: tests
 - path: unit/project_index/features/validation/test_markdown.py
   name: スキーマで Markdown と宣言したキーのうち操作で変えた値を mdmark で点検し、描画時の記載方法の警告を違反にする処理の単体テスト
   description: 検査の markdown.py の単体テストを受け持ち、検査の markdown.py のテストを修正するときに参照する。
@@ -1516,6 +1526,16 @@ files:
   - tool:pytest
   related:
   - to: src/project_index/features/validation/markdown.py
+    type: tests
+- path: unit/project_index/features/validation/test_parallel_checks.py
+  name: 複数の文書の検査の並列の起動の単体テスト
+  description: 検査のスクリプトと mdmark の点検の並列の起動の単体テストを受け持ち、検査の parallel_checks.py のテストを修正する際に参照する。
+  tags:
+  - topic:検査
+  - topic:並列
+  - tool:pytest
+  related:
+  - to: src/project_index/features/validation/parallel_checks.py
     type: tests
 - path: unit/project_index/features/validation/test_rules.py
   name: スキーマ・ID の形・関連の種類の検査の単体テスト
@@ -1568,6 +1588,16 @@ files:
   - tool:pytest
   related:
   - to: src/project_index/features/write/array_keys.py
+    type: tests
+- path: unit/project_index/features/write/test_check_state.py
+  name: 後で実行する検査の保持と実行の単体テスト
+  description: 1 回の書き込みの検査の結果と、後でまとめて実行する検査の単体テストを受け持ち、書き込みの check_state.py のテストを修正する際に参照する。
+  tags:
+  - topic:書き込み
+  - topic:検査
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/check_state.py
     type: tests
 - path: unit/project_index/features/write/test_columns.py
   name: 共通のキーの列名への読み替えと、指定したキーへの戻しの単体テスト
@@ -1623,6 +1653,27 @@ files:
   related:
   - to: src/project_index/features/write/conflict.py
     type: tests
+- path: unit/project_index/features/write/test_content_check.py
+  name: content の構文の並列の確認の単体テスト
+  description: '`replace` の `content` の構文を子プロセスで確認する処理の単体テストを受け持ち、書き込みの content_check.py のテストを修正する際に参照する。'
+  tags:
+  - topic:書き込み
+  - topic:yaml
+  - topic:並列
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/content_check.py
+    type: tests
+- path: unit/project_index/features/write/test_content_check_worker.py
+  name: content の確認の子プロセスのエントリーポイントの単体テスト
+  description: '`content` の並びを読み込んで誤りを返却する子プロセスの単体テストを受け持ち、書き込みの content_check_worker.py のテストを修正する際に参照する。'
+  tags:
+  - topic:書き込み
+  - topic:yaml
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/content_check_worker.py
+    type: tests
 - path: unit/project_index/features/write/test_delete_apply.py
   name: 削除の適用の単体テスト
   description: 書き込みの delete_apply.py の単体テストを受け持ち、書き込みの delete_apply.py のテストを修正するときに参照する。
@@ -1660,6 +1711,16 @@ files:
   - tool:pytest
   related:
   - to: src/project_index/features/write/dispatch.py
+    type: tests
+- path: unit/project_index/features/write/test_op_update.py
+  name: '`update`・`replace` の操作の適用の単体テスト'
+  description: '`update`・`replace` の操作の適用の単体テストを受け持ち、書き込みの op_update.py のテストを修正する際に参照する。'
+  tags:
+  - topic:書き込み
+  - topic:yaml
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/op_update.py
     type: tests
 - path: unit/project_index/features/write/test_source_config.py
   name: 書き込みの API が配信元の設定を直コミットで書き換えるときの許可・原本の取得・書き換えられないキー・検査の単体テスト

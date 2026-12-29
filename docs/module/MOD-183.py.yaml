@@ -83,7 +83,7 @@ functions:
     summary: 書き込みの API の期限で呼ぶ
     condition: 書き込みと削除の直コミットを、受けた `limits` を記録する偽物にして POST
     mock: 書き込みと削除の直コミット（偽物）
-    expected: '`limits.write_deadline.limit_sec` が 32、`limits.respond_by.limit_sec` が 48'
+    expected: '`limits.write_deadline.limit_sec` が 54、`limits.respond_by.limit_sec` が 70'
   - name: test_build_write_router_when_source_config_file
     case: 正常
     summary: 配信元の設定の原本を camelCase で返す
@@ -101,7 +101,7 @@ functions:
     summary: 書き込みの関所を通ってから呼ぶ
     condition: 書き込みの関所を、受けたキーと期限を記録する偽物にして POST
     mock: 書き込みの排他のキーの解決・排他の中の直コミット・直コミットの後処理・書き込みの関所（偽物）
-    expected: 関所がキーの解決の結果と `limit_sec` が 32 の期限で握られ、排他の中の直コミットは関所を握っている間に、直コミットの後処理は関所を放した後に呼ばれる
+    expected: 関所がキーの解決の結果と `limit_sec` が 54 の期限で握られ、排他の中の直コミットは関所を握っている間に、直コミットの後処理は関所を放した後に呼ばれる
   - name: test_build_write_router_when_loading_timeout
     case: 異常
     summary: 配信元の読み込みを、書き込みの期限を超えて待たない
