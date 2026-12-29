@@ -1,3 +1,5 @@
+GitHub Actions が利用制限中で、ジョブが開始されないため、ランナーではなく手元で実行した。
+
 $ uv run --with-editable {observability のクローン} pytest tests/unit/
 ============================= test session starts ==============================
 platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0
