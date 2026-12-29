@@ -52,3 +52,6 @@ scope_out:
   - item: '配信元 ai-monitor の検査 ai-monitor-checks の input: documents への対応'
     reason: 別のリポジトリの設定とスクリプトの変更で、この PR の変更が無くても成り立つ
     plan: shuhei1101/ai-monitor#4254
+  - item: dev-docs の書き込みの API の待ち（60 秒）の延長
+    reason: 別のリポジトリの設定で、shuhei1101/dev-docs#559 が対象にする
+    plan: shuhei1101/dev-docs#559

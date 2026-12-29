@@ -148,7 +148,7 @@ data_models:
           description: '`deadline_sec`・`elapsed_sec`・`next_steps` を持つ例外'
         process: |-
           1. `deadline_sec=limit_sec`、`elapsed_sec=clock() - started` を小数点 1 桁に丸めた値、`limit_key=key`、`next_steps=[next_step]`、メッセージを `書き込みの期限（{limit_sec} 秒・設定のキー {key}）を超えたため、ファイルを書き換えずに止めました（経過 {elapsed_sec} 秒）` にした `WriteDeadlineExceededError` を返却する
-             - `[warning]` 書き込みの期限を超えた（上限の秒数・設定のキー・経過した秒数）。文書の MCP の要求の記録は、期限の超過を `outcome=ok` で残すため、超過の件数はこの行で数える
+             - `[warning]` 書き込みの期限を超えた（上限の秒数・設定のキー・経過した秒数）。文書の MCP の要求の記録は、期限の超過を `outcome=ok` で残すため、超過の有無をこの行で確認する（1 つの要求で複数の行になる場合がある）
         unit_tests:
           - name: test_deadline_exceeded
             case: 正常

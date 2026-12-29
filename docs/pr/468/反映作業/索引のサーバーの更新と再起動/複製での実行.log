@@ -1,7 +1,7 @@
 ==> 置き換えた箇所
-/home/shuhei2441/.config/project-index/settings.yaml -> /tmp/tmphsa9cvfp/settings.yaml
-~/.config/project-index/bk -> /tmp/tmphsa9cvfp/bk
-/tmp/project-index-pr468-before.json -> /tmp/tmphsa9cvfp/before.json
+/home/shuhei2441/.config/project-index/settings.yaml -> /tmp/tmp1yyurv5t/settings.yaml
+~/.config/project-index/bk -> /tmp/tmp1yyurv5t/bk
+/tmp/project-index-pr468-before.json -> /tmp/tmp1yyurv5t/before.json
 管理の MCP の status・tools/list -> 組み立てた応答
 管理の MCP の update・restart -> 何もしない（restarting: true を返却する）
 クローンの HEAD・リモートの develop・変更の有無 -> 組み立てた値
@@ -18,15 +18,15 @@ update の引数の照合: ok
 restart の引数の照合: ok
 稼働中のプロセスが更新前か: ok（更新前）
 書き換えた端末の設定の検証: ok
---- /tmp/tmphsa9cvfp/settings.yaml
-+++ /tmp/tmphsa9cvfp/settings.yaml
+--- /tmp/tmp1yyurv5t/settings.yaml
++++ /tmp/tmp1yyurv5t/settings.yaml
 @@ -4,2 +4,4 @@
  timeouts:
 +  write_api_response_sec: 48
 +  write_api_write_deadline_sec: 32
    docs_mcp_response_sec: 48
 再起動の前の状態の記録: changed（配信中の配信元 0 件）
-変更前の上限の記載: changed（バックアップ /tmp/tmphsa9cvfp/bk/settings.yaml.bak-20261229-144944-pr468）
+変更前の上限の記載: changed（バックアップ /tmp/tmp1yyurv5t/bk/settings.yaml.bak-20261229-150027-pr468）
 update: {"restarting": true}
 索引のサーバーの更新と再起動: changed
 終了コード: 0
@@ -35,7 +35,7 @@ update: {"restarting": true}
 再起動の後の配信元の状態: ok（置き換え）
 終了コード: 0
 ==> 切り戻し
-退避したファイル: ok（/tmp/tmphsa9cvfp/bk/settings.yaml.bak-20261229-144944-pr468）
+退避したファイル: ok（/tmp/tmp1yyurv5t/bk/settings.yaml.bak-20261229-150027-pr468）
 変更前の上限の書き戻し: changed
 終了コード: 0
 ==> 切り戻しの後の比較

@@ -1,5 +1,5 @@
 索引のサーバーの更新と再起動:
-  説明: '稼働中の索引のサーバー（待ち受け 127.0.0.1:8786）は develop の worktree のコードで動いており、マージしたコードを再起動するまで読み込まない。管理の MCP の update で develop の worktree をマージ後の commit へ早送りして再起動する。再起動の前に端末の設定（~/.config/project-index/settings.yaml）の timeouts へ、変更前の値（write_api_response_sec: 48・write_api_write_deadline_sec: 32）を記載し、shuhei1101/aituber#909 の待ちの延長より前に、aituber が待ちを打ち切った後に書き込みが成功する状態を防ぐ。端末の設定は、書き換える前にバックアップを取得する。切り戻しは、端末の設定を戻し、変更を戻す PR をマージした後に更新と再起動を実行する'
+  説明: '稼働中の索引のサーバー（待ち受け 127.0.0.1:8786）は develop の worktree のコードで動いており、マージしたコードを再起動するまで読み込まない。管理の MCP の update で develop の worktree をマージ後の commit へ早送りして再起動する。再起動の前に端末の設定（~/.config/project-index/settings.yaml）の timeouts へ、変更前の値（write_api_response_sec: 48・write_api_write_deadline_sec: 32）を記載し、shuhei1101/aituber#909・shuhei1101/dev-docs#559 の待ちの延長より前に、aituber と dev-docs が待ちを打ち切った後に書き込みが成功する状態を防ぐ。端末の設定は、書き換える前にバックアップを取得する。切り戻しは、端末の設定を戻し、変更を戻す PR をマージした後に更新と再起動を実行する'
   タグ: [再起動, 設定]
   実行者: planner
   時期: マージの後
@@ -15,7 +15,7 @@
   事前の実行: 対象外
   状態: skipped
 書き込みの API の変更前の上限の削除と再起動:
-  説明: 端末の設定の timeouts から、変更前の値の 2 つのキー（write_api_response_sec・write_api_write_deadline_sec）を削除して索引のサーバーを再起動し、新しい既定値の 70 秒・54 秒を有効にする。shuhei1101/aituber#909 の待ちの延長が aituber の稼働中のサーバーに反映されるまで実行しない（実行スクリプトの前提確認が、aituber の project_index の待ちと .mcp.json の timeout が 70 秒より長いことを確認する）。2 つのキーが無い場合は、再起動せずに成功とする。端末の設定は、書き換える前にバックアップを取得する。切り戻しは、2 つのキーを再び記載して再起動する
+  説明: 端末の設定の timeouts から、変更前の値の 2 つのキー（write_api_response_sec・write_api_write_deadline_sec）を削除して索引のサーバーを再起動し、新しい既定値の 70 秒・54 秒を有効にする。shuhei1101/aituber#909 と shuhei1101/dev-docs#559 の待ちの延長が、稼働中の aituber と dev-docs に反映されるまで実行しない。実行スクリプトの前提確認が、aituber の project_index の待ち・aituber の接続の定義の timeout・dev-docs の timeouts.project_index.write_sec が 70 秒より長いことと、両方のプロセスと aituber の Claude Code のセッションが、待ちの値を持つファイルの変更より後に起動したことを確認する。稼働中のプロセスが使用している待ちの値は、読み取りでは取得できないため、起動の時刻とファイルの変更の時刻の比較で代わりに確認する。2 つのキーが無い場合は、再起動せずに成功とする。端末の設定は、書き換える前にバックアップを取得する。切り戻しは、2 つのキーを再び記載して再起動する
   タグ: [再起動, 設定]
   実行者: tester
   時期: master へ入った後
@@ -26,7 +26,7 @@
   実行: 書き込みの API の変更前の上限の削除と再起動/実行.py
   確認: 書き込みの API の変更前の上限の削除と再起動/確認.py
   切り戻し: 書き込みの API の変更前の上限の削除と再起動/切り戻し.py
-  失敗時: aituber の待ちの延長が未反映の場合は、実行せずに依頼元へ返却する。ほかの失敗は、既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
+  失敗時: aituber か dev-docs の待ちの延長が未反映の場合は、実行せずに依頼元へ返却する。ほかの失敗は、既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
   確認方法: 端末の設定の timeouts に 2 つのキーが無く、管理の MCP の status で loading が false で、再起動の前に serving だった配信元が全て serving である
   事前の実行: 対象外
   状態: skipped

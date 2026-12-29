@@ -31,7 +31,7 @@ STARTED = "古い会話の記録を削除した"
 WRITES = re.compile(
     r"tool=(?:write_docs|delete_docs|commit_documents) .*elapsed=[\d.]+ .*outcome=\w+"
 )
-# 期限の超過は、文書の MCP の要求の記録では outcome=ok になるため、超過の行で数える
+# 期限の超過は、文書の MCP の要求の記録では outcome=ok になるため、超過の行の有無で確認する
 TIMED_OUT = (
     "書き込みの期限を超えた",
     "git が待ち時間の上限を超えた",
@@ -85,7 +85,7 @@ exceeded = [
 ]
 print(f"集計した期間: {target[0][0]} 〜 {target[-1][0]}" if target else "記録なし")
 print(f"起動の数: 1 回・除外した記録: {excluded} 件（稼働中のプロセスより前の起動）")
-print(f"期限の超過: {len(exceeded)} 件")
+print(f"期限の超過の記録: {len(exceeded)} 行（1 つの要求で複数の行になる場合がある）")
 print("\n".join(exceeded))
 if len(writes) < REQUIRED:
     print("書き込みの要求の件数: pending")

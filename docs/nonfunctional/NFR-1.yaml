@@ -384,7 +384,7 @@ requirements:
     name: 書き込みの API の応答の上限
     english_name: write_api_response_limit
     category: 可用性
-    external_constraint: 呼び出し側の待ち。dev-docs の待ち（`PROJECT_INDEX_WRITE_TIMEOUT_SEC`）は 72 秒で、aituber の待ちと、aituber を呼ぶ Claude Code の待ち（`.mcp.json` の `timeout`）は、この上限より長くする
+    external_constraint: 呼び出し側の待ち。dev-docs の待ち（`timeouts.project_index.write_sec`）・aituber の待ち・aituber を呼ぶ Claude Code の待ち（`.mcp.json` の `timeout`）は、この上限より長くする
     source_kind: 実行基盤の制限
     source: NFR-1#requirements[書き込みの API の書き込みの期限]
     value: '70'
@@ -405,7 +405,7 @@ requirements:
         notes: 直コミットの取り込みとプッシュの所要時間の余裕
       - part: アプリの決定値
         value: '70'
-        notes: 54 + 3 + 5 + 8。dev-docs の待ちの 72 秒より短い
+        notes: 54 + 3 + 5 + 8
     rationale: 書き始めまでの実測から決めた書き込みの期限に、期限の後に要る時間を加えて導く（規約『資源の値の決め方』の入れ子の待ち）。衝突したときのスクリプトは任意の時間がかかるため、スクリプトの制限時間を上限までの残りの時間で決める。件数の上限の書き込みが収まることは、『書き込みの API の 1 回の操作の件数の上限』の内訳で確認する。呼び出し側が先に待ちを打ち切ると、成功した書き込みを失敗として扱うため、この上限を変える場合は、呼び出し側の待ちを先に延長する。端末の設定の `timeouts.write_api_response_sec` で変えられる
     overflow: '残りの時間を確認する時点は、生成・プッシュ・スクリプトのそれぞれの開始の前。スクリプトを上限までの残りの時間で止め、ブランチを残したまま `conflict.script.timedOut: true` を返却する'
   - id: NFR-23
@@ -428,7 +428,7 @@ requirements:
       - part: アプリの決定値
         value: '54'
         notes: 41.3 × 1.3 を切り上げた値
-    rationale: 端末の負荷が高い場合も件数の上限の書き込みが収まる値を、書き始めまでの実測から決める。応答の上限は、この値に期限の後に要る 16 秒を加えた値で、dev-docs の待ちの 72 秒より短くする。衝突したときの一時のワークツリーでの検査のやり直しと書き込みの開始もこの期限の中に収める。端末の設定の `timeouts.write_api_write_deadline_sec` で変えられ、`timeouts.docs_mcp_write_deadline_sec` は文書の MCP の書き込みにだけ使用する。変える場合は、書き込みの API の応答の上限も合わせて再決定する
+    rationale: 端末の負荷が高い場合も件数の上限の書き込みが収まる値を、書き始めまでの実測から決める。応答の上限は、この値に期限の後に要る 16 秒を加えた値にする。衝突したときの一時のワークツリーでの検査のやり直しと書き込みの開始もこの期限の中に収める。端末の設定の `timeouts.write_api_write_deadline_sec` で変えられ、`timeouts.docs_mcp_write_deadline_sec` は文書の MCP の書き込みにだけ使用する。変える場合は、書き込みの API の応答の上限も合わせて再決定する
     overflow: 残りの時間を確認する時点は、排他の待ち・取得・検査のそれぞれの開始の前と、ファイルの置き換えの前。期限を過ぎたら、ファイルを 1 つも書き換えずに `WriteDeadlineExceededError` を返却する
   - id: NFR-24
     name: 書き込みの後の通知の判定の子プロセスの数
