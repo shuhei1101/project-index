@@ -81,11 +81,11 @@ def _short_connection(limit: int) -> list[str]:
 
 def _short_dev_docs(limit: int) -> list[str]:
     """応答の上限以下の、dev-docs の書き込みの API の待ちを並べる。"""
-    section = _section(_section(_read(DEV_DOCS_SETTINGS), "timeouts"), "project_index")
-    code = _read(DEV_DOCS / "src/dev_docs/integrations/project_index/client.py")
-    default = re.search(r"^PROJECT_INDEX_WRITE_TIMEOUT_SEC = ([\d.]+)", code, re.MULTILINE)
+    waits: dict[str, float] = {}
     # 端末の設定の値が、既定値より優先される
-    waits = _seconds(section, "write_sec") or ({"write_sec": float(default[1])} if default else {})
+    for file in (DEV_DOCS / "config/defaults.yaml", DEV_DOCS_SETTINGS):
+        section = _section(_section(_read(file), "timeouts"), "project_index")
+        waits |= _seconds(section, "write_sec")
     if not waits:
         return ["dev-docs の書き込みの API の待ちが見つからない"]
     return [
@@ -161,8 +161,8 @@ def _stale_dev_docs() -> list[str]:
     if not starts:
         return [f"{DEV_DOCS_LOG}* に、稼働中のサーバー（pid {pid}）の起動の記録が無い"]
     started = time.mktime(time.strptime(max(starts), "%Y-%m-%d %H:%M:%S"))
-    client = DEV_DOCS / "src/dev_docs/integrations/project_index/client.py"
-    return _changed_after("dev-docs", started, (client, DEV_DOCS_SETTINGS))
+    defaults = DEV_DOCS / "config/defaults.yaml"
+    return _changed_after("dev-docs", started, (defaults, DEV_DOCS_SETTINGS))
 
 
 def _old_sessions() -> list[str]:
