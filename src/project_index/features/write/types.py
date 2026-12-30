@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from project_index.features.access.types import CWD_DESCRIPTION
+from project_index.features.access.types import CWD_DESCRIPTION, WORKTREE_DESCRIPTION
 from project_index.features.validation.markdown import UncheckedKey
 from project_index.features.write.operations import Operation
 from project_index.shared.api_model import ApiModel
@@ -56,7 +56,7 @@ class WriteRequest(BaseModel):
 
     operations: list[Operation]
     source: str | None = None
-    worktree: str | None = None
+    worktree: str | None = Field(default=None, description=WORKTREE_DESCRIPTION)
     atomic: bool = True
     dry_run: bool = False
     cwd: str | None = Field(default=None, description=CWD_DESCRIPTION)
@@ -127,7 +127,7 @@ class DeleteRequest(BaseModel):
 
     targets: list[DeleteTarget]
     source: str | None = None
-    worktree: str | None = None
+    worktree: str | None = Field(default=None, description=WORKTREE_DESCRIPTION)
     on_referenced: Literal["fail", "unlink"] = "fail"
     atomic: bool = True
     dry_run: bool = False

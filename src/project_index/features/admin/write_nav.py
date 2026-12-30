@@ -10,7 +10,11 @@ from typing import TYPE_CHECKING
 from ruamel.yaml.comments import CommentedMap
 
 from project_index.features.access.types import Target
-from project_index.features.admin.candidate import CONFIG_FILE, find_config_file
+from project_index.features.admin.candidate import (
+    CONFIG_FILE,
+    find_config_file,
+    resolve_path_argument,
+)
 from project_index.features.admin.nav_operations import apply_nav_operation
 from project_index.features.admin.types import (
     WriteNavRequest,
@@ -74,7 +78,7 @@ def _nav_documents(
 
 def write_nav(request: WriteNavRequest, *, handlers: Handlers) -> WriteNavResult:
     """`project-index.yaml` の `nav` のタブと group を名前で指して追加・修正・削除する。"""
-    target = normalize_path(request.path)
+    target = resolve_path_argument(request.path)
     root = target.parent if target.suffix == ".yaml" else target
     config_file = find_config_file(root)
     if not config_file.is_file():

@@ -12,6 +12,7 @@ from project_index.features.access.workplace import (
     current_source,
     find_worktree,
     normalize_cwd,
+    resolve_worktree_argument,
 )
 from project_index.features.history.query import resolve_ref
 from project_index.features.sources.source_at import load_source_at
@@ -21,9 +22,7 @@ from project_index.shared.errors import (
     SourceNotWritableError,
     TargetIsCloneError,
     Violation,
-    WorktreeNotMatchedError,
 )
-from project_index.shared.paths import normalize_path
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -159,13 +158,7 @@ def _target_of(
         return _worktree_target(item, wt, access, outside, reload)
     _reject_disk_arguments(item, ref=ref, worktree=worktree)
     if worktree is not None:
-        wt = find_worktree(item, normalize_path(worktree))
-        if wt is None:
-            raise WorktreeNotMatchedError(
-                message=f"{worktree} は {item.id} のワークツリーに該当しません",
-                given=worktree,
-                patterns=item.worktree_globs,
-            )
+        wt = resolve_worktree_argument(item, worktree)
         return _worktree_target(item, wt, access, outside, reload)
     if ref is not None:
         if not item.is_git:
@@ -210,15 +203,9 @@ def _revision_target(item: ServedSource, ref: str, access: AccessLevel, outside:
 def _write_worktree(item: ServedSource, worktree: str | None, path: Path | None) -> Path | None:
     """書くワークツリーを決める（Git 管理外の配信元は `None`）。"""
     _reject_disk_arguments(item, worktree=worktree)
-    # `worktree` を渡された: そのパスがワークツリーに当たらなければ断る
+    # `worktree` を渡された: 絶対パスでない・存在しない・ワークツリーに当たらないパスは断る
     if worktree is not None:
-        wt = find_worktree(item, normalize_path(worktree))
-        if wt is None:
-            raise WorktreeNotMatchedError(
-                message=f"{worktree} は {item.id} のワークツリーに該当しません",
-                given=worktree,
-                patterns=item.worktree_globs,
-            )
+        wt = resolve_worktree_argument(item, worktree)
     # 渡されていない: 作業場所がワークツリーの中ならそのワークツリー
     else:
         wt = find_worktree(item, path) if path is not None else None
