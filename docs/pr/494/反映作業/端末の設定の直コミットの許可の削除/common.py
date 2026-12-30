@@ -27,15 +27,17 @@ TARGET = "project-index"
 KINDS = ("module", "docs_folder")
 # 配信元の設定（端末の設定の行の config が指す develop のワークツリーのファイル）
 CONFIG = Path("/home/shuhei2441/repo/project-index/.claude/worktrees/develop/project-index.yaml")
-# 要求 1 回の上限。どちらもハングの検知だけに使用し、実測の最大の 10 倍にする（規約『資源値の決め方』）
-# 実測（2026-12-22）: GET /settings/sources 37 回の最大 0.60 秒、
-# このリポジトリの配信元 1 行の再読み込みを伴う POST・PATCH 6 回の最大 2.79 秒
-GET_TIMEOUT_SEC = 6
-PATCH_TIMEOUT_SEC = 28
-# 一時的なエラーの試行の回数と、指数バックオフの 1 回目の間隔の上限（1 秒・2 秒。0 からのジッター）
-# 実行の全体の最大は、GET の組（6 × 3 + 3 = 21 秒）が前提確認と PATCH の後の 3 回で 84 秒、
-# PATCH が 28 × 3 = 84 秒、PATCH の間隔が 3 秒の合計 171 秒
-# 余裕 50% を加えた 257 秒が、コマンドの待ちの上限 300 秒に収まる
+# スクリプトの全体の待ちの上限。起動する側のコマンドの待ちの上限 600 秒から、安全率 20% を引く
+# 要求の待ちと試行の間隔は、全てこの残り時間に収める
+TOTAL_SEC = 480
+# GET の 1 回の上限。応答を待つタイムアウトで、実測が 1,000 回未満のため、仕様の値と 60 秒の長い方にする
+# 仕様の値は、サーバーが配信元の読み込みを待ってから応答する上限（端末の設定の timeouts.source_load_sec。
+# この端末は 22 秒、既定は 50 秒）。1 回限りの作業のため、追加の計測はしない
+GET_TIMEOUT_SEC = 60
+# PATCH の 1 回の上限。配信元の再読み込みの完了まで応答しない長い処理で、進み具合の出力が無いため、
+# 実測の最大 2.79 秒（2026-12-22 の 6 回）の 10 倍と 600 秒の長い方にする
+PATCH_TIMEOUT_SEC = 600
+# 1 回目を含む試行の回数と、指数バックオフの 1 回目の間隔の上限（1 秒・2 秒。0 からのジッター）
 ATTEMPTS = 3
 BACKOFF_BASE_SEC = 1
 # 成功の状態コード・古い version を送信したときの状態コード・一時的なエラーとする状態コード（5xx）の下限
@@ -43,9 +45,20 @@ HTTP_OK = 200
 HTTP_CONFLICT = 409
 HTTP_SERVER_ERROR = 500
 
+_deadline = time.monotonic() + TOTAL_SEC
+
 
 class TransientError(Exception):
     """一時的な通信エラー（接続の失敗・タイムアウト・5xx）。"""
+
+
+def _within(timeout: float, last: str = "") -> float:
+    """1 回の待ちの上限を、全体の残り時間に収める。残りが無ければ、最後のエラーを添えて `RuntimeError`。"""
+    left = _deadline - time.monotonic()
+    if left <= 0:
+        message = f"スクリプトの全体の待ちの上限（TOTAL_SEC = {TOTAL_SEC} 秒）を超えました。{last}"
+        raise RuntimeError(message)
+    return min(timeout, left)
 
 
 def _send(method: str, path: str, timeout: float, body: object | None = None) -> tuple[int, Any]:
@@ -65,15 +78,15 @@ def _send(method: str, path: str, timeout: float, body: object | None = None) ->
             raise TransientError(message) from error
         return error.code, text
     except (OSError, http.client.HTTPException, json.JSONDecodeError) as error:
-        message = f"{method} {path}: {error!r}"
+        message = f"{method} {path}（待ちの上限 {timeout:.0f} 秒）: {error!r}"
         raise TransientError(message) from error
 
 
-def _wait(attempt: int) -> None:
+def _wait(attempt: int, last: str) -> None:
     """次の試行の前に、指数バックオフ + ジッターで待つ（最後の試行の後は待たない）。"""
     if attempt < ATTEMPTS - 1:
         # ジッターは暗号の用途ではない
-        time.sleep(random.uniform(0, BACKOFF_BASE_SEC * 2**attempt))  # noqa: S311
+        time.sleep(_within(random.uniform(0, BACKOFF_BASE_SEC * 2**attempt), last))  # noqa: S311
 
 
 def fetch() -> tuple[str, dict[str, Any]]:
@@ -81,10 +94,10 @@ def fetch() -> tuple[str, dict[str, Any]]:
     last = ""
     for attempt in range(ATTEMPTS):
         try:
-            status, body = _send("GET", "/settings/sources", GET_TIMEOUT_SEC)
+            status, body = _send("GET", "/settings/sources", _within(GET_TIMEOUT_SEC, last))
         except TransientError as error:
             last = str(error)
-            _wait(attempt)
+            _wait(attempt, last)
             continue
         if status != HTTP_OK:
             message = f"GET /settings/sources: {status} {body}"
@@ -112,7 +125,7 @@ def apply_kinds(version: str, row: dict[str, Any], plan: Callable[[list[str]], l
             "source": {"direct_commit": {"write_api_kinds": kinds}},
         }
         try:
-            status, result = _send("PATCH", path, PATCH_TIMEOUT_SEC, body)
+            status, result = _send("PATCH", path, _within(PATCH_TIMEOUT_SEC, last), body)
         except TransientError as error:
             last = str(error)
         else:
@@ -122,7 +135,7 @@ def apply_kinds(version: str, row: dict[str, Any], plan: Callable[[list[str]], l
             # 409 は端末の設定が先に変わったとき。取り直した version で再送信する
             if status != HTTP_CONFLICT:
                 raise RuntimeError(last)
-        _wait(attempt)
+        _wait(attempt, last)
         version, row = fetch()
         current = write_api_kinds(row)
         if plan(current) == current:
