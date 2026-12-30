@@ -6,6 +6,7 @@ from project_index.features.write.operations import (
     OPERATIONS_MAX,
     CreateOp,
     Operation,
+    OperationInput,
     RenameOp,
     ReplaceOp,
     ReplaceTextOp,
@@ -133,3 +134,59 @@ def test_operation_when_content_not_replace() -> None:
     # 実行・検証
     with pytest.raises(ValidationError, match="content"):
         adapter.validate_python(value)
+
+
+def test_check_operations_when_input() -> None:
+    """ファイルを受ける操作でも、必須のキーと `data`・`content` の併用を確認する（異常系）。"""
+    # 準備
+    operations = TypeAdapter(list[OperationInput]).validate_python(
+        [
+            {"op": "update", "id": "a", "text_edits": []},
+            {"op": "replace", "id": "b", "expected_version": "v1", "content": {"@file": "x"}},
+            {
+                "op": "replace",
+                "id": "c",
+                "expected_version": "v1",
+                "data": {"id": "c"},
+                "content": {"@file": "x"},
+            },
+        ]
+    )
+    # 実行・検証
+    with pytest.raises(InvalidArgumentError) as exc_info:
+        check_operations(operations)
+    assert [violation.path for violation in exc_info.value.violations] == [
+        "operations[0].expected_version",
+        "operations[2].content",
+    ]
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        pytest.param({"@file": ""}, id="empty"),
+        pytest.param({"@file": 3}, id="not_string"),
+        pytest.param({"@file": "x", "other": 1}, id="extra_key"),
+        pytest.param({"path": "x"}, id="field_name"),
+    ],
+)
+def test_operation_input_when_text_file_malformed(value: dict[str, object]) -> None:
+    """`content` と `text_edits[].new` は、形式の誤ったファイルの指定を受けない（異常系）。"""
+    # 準備
+    adapter = TypeAdapter[OperationInput](OperationInput)
+    # 実行・検証
+    with pytest.raises(ValidationError):
+        adapter.validate_python({"op": "replace", "content": value})
+    with pytest.raises(ValidationError):
+        adapter.validate_python(
+            {"op": "update", "text_edits": [{"field": "f", "old": "o", "new": value}]}
+        )
+
+
+def test_operation_when_text_file() -> None:
+    """書き込みの API と共用する操作は、ファイルの指定を受けない（異常系）。"""
+    # 準備
+    adapter = TypeAdapter[Operation](Operation)
+    # 実行・検証
+    with pytest.raises(ValidationError, match="content"):
+        adapter.validate_python({"op": "replace", "content": {"@file": "x"}})
