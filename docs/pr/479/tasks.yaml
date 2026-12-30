@@ -85,10 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T07:12:48.543934+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: モジュール構成（ファイル単位・機能単位）の全ての削除、理由・制約の移動、設計書のスキーマの移行。対象は更新ドキュメントのとおり
     updated_by: planner
-    updated_at: '2026-12-30T07:59:14.096615+00:00'
+    updated_at: '2026-12-30T08:03:18.095123+00:00'
   - process: 単体テスト作成
     status: todo
     note: test_module_docs.py の削除と、test_query.py の CFG-1 の照合の削除
