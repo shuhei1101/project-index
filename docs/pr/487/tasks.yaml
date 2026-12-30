@@ -55,8 +55,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T11:10:10.333958+00:00'
   - process: エージェント・MCP サーバー設計
-    status: todo
+    status: done
     note: MCP-1 の共通の引数の表に、worktree を絶対パスで指定することを追記する
+    updated_by: planner
+    updated_at: '2026-12-30T11:21:51.544564+00:00'
   - process: エージェントフロー・LLM 呼び出し設計
     status: skipped
     reason: エージェントフローと LLM 呼び出しを変えないため対象外
