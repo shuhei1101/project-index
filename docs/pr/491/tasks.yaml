@@ -91,7 +91,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T18:40:55.269317+00:00'
   - process: 単体テスト作成
-    status: todo
+    status: done
+    note: test_text_files.py の新設と、test_operations.py・test_docs.py・test_types.py への追加
+    updated_by: planner
+    updated_at: '2026-12-30T18:46:13.796446+00:00'
   - process: 実装
     status: todo
     note: write_docs の説明文（content/prompts/mcp/project-index/tools/write-docs.yaml）の修正を含む
