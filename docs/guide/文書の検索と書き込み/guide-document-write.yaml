@@ -5,7 +5,7 @@ description: Claude Code に依頼して、配信元の文書を検査に合格�
 status: current
 visibility: public
 rev: 1
-last_reviewed: '2026-12-23'
+last_reviewed: '2026-12-31'
 lead: |-
   Claude Code に依頼して、配信元の文書を作成・変更・削除します。
   スキーマの検査に合格した変更のみが書き込まれます。
@@ -99,6 +99,18 @@ tips:
       書き込みでは共通の名前（`name`・`description`・`tags`）を指定でき、対応する列に変換されます。
   - title: コミットとプッシュまで実行する
     body: レビューの不要な文書は、[直コミットを許可する](id:guide-source-direct-commit) と、書き込みからプッシュまでを 1 回の依頼で実行できます。
+  - title: 作成済みのファイルの内容を書き込む
+    body: |-
+      長い文章は、ファイルのパスを指定して依頼できます。
+      Claude Code が全文を再出力せず、ファイルの内容がそのまま書き込まれます。
+
+      ```text
+      文書 overview の本文を、drafts/overview.md の内容に置き換えてください
+      ```
+
+      - 指定できるのは、Claude Code の作業場所の配下にある UTF-8 のファイル
+      - 1 回の書き込みで指定できる大きさは、合計 3 MiB まで
+      - 1 つの文書の多数の箇所を変更する場合は、完成した全文のファイルで全体を置き換える
 troubleshooting:
   - problem: '`ValidationFailedError` が表示される'
     solution: 変更した後の文書がスキーマか配信元の検査に違反している。文書は書き換わっていない。表示されたパスと修正方法のとおり、内容を修正する
@@ -116,6 +128,8 @@ troubleshooting:
     solution: git か検査のスクリプトが、待ち時間の上限を超えている。端末の負荷が高い場合は、下がってからもう一度依頼する。繰り返す場合は、端末の設定（`~/.config/project-index/settings.yaml`）で、表示されたキーの値を延長してサーバーを再起動する。指定できる範囲は [設定](id:CFG-1) を参照する
   - problem: 時間切れのエラーに、`timeouts.docs_mcp_` で始まる設定のキーが表示される
     solution: 1 回の依頼の処理が、応答の上限か書き込みの期限を超えている。1 回の件数を減らすか、端末の負荷が下がってからもう一度依頼する。このキーは、既定値が指定できる範囲の最大に近いため、値の延長では解消しない
+  - problem: ファイルを指定すると、`InvalidArgumentError` で作業場所の外部を指していると表示される
+    solution: Claude Code の作業場所の配下に無いファイルか、外部を指すシンボリックリンクを指定している。文書は書き換わっていない。作業場所の配下にファイルをコピーしてから、もう一度依頼する
 tags:
   - name: scope:使い方
   - name: topic:文書
@@ -134,3 +148,4 @@ tags:
   - name: action:改名
   - name: action:置換
   - name: topic:タイムアウト
+  - name: topic:ファイル
