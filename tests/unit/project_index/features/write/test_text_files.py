@@ -1,3 +1,4 @@
+from itertools import chain
 from pathlib import Path
 
 import pytest
@@ -290,6 +291,39 @@ def test_load_text_files_when_maximum(workplace: Path) -> None:
     result = load_text_files(request, max_bytes=20)
     # 検証
     assert result.operations[0].model_dump()["data"] == {"a": "0123456789", "b": "0123456789"}
+
+
+def test_load_text_files_when_many_files(workplace: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """想定する最大の件数（操作 50 件 × 20 か所）を、1 件につき 1 回の読み込みで全て置き換える（正常系）。"""
+    # 準備
+    names = [[f"many-{index}-{key}.txt" for key in range(20)] for index in range(50)]
+    for name in chain.from_iterable(names):
+        (workplace / name).write_text(name, encoding="utf-8")
+    request = WriteToolRequest.model_validate(
+        {
+            "cwd": str(workplace),
+            "operations": [
+                {"op": "create", "kind": "k", "data": {"items": [{"@file": name} for name in row]}}
+                for row in names
+            ],
+        }
+    )
+    read: list[str] = []
+    original = Path.read_bytes
+
+    def recording(self: Path) -> bytes:
+        read.append(self.name)
+        return original(self)
+
+    monkeypatch.setattr(Path, "read_bytes", recording)
+    # 実行
+    result = load_text_files(request)
+    # 検証
+    assert [operation.model_dump()["data"] for operation in result.operations] == [
+        {"items": row} for row in names
+    ]
+    assert len(read) == 1000
+    assert len(set(read)) == 1000
 
 
 def test_load_text_files_when_too_large(workplace: Path, monkeypatch: pytest.MonkeyPatch) -> None:
