@@ -1,2 +1,7 @@
-前の作業の適用: missing
-稼働中のサーバーが、マージした変更へ更新されていない
+呼び出し側の待ち: failed
+aituber の接続の定義の変更より前に起動したセッション: pid 12532・/home/shuhei2441/repo/aituber
+aituber の接続の定義の変更より前に起動したセッション: pid 42283・/home/shuhei2441/.local/share/aituber/workspaces/script_creation/20261230-163744-58cc531e-fccf-4a1d-b640-62d38ce6dbe1
+aituber の接続の定義の変更より前に起動したセッション: pid 42593・/home/shuhei2441/.local/share/aituber/workspaces/video_creation/20261124-195424-299e2b07-63db-4f69-b593-c6ec6cf23ebb
+aituber の接続の定義の変更より前に起動したセッション: pid 42595・/home/shuhei2441/.local/share/aituber/workspaces/video_creation/20261129-233807-5d36fdfa-5494-40cc-ad5f-558884d21527
+aituber の接続の定義の変更より前に起動したセッション: pid 42626・/home/shuhei2441/.local/share/aituber/workspaces/video_creation/20261227-121828-f56e155f-d5aa-4ae5-a800-fcadd4ae65ee
+aituber の接続の定義の変更より前に起動したセッション: pid 42956・/home/shuhei2441/.local/share/aituber/workspaces/video_creation/20261220-010447-5a5779ae-4788-4c88-9d53-22ca1059d183

@@ -6,9 +6,11 @@ $ python3 docs/pr/468/反映作業/書き込みの API の変更前の上限の�
 終了コード: 0
 
 $ python3 docs/pr/468/反映作業/書き込みの API の変更前の上限の削除と再起動/確認.py
-変更前の上限: ok（残っているキー []）
-クローンの HEAD: failed（2e4f659e1edbb487b69bb1c6e303d89589c78a84）
-src/project_index/features/validation/check_slots.py の変更が無い（マージした変更を取り込んでいない）
+変更前の上限: failed（残っているキー ['write_api_response_sec', 'write_api_write_deadline_sec']）
+クローンの HEAD: ok（419cb9dd83f9113f3d006018e49368741a9f5696）
+再起動の前との比較: skipped（記録が無い）
+合格: 0 件の配信元が、再起動の前と同じ種類を配信している
+再起動の後の配信元の状態: ok
 終了コード: 1
 
 $ python3 docs/pr/468/反映作業/書き込みの API の変更前の上限の削除と再起動/切り戻し-import.py
