@@ -1,6 +1,7 @@
 import os
 import sys
 from dataclasses import replace
+from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
@@ -20,7 +21,6 @@ from project_index.shared.errors import ConverterNotDefinedError
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
-    from pathlib import Path
 
     from project_index.features.access.types import Target
     from project_index.shared.json_types import YamlObject
@@ -418,6 +418,74 @@ def test_convert_service_clear(
     # 検証
     assert files_after_clear == []
     assert len(calls) == 2
+
+
+def test_convert_service_convert_when_cleared_before_read(
+    tmp_path: Path,
+    make_converted_target: Callable[..., Target],
+    make_document: Callable[..., Document],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """キャッシュを読み込む直前に削除されても、変換し直して返却する（正常系）。"""
+    # 準備
+    calls: list[list[str]] = []
+
+    def fake_run_script(run: Sequence[str], **kwargs: object) -> ScriptResult:
+        calls.append(list(run))
+        return ScriptResult(stdout="# 変換した\n", stderr="")
+
+    monkeypatch.setattr(service_module, "run_script_at", fake_run_script)
+    target = make_converted_target(
+        converter="c", converters=[ScriptEntry(id="c", run=["python3", "scripts/c.py"])]
+    )
+    service = _service(tmp_path, {})
+    document = make_document()
+    service.convert(target, document)
+    real = Path.read_text
+
+    def interrupting(self: Path, encoding: str | None = None) -> str:
+        service.clear()
+        return real(self, encoding=encoding)
+
+    monkeypatch.setattr(Path, "read_text", interrupting)
+    # 実行
+    result = service.convert(target, document)
+    # 検証
+    assert result.markdown.startswith("# 変換した")
+    assert len(calls) == 2
+
+
+def test_convert_service_convert_when_cleared_while_saving(
+    tmp_path: Path,
+    make_converted_target: Callable[..., Target],
+    make_document: Callable[..., Document],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """キャッシュの保存中に全てのキャッシュを削除しても、変換の結果を返却する（正常系）。"""
+    # 準備
+    cleared: list[bool] = []
+
+    def fake_run_script(run: Sequence[str], **kwargs: object) -> ScriptResult:
+        return ScriptResult(stdout="# 変換した\n", stderr="")
+
+    monkeypatch.setattr(service_module, "run_script_at", fake_run_script)
+    target = make_converted_target(
+        converter="c", converters=[ScriptEntry(id="c", run=["python3", "scripts/c.py"])]
+    )
+    service = _service(tmp_path, {})
+    real = os.replace
+
+    def interrupting(source: Path, destination: Path) -> None:
+        service.clear()
+        cleared.append(True)
+        real(source, destination)
+
+    monkeypatch.setattr(os, "replace", interrupting)
+    # 実行
+    result = service.convert(target, make_document())
+    # 検証
+    assert result.markdown.startswith("# 変換した")
+    assert cleared == [True]
 
 
 def test_convert_service_retain_sources(

@@ -110,3 +110,43 @@ def test_use_order_oldest_first_when_missing(tmp_path: Path) -> None:
     result = order.oldest_first([a, z])
     # 検証
     assert result == [z, a]
+
+
+def test_use_order_number_of_when_touched_again(tmp_path: Path) -> None:
+    """使用し直すたびに番号が増える（正常系）。"""
+    # 準備
+    a = tmp_path / "a"
+    b = tmp_path / "b"
+    order = UseOrder()
+    # 実行
+    order.touch(a)
+    first = order.number_of(a)
+    order.touch(b)
+    order.touch(a)
+    second = order.number_of(a)
+    # 検証
+    assert first == 1
+    assert second == 3
+
+
+def test_use_order_number_of_when_not_recorded(tmp_path: Path) -> None:
+    """使用していないパスの番号は無い（正常系）。"""
+    # 準備
+    order = UseOrder()
+    # 実行
+    result = order.number_of(tmp_path / "a")
+    # 検証
+    assert result is None
+
+
+def test_use_order_number_of_when_forgotten(tmp_path: Path) -> None:
+    """記録から除いたパスの番号は無い（正常系）。"""
+    # 準備
+    a = tmp_path / "a"
+    order = UseOrder()
+    order.touch(a)
+    order.forget(a)
+    # 実行
+    result = order.number_of(a)
+    # 検証
+    assert result is None

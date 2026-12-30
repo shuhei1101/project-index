@@ -1,9 +1,10 @@
+import contextlib
 import hashlib
 import logging
 import os
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
@@ -14,7 +15,8 @@ from project_index.features.history.snapshot import SnapshotStore
 from project_index.shared.background import BackgroundGate
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    import tarfile
+    from collections.abc import Callable, Generator, Sequence
 
 
 @pytest.fixture
@@ -474,7 +476,7 @@ def test_snapshot_store_checkout_when_delete_fails(
 
     def failing(path: Path, *args: object, **kwargs: object) -> None:
         # 片方のフォルダの場合のみ削除に失敗する
-        if Path(path) == locked:
+        if Path(path).name.startswith(locked.name):
             raise PermissionError(13, "Permission denied", str(path))
         cast("Callable[..., None]", real)(path, *args, **kwargs)
 
@@ -486,7 +488,8 @@ def test_snapshot_store_checkout_when_delete_fails(
         _wait_pruned(store)
     # 検証
     assert not other.exists()
-    assert locked.exists()
+    assert not locked.exists()
+    assert len(list(repo_dir.glob(f"{locked.name}.*.deleted.tmp"))) == 1
     warnings = [
         r
         for r in caplog.records
@@ -581,3 +584,304 @@ def test_snapshot_store_checkout_later_when_startup_prune(
     assert len(list(snapshots.glob(f"*/{commit}"))) == 1
     assert events.count("prune:empty") == 1
     assert events.index("prune:empty") < events.index("checkout")
+
+
+_FILES = {"a.yaml": "a: 1\n", "b.yaml": "b: 1\n", "c.yaml": "c: 1\n"}
+
+
+class _InterruptingGate(BackgroundGate):
+    """`after` 回の裏の処理の 1 件を通した後、次の 1 件の前に処理を 1 回のみ割り込ませる関所。"""
+
+    def __init__(self, interrupt: Callable[[], object], *, after: int = 0) -> None:
+        super().__init__()
+        self._interrupt = interrupt
+        self._after = after
+
+    @contextlib.contextmanager
+    def unit(self, *, urgent: Callable[[], bool] | None = None) -> Generator[None]:
+        """割り込みの時点で処理を実行してから、裏の処理の 1 件を実行する。"""
+        self._after -= 1
+        # 通す回数を過ぎた最初の 1 件: 割り込ませる
+        if self._after == -1:
+            self._interrupt()
+        with super().unit(urgent=urgent):
+            yield
+
+
+def _names(folder: Path) -> list[str]:
+    """フォルダの直下の名前を並べて返却する。"""
+    return sorted(item.name for item in folder.iterdir())
+
+
+def _age(folder: Path, age_days: float) -> None:
+    """フォルダの更新日時を `age_days` 日前にする。"""
+    stamp = time.time() - age_days * _DAY_SEC
+    os.utime(folder, (stamp, stamp))
+
+
+def _prune_beside(store: SnapshotStore) -> threading.Thread:
+    """裏の削除を別のスレッドで実行し、終わるか 0.5 秒が過ぎるまで待つ（排他で待たされる場合は後で終わる）。"""
+    thread = threading.Thread(target=store._prune, args=(frozenset[Path](),), daemon=True)
+    thread.start()
+    thread.join(timeout=0.5)
+    return thread
+
+
+def _patch_extractall(
+    monkeypatch: pytest.MonkeyPatch, pause: Callable[[], object], *, after: int
+) -> None:
+    """展開を 1 件ずつにし、`after` 件目の直後に `pause` を呼ぶ処理に差し替える。"""
+
+    def extractall(self: tarfile.TarFile, path: Path, *, filter: str) -> None:
+        for count, member in enumerate(self.getmembers(), start=1):
+            self.extract(member, path, filter=filter)  # pyright: ignore[reportArgumentType]
+            if count == after:
+                pause()
+
+    monkeypatch.setattr(snapshot_module.tarfile.TarFile, "extractall", extractall)
+
+
+def test_snapshot_store_checkout_when_repo_dir_removed(
+    tmp_path: Path,
+    git_repo: Callable[..., Path],
+    run_git: Callable[..., str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """repo のフォルダを作成した直後に空のフォルダの削除が重なっても書き出す（正常系）。"""
+    # 準備
+    root = git_repo(_FILES)
+    commit = run_git(root, "rev-parse", "HEAD").strip()
+    snapshots = tmp_path / "snapshots"
+    snapshots.mkdir()
+    store = SnapshotStore(snapshots, retention_days=7)
+    repo_dir = _repo_dir(snapshots, root)
+    threads: list[threading.Thread] = []
+    real = os.mkdir
+
+    def interrupting(path: Path, *args: int) -> None:
+        real(path, *args)
+        # repo のフォルダを初めて作成した直後のみ割り込ませる
+        if Path(path) == repo_dir and not threads:
+            threads.append(_prune_beside(store))
+
+    monkeypatch.setattr(os, "mkdir", interrupting)
+    # 実行
+    exported = store.checkout(root, commit)
+    threads[0].join(timeout=10)
+    _wait_pruned(store)
+    # 検証
+    assert _names(exported) == ["a.yaml", "b.yaml", "c.yaml"]
+
+
+def test_snapshot_store_checkout_when_pruned_before_use(
+    tmp_path: Path,
+    git_repo: Callable[..., Path],
+    run_git: Callable[..., str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """使用を記録する直前に削除が重なっても、返却した書き出しが残る（正常系）。"""
+    # 準備
+    root = git_repo(_FILES)
+    commit = run_git(root, "rev-parse", "HEAD").strip()
+    snapshots = tmp_path / "snapshots"
+    _age(SnapshotStore(snapshots).checkout(root, commit), 8)
+    store = SnapshotStore(snapshots, retention_days=7)
+    threads: list[threading.Thread] = []
+    real = os.utime
+
+    def interrupting(path: Path, *args: object, **kwargs: object) -> None:
+        # 初めての更新日時の変更の直前のみ割り込ませる
+        if not threads:
+            threads.append(_prune_beside(store))
+        cast("Callable[..., None]", real)(path, *args, **kwargs)
+
+    monkeypatch.setattr(os, "utime", interrupting)
+    # 実行
+    exported = store.checkout(root, commit)
+    threads[0].join(timeout=10)
+    # 検証
+    assert _names(exported) == ["a.yaml", "b.yaml", "c.yaml"]
+
+
+@pytest.mark.parametrize(
+    ("limits", "after"),
+    [
+        pytest.param({"keep": 0}, 0, id="keep"),
+        pytest.param({"retention_days": 7}, 0, id="retention_days"),
+        # 容量の判定は、候補を選ぶ前に大きさの集計で 1 件を通す
+        pytest.param({"max_bytes": 1}, 1, id="max_bytes"),
+    ],
+)
+def test_snapshot_store_checkout_when_selected_for_prune(
+    tmp_path: Path,
+    git_repo: Callable[..., Path],
+    run_git: Callable[..., str],
+    limits: dict[str, int],
+    after: int,
+) -> None:
+    """削除の候補に選んだ後に使用した書き出しを削除しない（正常系）。"""
+    # 準備
+    root = git_repo(_FILES)
+    commit = run_git(root, "rev-parse", "HEAD").strip()
+    snapshots = tmp_path / "snapshots"
+    _age(SnapshotStore(snapshots).checkout(root, commit), 8)
+    used: list[Path] = []
+    gate = _InterruptingGate(lambda: used.append(store.checkout(root, commit)), after=after)
+    store = SnapshotStore(snapshots, gate=gate, **limits)
+    # 実行
+    store._prune(frozenset())
+    # 検証
+    assert len(used) == 1
+    assert _names(used[0]) == ["a.yaml", "b.yaml", "c.yaml"]
+
+
+def test_snapshot_store_checkout_when_temp_selected_for_prune(
+    tmp_path: Path,
+    git_repo: Callable[..., Path],
+    run_git: Callable[..., str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """展開の途中に前のプロセスの `.tmp` の削除が重なっても、全てのファイルを書き出す（正常系）。"""
+    # 準備
+    root = git_repo(_FILES)
+    commit = run_git(root, "rev-parse", "HEAD").strip()
+    snapshots = tmp_path / "snapshots"
+    _place(_repo_dir(snapshots, root) / f"{commit}.tmp", age_days=8)
+    extracting = threading.Event()
+    resume = threading.Event()
+
+    def pause() -> None:
+        extracting.set()
+        resume.wait(10)
+
+    _patch_extractall(monkeypatch, pause, after=2)
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        futures: list[Future[Path]] = []
+
+        def start_checkout() -> None:
+            # 削除の候補を選んだ後に書き出しを始め、2 件目の展開まで進める
+            futures.append(executor.submit(store.checkout, root, commit))
+            extracting.wait(10)
+
+        store = SnapshotStore(snapshots, retention_days=7, gate=_InterruptingGate(start_checkout))
+        # 実行
+        store._prune(frozenset())
+        resume.set()
+        exported = futures[0].result(timeout=10)
+    _wait_pruned(store)
+    # 検証
+    assert _names(exported) == ["a.yaml", "b.yaml", "c.yaml"]
+
+
+def test_snapshot_store_checkout_when_pruned_after_export(
+    tmp_path: Path,
+    git_repo: Callable[..., Path],
+    run_git: Callable[..., str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """書き出した直後にほかの書き出しの削除が重なっても、返却した書き出しが残る（正常系）。"""
+    # 準備
+    root = git_repo(_FILES)
+    commit = run_git(root, "rev-parse", "HEAD").strip()
+    store = SnapshotStore(tmp_path / "snapshots", keep=0)
+    pruned: list[str] = []
+
+    def interrupting(message: str, *args: object, **kwargs: object) -> None:
+        # 書き出しの完了のログの時点で、初めての 1 回のみ割り込ませる
+        if message.startswith("リビジョンを書き出した") and not pruned:
+            pruned.append(message)
+            store._prune(frozenset())
+
+    monkeypatch.setattr(snapshot_module.logger, "info", interrupting)
+    # 実行
+    exported = store.checkout(root, commit)
+    _wait_pruned(store)
+    # 検証
+    assert len(pruned) == 1
+    assert _names(exported) == ["a.yaml", "b.yaml", "c.yaml"]
+
+
+def test_snapshot_store_checkout_when_extract_fails(
+    tmp_path: Path,
+    git_repo: Callable[..., Path],
+    run_git: Callable[..., str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """展開に失敗して残った `.tmp` を、期限を過ぎた後に削除する（異常系）。"""
+    # 準備
+    root = git_repo(_FILES)
+    commit = run_git(root, "rev-parse", "HEAD").strip()
+    snapshots = tmp_path / "snapshots"
+    store = SnapshotStore(snapshots, retention_days=7)
+
+    def fail() -> None:
+        raise OSError(28, "No space left on device")
+
+    _patch_extractall(monkeypatch, fail, after=1)
+    # 実行・検証
+    with pytest.raises(OSError, match="No space left on device"):
+        store.checkout(root, commit)
+    temp = _repo_dir(snapshots, root) / f"{commit}.tmp"
+    assert temp.exists()
+    _age(temp, 8)
+    store._prune(frozenset())
+    assert not temp.exists()
+
+
+def test_snapshot_store_checkout_when_deleted_folder_left(
+    tmp_path: Path,
+    git_repo: Callable[..., Path],
+    run_git: Callable[..., str],
+) -> None:
+    """削除の途中で残ったフォルダを、期限によらず次の削除で削除する（正常系）。"""
+    # 準備
+    root = git_repo(_FILES)
+    commit = run_git(root, "rev-parse", "HEAD").strip()
+    snapshots = tmp_path / "snapshots"
+    repo_dir = _repo_dir(snapshots, root)
+    left = _place(repo_dir / f"{'a' * 40}.0123.deleted.tmp")
+    writing = _place(repo_dir / f"{'b' * 40}.tmp")
+    store = SnapshotStore(snapshots, retention_days=7)
+    # 実行
+    exported = store.checkout(root, commit)
+    _wait_pruned(store)
+    # 検証
+    assert not left.exists()
+    assert writing.exists()
+    assert exported.exists()
+
+
+def test_snapshot_store_checkout_when_rename_fails(
+    tmp_path: Path,
+    git_repo: Callable[..., Path],
+    run_git: Callable[..., str],
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """名前を変えられないフォルダを残し、警告して次へ進む（異常系）。"""
+    # 準備
+    root = git_repo(_FILES)
+    commit = run_git(root, "rev-parse", "HEAD").strip()
+    snapshots = tmp_path / "snapshots"
+    repo_dir = _repo_dir(snapshots, root)
+    locked = _place(repo_dir / ("a" * 40), age_days=8)
+    other = _place(repo_dir / ("b" * 40), age_days=8)
+    real = Path.rename
+
+    def failing(self: Path, target: Path) -> Path:
+        # 片方のフォルダの場合のみ失敗する
+        if self == locked:
+            raise PermissionError(13, "Permission denied", str(self))
+        return real(self, target)
+
+    monkeypatch.setattr(Path, "rename", failing)
+    store = SnapshotStore(snapshots, retention_days=7)
+    # 実行
+    with caplog.at_level(logging.WARNING, logger=snapshot_module.__name__):
+        exported = store.checkout(root, commit)
+        _wait_pruned(store)
+    # 検証
+    assert _names(locked) == ["a.yaml"]
+    assert not other.exists()
+    assert len([r for r in caplog.records if r.levelno == logging.WARNING]) == 1
+    assert exported.exists()
