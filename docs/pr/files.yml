@@ -3304,3 +3304,15 @@ files:
   tags:
   - topic:pr
   - pr:494
+- path: 494/索引のサーバー.mark.md
+  name: 'PR #494 索引のサーバーの計画書'
+  description: 'PR #494「project-index.yaml から、該当する文書が無い種類 module の記載を削除する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:494
+- path: 494/要件.mark.md
+  name: 'PR #494 要件と変更箇所の由来'
+  description: 'PR #494「project-index.yaml から、該当する文書が無い種類 module の記載を削除する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:494

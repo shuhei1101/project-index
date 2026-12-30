@@ -1,0 +1,14 @@
+端末の設定の直コミットの許可の削除:
+  説明: project-index の端末の設定（~/.config/project-index/settings.yaml）の配信元 project-index の行の direct_commit.write_api_kinds から、配信元の設定に無い種類 module・docs_folder を削除し、配信元の読み込みのたびに出る警告を解消する。マージした変更が develop の worktree の project-index.yaml に入っていることを前提にし、端末の設定の API（PATCH /settings/sources/project-index）で送信して、行の配信元を再読み込みさせる。変更する本物の対象は、この端末の端末の設定と、稼働中の索引のサーバー（127.0.0.1:8786）が読み込んだ配信元 project-index。端末の設定は反映作業の外でも更新されるため、2 つの種類が無いことのみを必須とし、ほかの種類の増減は許容する。ほかの配信元の行は変更しない。切り戻しは、2 つの種類を加えた並びを送信する
+  タグ: [端末の設定, 直コミット]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 原因を確認して 1 回だけ再実行し、2 回連続で失敗した場合は依頼元へ返却する
+  確認方法: 端末の設定の API（GET /settings/sources）の project-index の行の directCommit.writeApiKinds に module と docs_folder が無く、行の状態が serving で、check_project の違反が 0 件で、module・docs_folder に関する警告が無い
+  状態: skipped
