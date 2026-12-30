@@ -17,7 +17,7 @@ layers:
       uv run --with-editable {observability のクローン} pytest tests/unit/
       ```
     description: |-
-      pytest で実行する。プロセスの外のもの（ネットワーク・常駐のサーバー）に依存しない。モジュールの行数（`test_module_lines.py`）と設計書との一致（`test_module_docs.py`）と、
+      pytest で実行する。プロセスの外のもの（ネットワーク・常駐のサーバー）に依存しない。モジュールの行数（`test_module_lines.py`）と、
       配置した OpenAPI との一致（`test_openapi.py`）と、`from __future__ import annotations` が無いこと（`test_future_import.py`）の検査もこの層で実行する。
       `scripts/` のスクリプトのテスト（`tests/unit/scripts/`）は、`pyproject.toml` の `pythonpath` でスクリプトをモジュールとして import する。
     prerequisites:

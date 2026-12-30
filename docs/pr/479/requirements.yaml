@@ -162,7 +162,7 @@ scope_out:
     plan: none
   - item: test_retry_queue_replace が、端末の負荷が高い場合に失敗することがある
     reason: 入れ替えの前に、20 ミリ秒後の再試行が実行されることによる。単体で 3 回再実行すると全て合格し、今回の変更とも関係しない
-    plan: none
+    plan: to_file
 use_cases:
   - kind: composite
     scenario: docs/scenario/SC-1.yaml
