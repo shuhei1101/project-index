@@ -90,11 +90,16 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T08:56:46.060083+00:00'
   - process: 単体テスト作成
-    status: todo
+    status: done
     note: test_retry_queue.py の 2 つのテスト・tests/conftest.py の write_files とその単体テスト（tests/files.yaml の行を含む）
+    updated_by: planner
+    updated_at: '2026-12-30T09:10:04.123025+00:00'
   - process: 実装
-    status: todo
+    status: skipped
     note: src と plugins のコードは変更しない。単体テストの全件と lint を実行する
+    reason: 変更した単体テストは、作業ブランチに既にある振る舞い（7c83c5b1 の RetryQueue.replace・stop）と、テストの準備（0037cd32 の write_files）で全て pass し、src と plugins に変更する箇所が無いため対象外
+    updated_by: planner
+    updated_at: '2026-12-30T09:10:04.123025+00:00'
   - process: 結合テスト作成
     status: todo
     note: tests/integration/server/conftest.py の push_upstream を write_files に合わせ、結合テストを実行する
