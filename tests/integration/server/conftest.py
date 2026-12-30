@@ -1464,13 +1464,11 @@ class DevDocsClone:
     bare: Path
     clone: Path
     run_git: Callable[..., str]
+    write_files: Callable[[Path, dict[str, str]], None]
 
     def push_upstream(self, files: dict[str, str], message: str = "upstream") -> str:
         """上流の作業ツリーでファイルを書き換えて commit し、bare へ push して commit の SHA を返す。"""
-        for name, content in files.items():
-            target = self.work / name
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(content, encoding="utf-8")
+        self.write_files(self.work, files)
         self.run_git(self.work, "add", "-A")
         self.run_git(self.work, "commit", "-m", message)
         self.run_git(self.work, "push", str(self.bare), "develop")
@@ -1499,7 +1497,10 @@ class DevDocsClone:
 
 @pytest.fixture
 def project_index_clone(
-    tmp_path: Path, run_git: Callable[..., str], monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
+    run_git: Callable[..., str],
+    write_files: Callable[[Path, dict[str, str]], None],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> DevDocsClone:
     """project-index 自身の小さなコピーを上流にして、`.venv` を作ったクローンを `{tmp}/clone` に作る。"""
     # 依存はキャッシュから入れる（ネットワークを使わない）
@@ -1520,7 +1521,7 @@ def project_index_clone(
     clone = tmp_path / "clone"
     run_git(tmp_path, "clone", str(bare), str(clone))
     subprocess.run(["uv", "sync"], cwd=clone, check=True, capture_output=True)
-    return DevDocsClone(tmp_path, work, bare, clone, run_git)
+    return DevDocsClone(tmp_path, work, bare, clone, run_git, write_files)
 
 
 @pytest.fixture

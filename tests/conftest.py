@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
+from project_index.shared.files import replace_file
 from project_index.shared.yaml_io import load_yaml as load_yaml_value
 
 if TYPE_CHECKING:
@@ -83,9 +84,22 @@ def write_files() -> Callable[[Path, dict[str, str]], None]:
         for name, content in files.items():
             target = root / name
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(content, encoding="utf-8")
+            if target.exists():
+                # 既にある: 大きさと更新日時が同じでも git が変更を検出するように置き換える
+                _replace_file(target, content)
+            else:
+                # 無い: 新しく作る
+                target.write_text(content, encoding="utf-8")
 
     return _write
+
+
+def _replace_file(target: Path, content: str) -> None:
+    """既にあるファイルを、権限と親フォルダの更新日時を変えずに、別の inode のファイルに置き換える。"""
+    folder = target.parent.stat()
+    replace_file(target, content)
+    # ワークツリーのたどり直しの判定に使用されるため、上書きと同じく変えない
+    os.utime(target.parent, ns=(folder.st_atime_ns, folder.st_mtime_ns))
 
 
 @pytest.fixture
