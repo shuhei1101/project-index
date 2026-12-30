@@ -39,7 +39,7 @@ notes:
     | --- | --- |
     | `source` | 作業中の配信元。`describe` は一覧を返却し、`list_match_words` は省略できない |
     | `ref` | 配信元の `default_ref`（作業中の配信元は作業ツリー）。Git を参照しない配信元では指定できない |
-    | `worktree` | `cwd` がワークツリーの中ならそのワークツリー。disk の配信元では指定できない |
+    | `worktree` | `cwd` がワークツリーの中ならそのワークツリー。絶対パスでない値と存在しないパスは指定できない。disk の配信元では指定できない |
     | `format` | `markdown` |
     | `cwd`・`session_id`・`agent_id` | フックが入れるため、エージェントは指定しない |
     | `outside_scope` | 作業範囲の外の配信元を参照しない |
