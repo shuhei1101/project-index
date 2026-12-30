@@ -1,0 +1,53 @@
+==> 一時の常駐サーバー
+$ PROJECT_INDEX_PORT=18794 PROJECT_INDEX_CONFIG=/tmp/tmp.v9rCBROlQx/settings.yaml PROJECT_INDEX_STATE_DIR=/tmp/tmp.v9rCBROlQx/state uv run python -m project_index serve
+端末の設定は、本物の配信元 project-index の行のみを複製し、config を、作業ブランチの commit を develop にした一時のクローンの project-index.yaml に置き換えた（配信元の設定は develop の ref から読み込まれるため）。コードは作業ブランチ（1e833568）
+==> 置き換えた箇所
+http://127.0.0.1:8786 -> http://127.0.0.1:18794
+develop の worktree の project-index.yaml -> /tmp/tmp.v9rCBROlQx/clone/project-index.yaml
+==> 実行の前の警告（1 回の読み込みで、ログのファイルと標準出力に 1 件ずつ出る）
+      2 docs_folder は配信元の direct_commit.kinds[] に無いため使用しない
+      2 module は配信元の direct_commit.kinds[] に無いため使用しない
+==> 実行
+前提確認: ok
+project-index の write_api_kinds: ['architecture', 'nonfunctional', 'scenario', 'interface', 'module', 'config', 'api', 'library', 'test_procedure', 'dev_command', 'layout', 'glossary', 'index', 'agent', 'mcp_server', 'launch', 'agent_flow', 'llm_call', 'evaluation', 'eval_criterion', 'eval_case', 'files_guide', 'src', 'tests', 'plugin', 'docs_folder', 'repo', 'root', 'prompts', 'rule_index'] → ['architecture', 'nonfunctional', 'scenario', 'interface', 'config', 'api', 'library', 'test_procedure', 'dev_command', 'layout', 'glossary', 'index', 'agent', 'mcp_server', 'launch', 'agent_flow', 'llm_call', 'evaluation', 'eval_criterion', 'eval_case', 'files_guide', 'src', 'tests', 'plugin', 'repo', 'root', 'prompts', 'rule_index']
+配信元の設定に無い種類の削除: changed
+終了コード: 0
+==> 確認
+project-index の writeApiKinds: ok（残っている種類 []、今の値 ['architecture', 'nonfunctional', 'scenario', 'interface', 'config', 'api', 'library', 'test_procedure', 'dev_command', 'layout', 'glossary', 'index', 'agent', 'mcp_server', 'launch', 'agent_flow', 'llm_call', 'evaluation', 'eval_criterion', 'eval_case', 'files_guide', 'src', 'tests', 'plugin', 'repo', 'root', 'prompts', 'rule_index']）
+project-index の状態: ok（serving）
+終了コード: 0
+==> 実行の後の警告（1 回の読み込みで、ログのファイルと標準出力に 1 件ずつ出る。再読み込みで増えていない）
+      2 docs_folder は配信元の direct_commit.kinds[] に無いため使用しない
+      2 module は配信元の direct_commit.kinds[] に無いため使用しない
+==> 再実行
+前提確認: ok
+配信元の設定に無い種類の削除: skipped
+終了コード: 0
+==> 切り戻し
+削除した種類の書き戻し: changed
+終了コード: 0
+==> 切り戻しの後の比較
+write_api_kinds の種類: ok（実行の前と一致。並びは末尾へ移る）
+ほかのキー: ok
+==> 応答しない相手への実行（接続先を、応答しない一時の待ち受けへ、TOTAL_SEC を 3 秒、GET_TIMEOUT_SEC を 2 秒へ置き換えたコピー）
+$ 疎通確認.py
+配信元の設定のファイル: ok
+端末の設定の API: failed
+スクリプトの全体の待ちの上限（TOTAL_SEC = 3 秒）を超えました。GET /settings/sources（待ちの上限 0 秒）: TimeoutError('timed out')
+終了コード: 1（3 秒）
+$ 実行.py
+前提確認: failed
+スクリプトの全体の待ちの上限（TOTAL_SEC = 3 秒）を超えました。GET /settings/sources（待ちの上限 0 秒）: TimeoutError('timed out')
+終了コード: 1（3 秒）
+$ 確認.py
+端末の設定の API: failed
+スクリプトの全体の待ちの上限（TOTAL_SEC = 3 秒）を超えました。GET /settings/sources（待ちの上限 1 秒）: TimeoutError('timed out')
+終了コード: 1（3 秒）
+$ 切り戻し.py
+削除した種類の書き戻し: failed
+スクリプトの全体の待ちの上限（TOTAL_SEC = 3 秒）を超えました。GET /settings/sources（待ちの上限 0 秒）: TimeoutError('timed out')
+終了コード: 1（3 秒）
+==> 実行後の片付け
+一時の常駐サーバー: 停止済み
+/tmp/tmp.v9rCBROlQx: 削除済み
+本物の端末の設定の project-index の行: 変更なし

@@ -1,0 +1,22 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-17.yaml
+    impact: none
+    detail: 削除する種類に該当する文書が無いため、画面から文書を直コミットする流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-7.yaml
+    impact: none
+    detail: 削除する種類に該当する文書が無いため、エージェントが文書を書き込む流れは変わらない
+    depends_on: []
+docs: []
+scope_out:
+  - item: 端末の設定の、ほかの配信元の write_api_kinds にある module・docs_folder
+    reason: 各リポジトリの配信元の設定と対で変更する値で、リポジトリごとの Issue（shuhei1101/rule-inject#304 など）の対象のため、この作業 PR では対応しない
+    plan: none
+  - item: IF-6 の改名の例とテストにある docs/module/ のパス
+    reason: パスの文字列の例とテスト用の値で、配信元の設定の種類 module を参照していないため変更しない
+    plan: none
+  - item: 該当する文書が 0 件のほかの種類（api・agent・launch・llm_call・evaluation など）
+    reason: 設計書のスキーマが今も定める種類で、今後文書を作成する場合に使用するため残す
+    plan: none

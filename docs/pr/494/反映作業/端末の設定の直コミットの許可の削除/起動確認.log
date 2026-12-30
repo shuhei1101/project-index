@@ -1,0 +1,12 @@
+$ python3 docs/pr/494/反映作業/端末の設定の直コミットの許可の削除/疎通確認.py
+配信元の設定のファイル: ok
+端末の設定の API: ok
+終了コード: 0
+
+$ python3 docs/pr/494/反映作業/端末の設定の直コミットの許可の削除/確認.py
+project-index の writeApiKinds: failed（残っている種類 ['module', 'docs_folder']、今の値 ['architecture', 'nonfunctional', 'scenario', 'interface', 'module', 'config', 'api', 'library', 'test_procedure', 'dev_command', 'layout', 'glossary', 'index', 'agent', 'mcp_server', 'launch', 'agent_flow', 'llm_call', 'evaluation', 'eval_criterion', 'eval_case', 'files_guide', 'src', 'tests', 'plugin', 'docs_folder', 'repo', 'root', 'prompts', 'rule_index']）
+project-index の状態: ok（serving）
+終了コード: 1
+
+$ python3 docs/pr/494/反映作業/端末の設定の直コミットの許可の削除/切り戻し-import.py
+終了コード: 0
