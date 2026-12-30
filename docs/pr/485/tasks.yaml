@@ -90,10 +90,14 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T10:04:23.670362+00:00'
   - process: 単体テスト作成
-    status: todo
-    note: test_snapshot.py に要件の 1〜3、test_service.py（convert）に 4・5 の時点へ削除を割り込ませるテストを追加する。書き出し失敗時の登録の解除と、書き出し完了直後の保護も確認する
+    status: done
+    note: test_snapshot.py に要件の 1〜3、test_service.py（convert）に 4・5 の時点へ削除を割り込ませるテストを追加する。書き出し失敗時の登録の解除と、書き出し完了直後の保護も確認する。test_use_order.py に number_of、test_snapshot_folders.py に分けた関数のテストを追加する
+    updated_by: planner
+    updated_at: '2026-12-30T10:29:51.525212+00:00'
   - process: 実装
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T10:29:51.525212+00:00'
   - process: 結合テスト作成
     status: todo
-    note: テストは追加せず、実行範囲の結合テストを実行する
+    note: 既存の結合テストの実行
