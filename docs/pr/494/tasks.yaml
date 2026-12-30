@@ -95,8 +95,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T19:57:24.493052+00:00'
   - process: 実装
-    status: todo
+    status: done
     note: project-index.yaml の 2 か所の削除と、反映作業のスクリプトの作成
+    updated_by: planner
+    updated_at: '2026-12-30T20:02:48.879974+00:00'
   - process: 結合テスト作成
     status: skipped
     reason: 製品のコードとインターフェースを変更しないため対象外
