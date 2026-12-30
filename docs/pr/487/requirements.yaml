@@ -23,43 +23,63 @@ docs:
   - page: docs/interface/IF-1.yaml
     new: false
     change: worktree を存在する絶対パスに限定し、例外に WorktreeNotMatchedError を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T11:10:08.594883+00:00'
   - page: docs/interface/IF-2.yaml
     new: false
     change: worktree を存在する絶対パスに限定し、WorktreeNotMatchedError の条件と異常系に、絶対パスでない値と存在しないパスを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T11:10:08.594883+00:00'
   - page: docs/interface/IF-3.yaml
     new: false
     change: worktree を存在する絶対パスに限定し、例外に WorktreeNotMatchedError を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T11:10:08.594883+00:00'
   - page: docs/interface/IF-4.yaml
     new: false
     change: worktree を存在する絶対パスに限定し、例外に WorktreeNotMatchedError を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T11:10:08.594883+00:00'
   - page: docs/interface/IF-5.yaml
     new: false
     change: worktree を存在する絶対パスに限定し、例外に WorktreeNotMatchedError を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T11:10:08.594883+00:00'
   - page: docs/interface/IF-6.yaml
     new: false
     change: worktree を存在する絶対パスに限定し、WorktreeNotMatchedError の条件と異常系に、絶対パスでない値と存在しないパスを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T11:10:08.594883+00:00'
   - page: docs/interface/IF-7.yaml
     new: false
     change: worktree を存在する絶対パスに限定し、例外に WorktreeNotMatchedError を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T11:10:08.594883+00:00'
   - page: docs/interface/IF-12.yaml
     new: false
     change: path に絶対パスでない値を指定した場合の InvalidArgumentError を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T11:10:08.594883+00:00'
   - page: docs/interface/IF-13.yaml
     new: false
     change: path に絶対パスでない値を指定した場合の InvalidArgumentError を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T11:10:08.594883+00:00'
   - page: docs/interface/IF-14.yaml
     new: false
     change: InvalidArgumentError の条件と異常系に、path に絶対パスでない値を指定した場合を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T11:10:08.594883+00:00'
   - page: docs/mcp-server/MCP-1.yaml
     new: false
     change: 共通の引数の表に、worktree を絶対パスで指定することを追記する

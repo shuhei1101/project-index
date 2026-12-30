@@ -50,8 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T11:06:22.685003+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
     note: IF-1〜IF-7 の worktree と、IF-12〜IF-14 の path の制約・異常系・例外
+    updated_by: planner
+    updated_at: '2026-12-30T11:10:10.333958+00:00'
   - process: エージェント・MCP サーバー設計
     status: todo
     note: MCP-1 の共通の引数の表に、worktree を絶対パスで指定することを追記する
