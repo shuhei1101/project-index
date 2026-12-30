@@ -956,8 +956,10 @@ def test_error_when_worktree_not_matched(
     assert str(elsewhere) in result.text
     assert ".claude/worktrees" in result.text
     assert from_local.is_error
-    assert "WorktreeNotMatchedError" in from_local.text
-    assert f"given: {folder}\n" in from_local.text
+    assert from_local.text.splitlines()[0] == (
+        f"WorktreeNotMatchedError: worktree に指定した {folder} は、"
+        "sample のワークツリーに該当しません"
+    )
     assert ".claude/worktrees" in from_local.text
 
 
