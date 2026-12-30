@@ -109,7 +109,9 @@ docs:
   - page: docs/guide/配信元/guide-source-scope.yaml
     new: false
     change: WorktreeNotMatchedError の対処に、絶対パスでない値と存在しないパスの場合を追加し、ワークツリーを絶対パスで指定することを記載する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T11:28:23.294118+00:00'
 scope_out:
   - item: write_docs・delete_docs の応答への、書き込み先のワークツリーの追加
     reason: 誤った指定をエラーにすることで、指定と異なるワークツリーへの書き込みが起きなくなるため
