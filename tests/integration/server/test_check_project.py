@@ -556,6 +556,36 @@ def test_error_when_config_unparsable(
     assert result.text.startswith("ConfigParseError")
 
 
+@pytest.mark.parametrize(
+    ("path", "extra"),
+    [
+        pytest.param(".", {}, id="relative"),
+        pytest.param("~/sample", {}, id="home"),
+        pytest.param(".", {"config": "name: draft\n"}, id="relative-with-config"),
+    ],
+)
+def test_error_when_path_not_absolute(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    monkeypatch: pytest.MonkeyPatch,
+    path: str,
+    extra: dict[str, str],
+) -> None:
+    """絶対パスでない path を、サーバーの作業場所を基準に解決せずに断る（異常系）。"""
+    # 準備
+    sample = make_source("sample")
+    env = make_server(sample)
+    monkeypatch.chdir(sample.folder)
+    # 実行
+    result = env.call_admin("check_project", path=path, **extra)
+    # 検証
+    assert result.is_error
+    assert result.text.startswith("InvalidArgumentError")
+    assert "path: path" in result.text
+    assert f"'{path}' は絶対パスではありません" in result.text
+    assert "絶対パスで指定してください" in result.text
+
+
 def test_normal_when_alias_and_nav_checked(
     make_source: Callable[..., SourceSpec],
     make_server: Callable[..., ServerEnv],

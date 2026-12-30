@@ -934,21 +934,31 @@ def test_error_when_source_not_served(
 
 
 def test_error_when_worktree_not_matched(
-    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv], tmp_path: Path
+    make_direct_commit_source: Callable[..., DirectCommitSource],
+    make_server: Callable[..., ServerEnv],
+    tmp_path: Path,
 ) -> None:
     """worktrees に当たらない worktree を断る（異常系）。"""
     # 準備
-    source = make_source("sample")
+    direct = make_direct_commit_source()
+    folder = direct.spec.folder
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
-    env = make_server(source)
+    env = make_server(direct.spec)
     # 実行
-    result = env.call("search_docs", cwd=str(source.folder), worktree=str(elsewhere))
+    result = env.call("search_docs", cwd=str(folder), worktree=str(elsewhere))
+    from_local = env.call(
+        "search_docs", cwd=str(direct.local), source="sample", worktree=str(folder)
+    )
     # 検証
     assert result.is_error
     assert "WorktreeNotMatchedError" in result.text
     assert str(elsewhere) in result.text
     assert ".claude/worktrees" in result.text
+    assert from_local.is_error
+    assert "WorktreeNotMatchedError" in from_local.text
+    assert f"given: {folder}\n" in from_local.text
+    assert ".claude/worktrees" in from_local.text
 
 
 def test_error_when_invalid_argument(
@@ -3112,3 +3122,44 @@ def test_error_when_json_column_key_undeclared(
     assert path in result.text
     assert f"知らない項目です（{field}）" in result.text
     assert "describe(source, kind)" in result.text
+
+
+@pytest.mark.parametrize(
+    ("cwd", "worktree", "reason"),
+    [
+        pytest.param("{root}", "bug/foo", "絶対パスではありません", id="relative"),
+        pytest.param("{root}", "~/x", "絶対パスではありません", id="home"),
+        pytest.param("{root}", "{x}/nope/foo", "存在しません", id="missing-in-worktree"),
+        pytest.param(
+            "{root}", "{root}/.claude/worktrees/none", "存在しません", id="missing-worktree"
+        ),
+        pytest.param("{local}", "bug/foo", "絶対パスではありません", id="relative-from-local"),
+        pytest.param("{local}", "{x}/nope/foo", "存在しません", id="missing-from-local"),
+    ],
+)
+def test_error_when_worktree_path_invalid(
+    make_direct_commit_source: Callable[..., DirectCommitSource],
+    make_server: Callable[..., ServerEnv],
+    monkeypatch: pytest.MonkeyPatch,
+    cwd: str,
+    worktree: str,
+    reason: str,
+) -> None:
+    """絶対パスでない・存在しない worktree を、ほかのワークツリーに読み替えずに断る（異常系）。"""
+    # 準備
+    direct = make_direct_commit_source(files={"rules/r1.yaml": "id: r1\nname: 規約 1\n"})
+    env = make_server(direct.spec)
+    monkeypatch.chdir(direct.x)
+    paths = {"root": direct.spec.folder, "local": direct.local, "x": direct.x}
+    given = worktree.format_map(paths)
+    # 実行
+    result = env.call(
+        "search_docs", cwd=cwd.format_map(paths), source="sample", worktree=given, view="ids"
+    )
+    # 検証
+    assert result.is_error
+    assert result.text.startswith("WorktreeNotMatchedError")
+    assert given in result.text
+    assert reason in result.text
+    assert "絶対パスを指定してください" in result.text
+    assert "r1" not in result.text

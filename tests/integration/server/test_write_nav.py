@@ -7,6 +7,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
+    import pytest
+
     from tests.integration.server.conftest import ServerEnv, SourceSpec, ToolResult
 
 
@@ -233,6 +235,33 @@ def test_error_when_tab_missing(
     assert result.is_error
     assert "InvalidArgumentError" in result.text
     assert "すべて" in result.text
+    assert config.read_text(encoding="utf-8") == before
+
+
+def test_error_when_path_not_absolute(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    sample_file_set: Callable[..., dict[str, str]],
+    sample_doc_text: Callable[..., str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """絶対パスでない path を、サーバーの作業場所を基準に解決せずに断る（異常系）。"""
+    # 準備
+    files = _tagged_files(sample_file_set, sample_doc_text)
+    env, config = _setup(make_source, make_server, add_worktree, files)
+    before = config.read_text(encoding="utf-8")
+    monkeypatch.chdir(config.parent)
+    # 実行
+    result = env.call_admin(
+        "write_nav", path=".", operations=[{"op": "add", "tab": "mcp", "value": MCP_TAB}]
+    )
+    # 検証
+    assert result.is_error
+    assert result.text.startswith("InvalidArgumentError")
+    assert "path: path" in result.text
+    assert "'.' は絶対パスではありません" in result.text
+    assert "絶対パスで指定してください" in result.text
     assert config.read_text(encoding="utf-8") == before
 
 
