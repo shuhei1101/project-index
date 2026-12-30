@@ -1486,6 +1486,15 @@ files:
   related:
   - to: IF-6
     type: see_also
+- path: project_index/features/write/text_files.py
+  name: 操作の文字列の代わりに指定したファイルの読み込み
+  description: 操作の文字列の代わりに指定したファイルの場所・大きさの確認と、内容の文字列への置き換えを受け持ち、書き込みの text_files.py を修正する際に参照する。
+  tags:
+  - topic:文書
+  - topic:ファイル
+  related:
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/types.py
   name: '`write_docs`・`delete_docs` の要求と結果の型'
   description: '`write_docs`・`delete_docs` の要求と結果の型を受け持ち、書き込みの types.py を修正するときに参照する。'

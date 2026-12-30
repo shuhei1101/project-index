@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from project_index.features.access.types import CWD_DESCRIPTION, WORKTREE_DESCRIPTION
 from project_index.features.validation.markdown import UncheckedKey
-from project_index.features.write.operations import Operation
+from project_index.features.write.operations import Operation, OperationInput
 from project_index.shared.api_model import ApiModel
 from project_index.shared.errors import Violation
 
@@ -49,12 +49,11 @@ class CommitResult:
     retried: bool
 
 
-class WriteRequest(BaseModel):
-    """`write_docs` の引数。"""
+class WriteOptions(BaseModel):
+    """`write_docs` の引数のうち、操作の並び以外。"""
 
     model_config = ConfigDict(extra="forbid")
 
-    operations: list[Operation]
     source: str | None = None
     worktree: str | None = Field(default=None, description=WORKTREE_DESCRIPTION)
     atomic: bool = True
@@ -64,6 +63,18 @@ class WriteRequest(BaseModel):
     agent_id: str | None = None
     # 直コミット。`None` はコミットとプッシュをしない
     commit: CommitSpec | None = None
+
+
+class WriteRequest(WriteOptions):
+    """文字列の値が全て決まった `write_docs` の要求。"""
+
+    operations: list[Operation]
+
+
+class WriteToolRequest(WriteOptions):
+    """文書の MCP の `write_docs` の引数（文字列の代わりにファイルを受ける）。"""
+
+    operations: list[OperationInput]
 
 
 @dataclass(frozen=True)

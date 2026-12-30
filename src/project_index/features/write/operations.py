@@ -11,6 +11,17 @@ from project_index.shared.errors import InvalidArgumentError, Violation
 from project_index.shared.json_types import YamlMapping, YamlObject, YamlValue
 
 OPERATIONS_MAX = 50
+# 文字列の代わりに、その文字列を内容に持つファイルのパスを指定するキー
+TEXT_FILE_KEY = "@file"
+
+
+class TextFile(BaseModel):
+    """文字列の代わりに指定する、その文字列を内容に持つファイル。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # 作業場所からの相対パスか絶対パス
+    path: str = Field(alias=TEXT_FILE_KEY, min_length=1)
 
 
 class TextEdit(BaseModel):
@@ -36,8 +47,19 @@ class CreateOp(BaseModel):
     new_path: str | None = None
 
 
-class UpdateOp(BaseModel):
-    """`op` が `update` の `operations` の 1 件。"""
+class TextEditInput(BaseModel):
+    """`new` をファイルでも受ける `TextEdit`。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    field: str
+    old: str
+    new: str | TextFile
+    replace_all: bool = False
+
+
+class UpdateFields(BaseModel):
+    """`UpdateOp` と `UpdateOpInput` に共通の項目。"""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -48,11 +70,22 @@ class UpdateOp(BaseModel):
     unset: list[str] = Field(default_factory=list[str])
     add_to: dict[str, list[YamlValue]] = Field(default_factory=dict[str, list[YamlValue]])
     remove_from: dict[str, list[YamlValue]] = Field(default_factory=dict[str, list[YamlValue]])
+
+
+class UpdateOp(UpdateFields):
+    """`op` が `update` の `operations` の 1 件。"""
+
     text_edits: list[TextEdit] = Field(default_factory=list[TextEdit])
 
 
-class ReplaceOp(BaseModel):
-    """`op` が `replace` の `operations` の 1 件。"""
+class UpdateOpInput(UpdateFields):
+    """`text_edits[].new` をファイルでも受ける `UpdateOp`。"""
+
+    text_edits: list[TextEditInput] = Field(default_factory=list[TextEditInput])
+
+
+class ReplaceFields(BaseModel):
+    """`ReplaceOp` と `ReplaceOpInput` に共通の項目。"""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -60,8 +93,19 @@ class ReplaceOp(BaseModel):
     id: str | None = None
     expected_version: str | dict[str, str] | None = None
     data: YamlObject | None = None
+
+
+class ReplaceOp(ReplaceFields):
+    """`op` が `replace` の `operations` の 1 件。"""
+
     # YAML の文書のファイルの内容の文字列（`data` の代わりに受け、その文字列のまま書き込む）
     content: str | None = None
+
+
+class ReplaceOpInput(ReplaceFields):
+    """`content` をファイルでも受ける `ReplaceOp`。"""
+
+    content: str | TextFile | None = None
 
 
 class RenameOp(BaseModel):
@@ -90,6 +134,10 @@ class ReplaceTextOp(BaseModel):
 
 type Operation = Annotated[
     CreateOp | UpdateOp | ReplaceOp | RenameOp | ReplaceTextOp, Field(discriminator="op")
+]
+# 文書の MCP の `write_docs` が受ける操作（`data`・`set`・`add_to` の中のファイルは、値の中のオブジェクトとして受ける）
+type OperationInput = Annotated[
+    CreateOp | UpdateOpInput | ReplaceOpInput | RenameOp | ReplaceTextOp, Field(discriminator="op")
 ]
 
 
