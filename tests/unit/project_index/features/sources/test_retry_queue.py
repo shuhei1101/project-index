@@ -183,15 +183,19 @@ def test_retry_queue_add_when_running(make_queue: Callable[..., RetryQueue]) -> 
 def test_retry_queue_replace(make_queue: Callable[..., RetryQueue]) -> None:
     """待っている再試行を取り消す（正常系）。"""
     # 準備
-    runs = _Runs([False, False])
+    runs = _HeldRuns([False, False, False])
     queue = make_queue(runs)
+    # 行 9 の実行中は、時刻になった行 0 も実行されない
+    queue.add(9)
+    assert runs.started.wait(timeout=WAIT_SEC)
     queue.add(0)
     # 実行
     queue.replace([1])
-    runs.wait(1)
+    runs.resume.set()
+    runs.wait(2)
     time.sleep(QUIET_SEC)
     # 検証
-    assert runs.calls == [1]
+    assert runs.calls == [9, 1]
 
 
 @pytest.mark.usefixtures("_no_jitter")
@@ -227,16 +231,20 @@ def test_retry_queue_replace_when_running(
 def test_retry_queue_stop(make_queue: Callable[..., RetryQueue]) -> None:
     """終了の後は再試行しない（正常系）。"""
     # 準備
-    runs = _Runs([False, False])
+    runs = _HeldRuns([False, False, False])
     queue = make_queue(runs)
+    # 行 9 の実行中は、時刻になった行 0 も実行されない
+    queue.add(9)
+    assert runs.started.wait(timeout=WAIT_SEC)
     queue.add(0)
     thread = queue._thread
     assert thread is not None
     # 実行
     queue.stop()
     queue.add(1)
+    runs.resume.set()
     time.sleep(QUIET_SEC)
     thread.join(timeout=WAIT_SEC)
     # 検証
-    assert runs.calls == []
+    assert runs.calls == [9]
     assert not thread.is_alive()

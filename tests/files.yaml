@@ -2354,6 +2354,17 @@ files:
   - to: src/project_index/shared/yaml_plain.py
     type: tests
   id: tests/unit/project_index/shared/test_yaml_plain.py
+- path: unit/test_conftest.py
+  name: テスト全体の共通の準備の単体テスト
+  description: テスト全体の共通の準備にある、ファイルの書き込みのフィクスチャの単体テストを受け持ち、既にあるファイルの書き換え方を修正するときに参照する。
+  tags:
+  - topic:テスト補助
+  - topic:単体テスト
+  - tool:git
+  - tool:pytest
+  related:
+  - to: tests/conftest.py
+    type: tests
 checkpoint:
   commit: b993fd808f7e5508c0f2e02101c1f615d2b4674b
   reviewed: []
