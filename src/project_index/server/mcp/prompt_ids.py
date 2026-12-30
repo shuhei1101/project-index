@@ -1,4 +1,7 @@
-"""2 つの MCP が描画するプロンプトの ID の並び。"""
+"""2 つの MCP が描画するプロンプトの ID の並び。
+
+2 つのツールの表が `result.py` を import するため、循環しないように `result.py` とは別のファイルに配置する。
+"""
 
 from project_index.server.mcp.admin import ADMIN_TOOLS
 from project_index.server.mcp.docs_tools import DOCS_TOOLS

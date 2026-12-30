@@ -1,6 +1,6 @@
 [project]
 name = "project-index"
-version = "0.3.0"
+version = "0.3.0"   # リリースのバージョン（`version.ini` とタグ）とは一致させない
 description = "文書とソースコードの索引・検索・書き込みを提供するサービス"
 readme = "README.md"
 requires-python = ">=3.14"
@@ -161,6 +161,8 @@ root_package = "project_index"
 # TYPE_CHECKING の中の import は実行時に依存しないため、契約の対象にしない
 exclude_type_checking_imports = true
 
+# 下の層が上の層の処理を使用する場合は、下の層の `types.py` に関数の型エイリアスを配置し、上の層から注入する。
+# 複数の機能を呼ぶ HTTP のルーターは `server/routes/` に配置する
 [[tool.importlinter.contracts]]
 name = "パッケージ全体の依存の向き"
 type = "layers"

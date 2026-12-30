@@ -84,12 +84,12 @@ categories:
     verification:
       state: 済
       date: '2026-12-28'
-      detail: 作業 PR の worktree で配信元 `ai-monitor` を持つ端末の設定とポート 8796 で起動し、`/sources` が `serving` を返却して `/mcp` の `search_docs` が応えること、停止でポートが閉じることを確認した（2026-11-12）。3 と 4 は稼働中の索引のサーバー（ポート 8786）に対して実行し、4 が稼働中の commit で終了コード 0、異なる commit で終了コード 1 になることを確認した。再起動は実行していない（2026-12-23）。3 の設定の検査は、稼働中の端末の設定で終了コード 0、配信元 1 件に違反のある一時の端末の設定で終了コード 1 になり、ID と理由が出て記録のファイルが作られないことを確認した（2026-12-28）
-    refs:
-      - to: MOD-440-4
-        item: functions[main]
-        type: references
-        when: 再起動の確認のコマンドを変えるときに、引数と終了コードを確認する。
+      detail: |-
+        作業 PR の worktree で配信元 `ai-monitor` を持つ端末の設定とポート 8796 で起動し、
+        `/sources` が `serving` を返却して `/mcp` の `search_docs` が応えること、停止でポートが閉じることを確認した（2026-11-12）。
+        3 と 4 は稼働中の索引のサーバー（ポート 8786）に対して実行し、4 が稼働中の commit で終了コード 0、異なる commit で終了コード 1 になることを確認した。
+        再起動は実行していない（2026-12-23）。
+        3 の設定の検査は、稼働中の端末の設定で終了コード 0、配信元 1 件に違反のある一時の端末の設定で終了コード 1 になり、ID と理由が出て記録のファイルが作られないことを確認した（2026-12-28）
   - name: テスト
     refs:
       - to: TP-1
@@ -103,18 +103,19 @@ categories:
         when: この分類のコマンドを実行・追加するときに、テストの層ごとの前提と実行方法を確認する。
   - name: ビルド・生成
     commands: |-
-      1. 配信元の設定のスキーマの原本（`src/project_index/schemas/project-index.schema.yaml`）を変えたら、配布する `schemas/project-index.schema.json` を再作成し、原本と一緒に commit する（コマンドは `refs` の『配布のスキーマの生成』）
+      1. 配信元の設定のスキーマの原本（`src/project_index/schemas/project-index.schema.yaml`）を変えたら、
+         配布する `schemas/project-index.schema.json` を再作成し、原本と一緒に commit する
 
-      2. 読み取り API・端末の設定の API・書き込みの API のルート・要求と応答のモデルを変えたら、`schemas/openapi.json` を再作成し、コードと一緒に commit する（コマンドは `refs` の『OpenAPI の生成』）
-    refs:
-      - to: MOD-356-13
-        item: functions[source_schema_json]
-        type: references
-        when: 配布のスキーマを生成するコマンドを変えるときに、生成する関数の出力を確認する。
-      - to: MOD-272
-        item: functions[openapi_json]
-        type: references
-        when: OpenAPI を生成するコマンドを変えるときに、生成する関数の出力を確認する。
+         ```bash
+         uv run python -c "from project_index.features.sources.service import source_schema_json; print(source_schema_json(), end='')" > schemas/project-index.schema.json
+         ```
+
+      2. 読み取り API・端末の設定の API・書き込みの API のルート・要求と応答のモデルを変えたら、`schemas/openapi.json` を再作成し、
+         コードと一緒に commit する
+
+         ```bash
+         uv run python -c "from project_index.server.openapi import openapi_json; print(openapi_json(), end='')" > schemas/openapi.json
+         ```
     verification:
       state: 済
       detail: 作業 PR の worktree で実行した。1 と 2 は、出力が commit 済みの `schemas/project-index.schema.json`・`schemas/openapi.json` と一致した
@@ -143,9 +144,11 @@ categories:
       uv run project-index files --root {配信元のフォルダ} --paths {範囲の glob}
       ```
 
-      3. 400 行以上のモジュールを分けて行数が減ったら、行数の基準（`tests/unit/project_index/module_lines_baseline.json`）のその行を減った行数へ更新し（400 行未満になったら行を削除し）、修正と一緒に commit する
+      3. 400 行以上のモジュールを分けて行数が減ったら、
+         行数の基準（`tests/unit/project_index/module_lines_baseline.json`）のその行を減った行数へ更新し（400 行未満になったら行を削除し）、修正と一緒に commit する
 
-      4. 型検査の既存の違反を修正したら、ベースライン（`.basedpyright/baseline.json`）を書き出して修正と一緒に commit する。ruff の既存の違反を修正したら、`pyproject.toml` の `per-file-ignores` からそのファイルの規則を削除する
+      4. 型検査の既存の違反を修正したら、ベースライン（`.basedpyright/baseline.json`）を書き出して修正と一緒に commit する。
+         ruff の既存の違反を修正したら、`pyproject.toml` の `per-file-ignores` からそのファイルの規則を削除する。
 
       ```bash
       uv run basedpyright --writebaseline
@@ -153,7 +156,11 @@ categories:
     verification:
       state: 済
       date: '2026-12-18'
-      detail: 作業 PR の worktree で `migrate --plan --source dev-docs.yaml` が終了コード 0 で終わり、`files --root docs/guide --paths "*.md"` がファイル名を出すことを確認した（2026-11-12）。3 は更新の後に `test_module_lines.py` が通ることを確認した（2026-12-08）。4 は作業 PR の worktree で実行し、ベースラインが書き出され、その後の `uv run basedpyright` が 0 errors で終わることを確認した（2026-12-18）
+      detail: |-
+        作業 PR の worktree で `migrate --plan --source dev-docs.yaml` が終了コード 0 で終わり、
+        `files --root docs/guide --paths "*.md"` がファイル名を出すことを確認した（2026-11-12）。
+        3 は更新の後に `test_module_lines.py` が通ることを確認した（2026-12-08）。
+        4 は作業 PR の worktree で実行し、ベースラインが書き出され、その後の `uv run basedpyright` が 0 errors で終わることを確認した（2026-12-18）
 id: CMD-1
 visibility: internal
 prerequisites:

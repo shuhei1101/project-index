@@ -184,7 +184,7 @@ flows:
         description: Git のリポジトリのクローン本体に `project-index.local.yaml` を置き、commit しない
         notes: id `company`
       - name: 入力
-        description: '`GET /settings/sources` で取得した `version` を `expectedVersion` にし、`source` は company の行（`config: project-index.local.yaml`・`storage.type: disk`）'
+        description: '取得した `version` を指定し、`source` に disk の company の行を指定する'
     flow: |-
       <!-- map: {"title": "正常系（読み書きの方法を持つ行を追加する）"} -->
 
@@ -211,10 +211,10 @@ flows:
       - name: Mock
         description: なし
       - name: 直コミットを許可した配信元
-        description: 種類 `note` と、`direct_commit`（`kinds[]` に `note`）を記載した `project-index.yaml` を持つ git リポジトリ
+        description: 種類 `note` の直コミットを許可する `project-index.yaml` を持つ git リポジトリ
         notes: id `extra`
       - name: 入力
-        description: '`GET /settings/sources` で取得した `version` を `expectedVersion` にし、`source` は extra の行（`id`・`config`・`direct_commit.scope`）'
+        description: '取得した `version` を指定し、`source` に extra の行（`direct_commit.scope` を含む）を指定する'
     flow: |-
       <!-- map: {"title": "正常系（直コミットを呼べる作業場所を持つ行を追加する）"} -->
 
@@ -244,7 +244,8 @@ flows:
       - name: 端末の設定
         description: '`sources` に sample の 1 行'
       - name: ワークツリー
-        description: '`git worktree add` で作った sample の `.claude/worktrees/y`。追加の前に `search_docs` で 1 回読み込む'
+        description: '`git worktree add` で作った sample の `.claude/worktrees/y`'
+        notes: 追加の前に `search_docs` で 1 回読み込む
       - name: 入力
         description: 取得した `version` を `expectedVersion` にした extra の行
     flow: |-
@@ -275,9 +276,10 @@ flows:
     summary: 1 行の追加の際に、値が変わっていない再試行中の行も再度読み込む
     setup:
       - name: Mock
-        description: git の呼び出し（`run_git`）を、起動時のみ、sample のスキーマの参照先のフォルダでの呼び出しに時間切れの例外を送出するものに差し替える。再試行の間隔は、テスト中に再試行が始まらない値にする
+        description: git の呼び出し（`run_git`）を、起動時のみ、sample のスキーマの参照先のフォルダでの呼び出しに時間切れの例外を送出するものに差し替える
+        notes: 再試行の間隔は、テスト中に再試行が始まらない値にする
       - name: 端末の設定
-        description: スキーマの参照の時間切れで `documents[1]`（種類 `specs`）を除外して配信中の sample、失敗していない notes、スキーマの参照先にする無効な shared の 3 行
+        description: 時間切れで種類 `specs` を除外した sample・失敗していない notes・無効な shared の 3 行
       - name: 入力
         description: 取得した `version` を `expectedVersion` にした extra の行
     flow: |-
@@ -354,7 +356,7 @@ response:
   - name: warnings[].path
     type: str
     description: 端末の設定の最上位の知らないキーのパス
-    notes: 知らないキーが無いときは `warnings` が空の配列
+    constraints: 知らないキーが無いときは `warnings` が空の配列
   - name: warnings[].reason
     type: str
     description: project-index が知らないキーで、値を使わずにファイルに残すこと
@@ -370,17 +372,21 @@ status_codes:
   - code: '409'
     condition: 同じ id の行がある（`result` が `exists`、`same` に内容が同じか）
   - code: '422'
-    condition: 追加後の端末の設定がスキーマに通らない（最上位の知らないキーは違反にしない）
-    notes: '`errors[]` に違反したキーのパスと理由を全て並べる'
+    condition: |-
+      追加後の端末の設定がスキーマに通らない（最上位の知らないキーは違反にしない）。
+      `errors[]` に違反したキーのパスと理由を全て並べる。
   - code: '409'
-    condition: '`expectedVersion` が今の端末の設定の内容のバージョンと違う'
-    notes: 同じ id の行がある 409 と違い、problem+json で拡張メンバー `current` に今の内容のバージョンを入れる
+    condition: |-
+      `expectedVersion` が今の端末の設定の内容のバージョンと違う。
+      同じ id の行がある 409 と違い、problem+json で拡張メンバー `current` に今の内容のバージョンを入れる。
   - code: '400'
-    condition: '`expectedVersion` が無い'
-    notes: 要求の型の検証の失敗。起動の『例外の変換の登録』が `InvalidArgumentError` の problem+json にし、`errors[]` にキーのパスと理由を並べる
+    condition: |-
+      `expectedVersion` が無い。
+      要求の型の検証の失敗。起動の『例外の変換の登録』が `InvalidArgumentError` の problem+json にし、`errors[]` にキーのパスと理由を並べる。
   - code: '503'
-    condition: 配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）
-    notes: 何も書き込まない。[起動](id:IF-15) の制約「配信元の読み込みを待つ上限」
+    condition: |-
+      配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）。
+      何も書き込まない。[起動](id:IF-15) の制約「配信元の読み込みを待つ上限」。
 error_format: RFC 9457 の `application/problem+json`。拡張メンバーは camelCase（`nextSteps`・`errors[]`・`current`）
 constraints:
   - item: オリジンの確認
@@ -397,7 +403,9 @@ constraints:
   - item: JSON のキー
     constraint: レスポンスのキーは camelCase。行のキーは端末の設定のキーのまま
   - item: 内容のバージョンの照合
-    constraint: '排他ロックを取った後に `settings.yaml` の内容のバージョンと照合し、同じ id の行の確認より前に断る。フローの `expectedVersion` は、直前に `GET /settings/sources` で取得した `version`'
+    constraint: |-
+      排他ロックを取った後に `settings.yaml` の内容のバージョンと照合し、同じ id の行の確認より前に断る。
+      フローの `expectedVersion` は、直前に `GET /settings/sources` で取得した `version`。
   - item: 再読み込みの範囲
     constraint: 追加した行の配信元だけを読み込み、ほかの配信元は再読み込みしない（再試行中の配信元は、[起動](id:IF-15) の制約「再試行中の契機」のとおり再度読み込む）。ほかの配信元の読み込み済みの文書・スキーマ・検査と変換の結果も破棄しない
   - item: 衝突したときのスクリプト

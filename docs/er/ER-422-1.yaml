@@ -91,8 +91,7 @@ tables:
         not_null: true
         primary_key: true
         auto: 採番
-        description: '`AUTOINCREMENT` で採番し、削除した番号を再利用しない'
-        notes: メモリに残る番号が、後から保存した別の本文を指さないため
+        description: '`AUTOINCREMENT` で採番し、番号を再利用しない（メモリに残る番号が別の本文を指さないため）'
       - name: content_sha
         title: 内容の SHA
         source: DATA-422-3#fields[content_sha]
@@ -105,8 +104,7 @@ tables:
         title: 本文
         source: DATA-422-3#fields[text]
         type: TEXT
-        description: UTF-8 として読めない内容は `NULL`
-        notes: '`DATA-422-3` の `readable` は、この列が `NULL` でないことで表す'
+        description: UTF-8 として読めない内容は `NULL`。`DATA-422-3` の `readable` をこの列で表す
       - name: match_text
         title: 照合用の文字列
         source: DATA-422-3#fields[match_text]
@@ -146,15 +144,13 @@ tables:
         length: 32 バイト
         not_null: true
         unique: true
-        description: 配信元の ID・ファイルのパス・行の定義のハッシュ・文書の値のハッシュを、長さを付けてつないだ SHA-256
-        notes: 4 つの値は検索にも表示にも使用しないため、個別の列を持たない
+        description: 配信元の ID・ファイルのパス・行の定義と文書の値のハッシュを、長さを付けてつないだ SHA-256
       - name: payload
         title: 文書の値
         source: DATA-422-2#fields[data]
         type: BLOB
         not_null: true
-        description: '`data`・`metadata`・`body_path`・`own_body_sha` を、型を保つ pickle にしたバイト列'
-        notes: '`document_id` は `metadata` の `id` で表す'
+        description: '文書の値を、型を保つ pickle にしたバイト列。`document_id` は `metadata` の `id` で表す'
       - name: match_text
         title: 照合用の文字列
         source: DATA-422-2#fields[match_text]
@@ -198,8 +194,7 @@ tables:
         length: 20 バイト
         not_null: true
         primary_key: true
-        description: バージョンを求めた本文
-        notes: 本文は別に削除されるため、外部キーにしない
+        description: バージョンを求めた本文。本文は別に削除されるため、外部キーにしない
       - name: version
         title: バージョン
         source: DATA-422-2#fields[versions[].version]
@@ -229,8 +224,7 @@ tables:
         length: 32 バイト
         not_null: true
         unique: true
-        description: 配信元の ID・ファイルのパス・内容の SHA・行の定義のハッシュを、長さを付けてつないだ SHA-256
-        notes: 4 つの値は検索にも表示にも使用しないため、個別の列を持たない
+        description: 配信元の ID・ファイルのパス・行の定義と内容のハッシュを、長さを付けてつないだ SHA-256
       - name: entries
         title: 文書の並び
         source: DATA-422-1#fields[entries[]]

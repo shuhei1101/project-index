@@ -1,0 +1,108 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:48.543934+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 設計書があるため対象外
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:48.543934+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではない
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:48.543934+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 未検証の技術機構に依存しない。同じ移行は rule-inject#300 で実施済み
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:48.543934+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 複数の操作の連鎖を変えない
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:48.543934+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面を変更しない
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:48.543934+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面を変更しない
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:48.543934+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 製品の動作を変えない。スキーマに合わせる修正はドキュメント修正で扱う
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:48.543934+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面を変更しない
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:48.543934+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データの構造を変えない。スキーマに合わせる修正はドキュメント修正で扱う
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:48.543934+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    reason: 入出力を変えない。スキーマに合わせる修正はドキュメント修正で扱う
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:48.543934+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: ツール・引数・使用する場面を変えない
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:48.543934+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: スキルの工程と LLM の呼び出しを変えない。スキーマに合わせる修正はドキュメント修正で扱う
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:48.543934+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM・意思決定モデルを使用する処理を変えない
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:48.543934+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面を変更しない
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:48.543934+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 画面を変更しない
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:48.543934+00:00'
+  - process: モジュール構成設計
+    status: skipped
+    reason: クラス・関数の構成を変えない。モジュール構成の設計書は全て削除し、ドキュメント修正で扱う
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:48.543934+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: モジュール構成（ファイル単位・機能単位）の全ての削除、理由・制約の移動、設計書のスキーマの移行。対象は更新ドキュメントのとおり
+    updated_by: planner
+    updated_at: '2026-12-30T08:03:18.095123+00:00'
+  - process: 単体テスト作成
+    status: done
+    note: test_module_docs.py の削除と、test_query.py の CFG-1 の照合の削除
+    updated_by: planner
+    updated_at: '2026-12-30T08:24:56.406334+00:00'
+  - process: 実装
+    status: skipped
+    note: 既定値・固定値の理由のコメントはドキュメント修正で追加済み。lint・単体テストの全件の合格と、結合テストの実行範囲の判定
+    reason: 計画した変更（理由・制約のコメントと反映作業のスクリプト）は 0a904e04 で全て入っている。処理は変更しない
+    updated_by: planner
+    updated_at: '2026-12-30T08:24:56.406334+00:00'
+  - process: 結合テスト作成
+    status: skipped
+    note: 実行する結合テストは無い。判定の理由は計画書に記載
+    reason: 処理と入出力を変更せず、新規のテストは不要。変更が影響する結合テストも無い（計画書の実行範囲の表）
+    updated_by: planner
+    updated_at: '2026-12-30T08:24:56.406334+00:00'

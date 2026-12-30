@@ -68,7 +68,7 @@ flows:
       - name: Mock
         description: なし
       - name: コードの文書
-        description: 'sample に `records: files`・`body_file: path` の行を加え、`src/a.py` の文書の `related` が文書 1 を指す'
+        description: '管理用の YAML の行を加え、`src/a.py` の文書の `related` が文書 1 を指す'
       - name: 入力
         description: '`code_paths: [src/a.py]`'
     flow: |-
@@ -226,9 +226,10 @@ flows:
       - name: Mock
         description: なし
       - name: 配信元
-        description: sample と、文書 1 の `related` が文書 2 を指す other（`scope.read` は other のフォルダだけ。端末の設定の `outside_read` は書かない）
+        description: sample と、文書 1 が文書 2 を指し、other のフォルダのみから参照できる other
       - name: 入力
-        description: '`source: other`, `from_ids: [文書 1]`, `outside_scope: true`。`cwd` は sample のクローン本体'
+        description: '`source: other`, `from_ids: [文書 1]`, `outside_scope: true`'
+        notes: '`cwd` は sample のクローン本体'
     flow: |-
       <!-- map: {"title": "正常系（作業範囲の外を参考にたどる）"} -->
 
@@ -256,7 +257,7 @@ flows:
       - name: Mock
         description: なし
       - name: ローカル運用の配信元
-        description: '`storage.type: disk` の配信元。文書 2 の `related` が文書 1 を指し、文書 1 と文書 3 を同じ commit で commit する'
+        description: '文書 2 が文書 1 を指し、文書 1 と文書 3 を同じ commit で変えた disk の配信元'
         notes: id `company`
     flow: |-
       <!-- map: {"title": "正常系（disk の配信元をたどる）"} -->
@@ -280,13 +281,11 @@ flows:
     setup:
       - name: Mock
         description: なし
-        notes: '-'
       - name: 入れ子の関連を持つ種類
-        description: 'sample に行 `nested`（`paths: [nested/*.yaml]`・`schema: nested.schema.yaml`・`metadata: {related: "**.refs[]"}`）を加える。n1 は最上位の `refs` に n2、`functions[0].refs` に n3 を指す要素を持ち、n2・n3 は `refs` を持たない'
+        description: 'n1 が最上位と `functions[0]` の `refs` で n2 と n3 を指す、`**.refs[]` の行を加える'
         notes: '`refs` の要素は `to` と `type: references`'
       - name: 入力
         description: '1 回目は `from_ids: [n1]`・`direction: out`。2 回目は `from_ids: [n3]`・`direction: in`'
-        notes: '-'
     flow: |-
       <!-- map: {"title": "正常系（入れ子の項目の中の関連）"} -->
 
@@ -314,9 +313,10 @@ flows:
       - name: Mock
         description: なし
       - name: ワークツリー
-        description: sample の `.claude/worktrees/x`。文書 1 は列 `refs` に文書 2 を持ち、行の `metadata` は `related` を対応付けていない
+        description: sample の `.claude/worktrees/x`
+        notes: 文書 1 は列 `refs` に文書 2 を持ち、行の `metadata` は `related` を対応付けていない
       - name: 入力
-        description: '`worktree` に x のパス、`from_ids: [文書 2]`、`direction: in`。1 回呼んだ後、ワークツリー x の `project-index.yaml` の行の `metadata` に `related: refs` を追加し（commit しない）、同じ入力でもう 1 回呼ぶ'
+        description: '1 回呼んだ後、x の設定の `metadata` に `related: refs` を追加し、同じ入力で再度呼ぶ'
     flow: |-
       <!-- map: {"title": "正常系（ワークツリーの設定でメタデータの対応を変えた）"} -->
 
@@ -340,16 +340,16 @@ flows:
       - '`reload` も再起動も呼ばない'
     test: test_normal_when_worktree_metadata_changed
   - name: 正常系（既定の検索から除く文書）
-    summary: '`search_exclude` に該当する文書を既定の関連の相手から除き、`include_excluded: true` のときだけ除外の表示を付けて返却する'
+    summary: '該当する文書を既定の関連の相手から除き、`include_excluded: true` で表示を付けて返却する'
     setup:
       - name: Mock
         description: なし
       - name: 文書
-        description: '`c`（`related` に `a1` と `a2`）・`a1`（`state: active`）・`a2`（`state: inactive`、`related` に `d`）・`d`'
+        description: 'c が a1 と a2 を、`inactive` の a2 が d を `related` で指す'
       - name: 文書の行
-        description: '`a1`・`a2` の行 `assets` に `metadata: {status: state}`・`search_exclude: {field: status, op: eq, values: [inactive]}`'
+        description: '行 `assets` は `status` を `state` から取り、`inactive` を `search_exclude` で除く'
       - name: 入力
-        description: '1 回目は `from_ids: [c]`・`depth: 2`、2 回目は 1 回目に `include_excluded: true` を加える、3 回目は `from_ids: [a2]`'
+        description: 'c を起点に 2 回（2 回目は `include_excluded: true`）、a2 を起点に 1 回呼ぶ'
     flow: |-
       <!-- map: {"title": "正常系（既定の検索から除く文書）"} -->
 
@@ -427,7 +427,7 @@ request:
     default: なし（`from_ids` からたどる）
     location: argument
     description: 起点のコードのパス（配信元の直下から）
-    notes: '`records`・`body_file` の行で、そのパスを本文に持つ文書を起点にする'
+    constraints: '`records`・`body_file` の行で、そのパスを本文に持つ文書を起点にする'
   - name: depth
     type: int
     required: false
@@ -441,7 +441,7 @@ request:
     default: '`both`'
     location: argument
     description: '`out` は起点の `related` が指す先、`in` は起点を `related` で指す文書'
-    notes: 設計書を起点に `in` で呼ぶと、`via.type` が `implements` の文書がその設計書を実装するコードになる。コードを起点にすると `tests` の文書がそのテストになる
+    constraints: 設計書を起点に `in` で呼ぶと、`via.type` が `implements` の文書がその設計書を実装するコードになる。コードを起点にすると `tests` の文書がそのテストになる
   - name: suggest
     type: bool
     required: false
@@ -466,35 +466,37 @@ request:
     default: なし（どの `scope` にも当たらない）
     location: argument
     description: セッションの作業場所
-    notes: PreToolUse のフックがセッションの作業場所で上書きし、エージェントが指定した値は使わない。ツールの入力のスキーマの `description` にも同じことと、ワークツリーは `worktree` で指すことを載せる
+    constraints: PreToolUse のフックがセッションの作業場所で上書きし、エージェントが指定した値は使わない。ツールの入力のスキーマの `description` にも同じことと、ワークツリーは `worktree` で指すことを載せる
   - name: session_id
     type: str
     required: false
     default: なし
     location: argument
     description: 会話キー
-    notes: フックが入れる
+    constraints: フックが入れる
   - name: agent_id
     type: str
     required: false
     default: なし（メインの会話）
     location: argument
     description: 会話キー（サブエージェント）
-    notes: フックが入れる
+    constraints: フックが入れる
   - name: outside_scope
     type: bool
     required: false
     default: '`false`'
     location: argument
-    description: '`true` のとき、`cwd` が `scope` に当たらない起点の配信元も、端末の設定の `sources[].outside_read` が真なら作業範囲の外（参考）としてたどる'
-    notes: '`format: markdown` は先頭の行に「作業範囲の外（参考）」を出し、`format: json` は `outside_scope: true` を返す。外から読んだ呼び出しは作業場所と配信元の ID を要求のログに残す'
+    description: '`scope` に該当しない起点の配信元もたどるか'
+    constraints: |-
+      `true` のとき、`cwd` が `scope` に当たらない起点の配信元も、端末の設定の `sources[].outside_read` が真なら作業範囲の外（参考）としてたどる。
+      `format: markdown` は先頭の行に「作業範囲の外（参考）」を出し、`format: json` は `outside_scope: true` を返す。外から読んだ呼び出しは作業場所と配信元の ID を要求のログに残す。
   - name: include_excluded
     type: bool
     required: false
     default: '`false`'
     location: argument
     description: '`true` のとき、配信元の設定の `documents[].search_exclude` に該当する文書も関連の相手として返却し、その先もたどる'
-    notes: '`from_ids`・`code_paths` の起点は、該当しても `false` のまま起点にする'
+    constraints: '`from_ids`・`code_paths` の起点は、該当しても `false` のまま起点にする'
 request_example: |-
   ```json
   {"from_ids": ["doc-1"], "depth": 2, "direction": "out", "suggest": true}
@@ -506,7 +508,7 @@ response:
   - name: items[].source
     type: str
     description: 文書の配信元の ID
-    notes: 起点と違う配信元のときだけ
+    constraints: 起点と違う配信元のときだけ
   - name: items[].depth
     type: int
     description: 起点からの深さ
@@ -516,15 +518,15 @@ response:
   - name: items[].name
     type: str
     description: 文書の名前
-    notes: 返却済みなら `（この会話で返却済み）`。読めない配信元の文書は返さない
+    constraints: 返却済みなら `（この会話で返却済み）`。読めない配信元の文書は返さない
   - name: items[].description
     type: str
     description: 概要文
-    notes: '`name` と同じ'
+    constraints: '`name` と同じ'
   - name: suggestions[].id
     type: str
     description: 関連の候補の文書の ID
-    notes: '`suggest: true` のときだけ'
+    constraints: '`suggest: true` のときだけ'
   - name: suggestions[].signals
     type: list[Literal['co_change', 'edited', 'viewed']]
     description: 候補にした信号
@@ -537,19 +539,19 @@ response:
   - name: items[].path
     type: str
     description: たどった文書の場所。`search_docs` の `items[].path` と同じ決め方の絶対パス
-    notes: '`ref` を渡した呼び出し、返却済みの相手、読めない配信元の文書では持たない'
+    constraints: '`ref` を渡した呼び出し、返却済みの相手、読めない配信元の文書では持たない'
   - name: items[].scope
     type: Literal['summary']
     description: 返した範囲。名前と概要文だけを返すため常に `summary`
-    notes: '`items[].path` と同じ条件で持たない'
+    constraints: '`items[].path` と同じ条件で持たない'
   - name: excluded_count
     type: int
     description: 関連の相手のうち、`documents[].search_exclude` に該当して除いた文書の件数
-    notes: '`include_excluded: false` で 1 件以上除いたときだけ持つ。`notes` にも件数と `include_excluded: true` で取得できることを出す'
+    constraints: '`include_excluded: false` で 1 件以上除いたときだけ持つ。`notes` にも件数と `include_excluded: true` で取得できることを出す'
   - name: items[].excluded
     type: bool
     description: '`documents[].search_exclude` に該当する文書か'
-    notes: '`include_excluded: true` で、該当する文書だけ `true` を持つ。`format: markdown` は表に `除外` の列を加え、該当する行に ✓ を出す'
+    constraints: '`include_excluded: true` で、該当する文書だけ `true` を持つ。`format: markdown` は表に `除外` の列を加え、該当する行に ✓ を出す'
 response_example: |-
   ```markdown
   doc-1 から 2 件
@@ -563,19 +565,23 @@ exceptions:
   - name: なし（正常終了）
     condition: たどれた（関連が 0 件のときも正常終了）
   - name: DocumentNotFoundError
-    condition: '`from_ids` の文書が無い、または `code_paths` を本文に持つ文書が無い'
-    notes: 見つからなかった ID・パスと近い候補を添える
+    condition: |-
+      `from_ids` の文書が無い、または `code_paths` を本文に持つ文書が無い。
+      見つからなかった ID・パスと近い候補を添える。
   - name: InvalidArgumentError
     condition: '`from_ids` と `code_paths` を両方渡した、またはどちらも渡さない、`storage.type: disk` の配信元に `ref`・`worktree` を渡した'
   - name: SourceNotReadableError
-    condition: '`cwd` が起点の配信元の `scope.read`・`scope.write` に当たらない（`outside_scope: true` のときは、加えて `outside_read` が偽）'
-    notes: '`outside_read` が真で `outside_scope` を渡していないときは、`fix` に `outside_scope: true` で作業範囲の外を参考に参照できることを添える'
+    condition: |-
+      `cwd` が起点の配信元の `scope.read`・`scope.write` に当たらない（`outside_scope: true` のときは、加えて `outside_read` が偽）。
+      `outside_read` が真で `outside_scope` を渡していないときは、`fix` に `outside_scope: true` で作業範囲の外を参考に参照できることを添える。
   - name: ValidationFailedError
-    condition: '`worktree` か `cwd` が指すワークツリーの配信元の設定が検証に通らない'
-    notes: 文書の検索と同じ返却。結合テストは文書の検索に置く
+    condition: |-
+      `worktree` か `cwd` が指すワークツリーの配信元の設定が検証に通らない。
+      文書の検索と同じ返却。結合テストは文書の検索に置く。
   - name: SourceLoadingError
-    condition: 要求が指す配信元の行の読み込みが、端末の設定の `timeouts.source_load_sec` までに終了しなかった
-    notes: 添える内容は [文書の検索](id:IF-2) と同じ
+    condition: |-
+      要求が指す配信元の行の読み込みが、端末の設定の `timeouts.source_load_sec` までに終了しなかった。
+      添える内容は [文書の検索](id:IF-2) と同じ。
 constraints:
   - item: 深さ
     constraint: 最大 4
@@ -588,16 +594,20 @@ constraints:
   - item: タイムアウト
     constraint: 制限なし
   - item: 配信元・ワークツリーの解決
-    constraint: '`search_docs` と同じ（配信していない配信元・当たらないワークツリーのエラーも同じ）'
-    notes: 共通の処理で解決するため、結合テストは [文書の検索](id:IF-2) が持つ
+    constraint: |-
+      `search_docs` と同じ（配信していない配信元・当たらないワークツリーのエラーも同じ）。
+      共通の処理で解決するため、結合テストは [文書の検索](id:IF-2) が持つ。
   - item: disk の配信元
     constraint: '端末の設定の行が `storage.type: disk` の配信元は、一緒に変わったファイルを返さない。`ref`・`worktree` を指定すると `InvalidArgumentError`'
   - item: ワークツリーの配信元の設定
-    constraint: '`worktree` を指定したときと `cwd` がワークツリーの中のときは、そのワークツリーの配信元の設定（`documents` の行）で文書を集め、関連をたどる'
-    notes: 文書の検索の同じ制約と同じ読み込みを使う
+    constraint: |-
+      `worktree` を指定したときと `cwd` がワークツリーの中のときは、そのワークツリーの配信元の設定（`documents` の行）で文書を集め、関連をたどる。
+      文書の検索の同じ制約と同じ読み込みを使う。
   - item: 既定の検索から除く文書
-    constraint: '`include_excluded: false` のとき、文書の行の `search_exclude` の条件に該当する文書を関連の相手と関連の候補から除き、その文書の先はたどらない。照合は `search_docs` の制約「既定の検索から除く文書」と同じ'
-    notes: 起点に指定した文書は除かない
+    constraint: |-
+      `include_excluded: false` のとき、文書の行の `search_exclude` の条件に該当する文書を関連の相手と関連の候補から除き、その文書の先はたどらない。
+      照合は `search_docs` の制約「既定の検索から除く文書」と同じ。
+      起点に指定した文書は除かない。
 refs:
   - to: SC-6
     item: scenarios[正常シナリオ]

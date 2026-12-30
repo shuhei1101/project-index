@@ -14,7 +14,8 @@ if TYPE_CHECKING:
 
 # これより少ないファイルの SHA は、git を起動せずに内容から求める
 GIT_MIN_FILES = 8
-# 読み込みの開始時刻との比較に加える余裕（ファイルの日時の刻みと、日時を付けるホストとの時刻のずれを含める）
+# 読み込みの開始時刻との比較に加える余裕（ファイルの日時の刻みと、日時を付けるホストとの時刻のずれを含める）。
+# `/mnt/c` のファイルで Windows と WSL の時刻のずれがこの値を超えると、読み込み中の編集を検知できない
 CHANGE_MARGIN_NS = 2_000_000_000
 # 無いファイルの（更新日時, 大きさ）
 MISSING_STAMP = (-1, -1)
@@ -22,6 +23,7 @@ MISSING_STAMP = (-1, -1)
 
 def decode_text(data: bytes) -> str:
     """ファイルの内容を、改行を LF に統一した文字列にする（UTF-8 で読めなければ `UnicodeDecodeError`）。"""
+    # CRLF のファイルでも、commit の blob から読む文書の本文とバージョンを、作業ツリーの文書と一致させる
     return data.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
 
 
@@ -82,6 +84,7 @@ class WorktreeContents:
             return None
         self._stamps[path] = (stat.st_mtime_ns, stat.st_size)
         # 読み込みの開始より前から変わっていない: 索引の SHA を使用する
+        # （更新日時は利用者が元に戻せるため、状態の変更日時で判定する）
         if stat.st_ctime_ns < self._started_ns - CHANGE_MARGIN_NS:
             self._load_index()
             found = self._shas.get(path)

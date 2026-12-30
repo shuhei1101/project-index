@@ -8,7 +8,7 @@ terms:
     description: '`project-index.yaml` を置いたフォルダ 1 つ。project-index が文書を配る単位で、端末の設定の `sources[]` の 1 行が 1 つの配信元に当たる'
   - id: source-id
     name: '配信元の ID'
-    description: '配信元の主キー。端末の設定の `sources[].id`（省略時は `project-index.yaml` の `name`）で、読み取り API のパス（`/sources/{source}/...`）と文書の MCP の引数 `source` に使う'
+    description: '配信元の主キー。端末の設定の `sources[].id`（省略時は配信元の設定の `name`）で、API のパスと文書の MCP の引数 `source` に使う'
   - id: terminal-settings
     name: '端末の設定'
     description: '`${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml`。Git の外に配置し、配信元の一覧と権限・待ち受け・状態の配置先を持つ'
@@ -26,18 +26,18 @@ terms:
     description: '配信元を使える作業場所の glob。`scope.read` は参照できる作業場所、`scope.write` は参照と書き込みができる作業場所'
   - id: outside-scope
     name: '作業範囲の外'
-    description: '作業場所が `scope` に当たらない配信元。文書の MCP の引数 `outside_scope: true` で参考として読め、結果に「作業範囲の外（参考）」の表示が付く。端末の設定の `sources[].outside_read` が `false` の配信元は読めない'
+    description: '作業場所が `scope` に当たらない配信元。文書の MCP の `outside_scope: true` で参考として読める。`outside_read: false` の配信元は読めない'
   - id: builtin-source
     name: '組み込みの配信元'
-    description: '端末の設定の `sources[]` に id `project-index` の行が無いとき、クローンの手順書・エージェントフロー・判定フローチャートを文書の MCP のみに配信する配信元 `project-index`。`scope` を持たず、作業範囲の外（参考）として参照し、書き込めない'
+    description: '端末の設定に id `project-index` の行が無いとき、クローンの手順書などを文書の MCP のみに配信する読み取り専用の配信元。作業範囲の外（参考）として参照する'
   - id: storage
     name: '読み書きの方法'
-    description: '端末の設定の `sources[].storage.type`。`git` は `default_ref` から参照してワークツリーへ書き込み、`disk` は Git を参照せずに登録したフォルダのファイルを参照して書き込む。省くと、配信元のフォルダが Git の作業ツリーの中なら `git`'
+    description: '端末の設定の `storage.type`。`git` は `default_ref` から参照してワークツリーへ書き込み、`disk` は登録したフォルダのファイルを直接読み書きする'
     aliases:
       - storage
   - id: local-operation
     name: 'ローカル運用'
-    description: 'project-index のために追加するファイル（設定・管理用の YAML・スキーマ・スクリプト）を `*.local.*` の名前にして `info/exclude` で Git に無視させ、`storage.type: disk` で配信する運用。コミットできないリポジトリを配信元にするときに使う'
+    description: '追加するファイルを `*.local.*` の名前にして Git に無視させ、`storage.type: disk` で配信する運用。コミットできないリポジトリで使う'
   - id: worktree
     name: 'ワークツリー'
     description: 'Git の配信元の作業ツリー。配信元の設定の `worktrees` に当たるものだけを読み書きの先にできる'
@@ -46,7 +46,7 @@ terms:
     description: 'ワークツリーでない、リポジトリの元の作業ツリー。Git の配信元では書き込まない'
   - id: document
     name: '文書'
-    description: '配信する 1 件の単位。`documents[].paths[]` に当たり `documents[].exclude[]` に当たらない 1 ファイル、`records` の配列の 1 要素、または `documents[].sqlite` が指す SQLite の表かビューの 1 行（読み取り専用）'
+    description: '配信する 1 件の単位。`documents[].paths[]` に当たる 1 ファイル、`records` の配列の 1 要素、SQLite の表の 1 行（読み取り専用）のどれか'
   - id: kind
     name: '種類'
     description: '文書の行（`documents[]` の 1 行）の ID。書き込みでスキーマと新しい文書の配置先を決める。検索ではメタデータの 1 つとして絞る'
@@ -72,7 +72,7 @@ terms:
       - generator
   - id: version
     name: 'バージョン'
-    description: '文書と端末の設定のファイルの内容のハッシュ（短縮）。`write_docs`・`delete_docs` と端末の設定の API の書き換えの `expected_version` に渡して、読んだ後の変更を検知する。端末の設定のものは、`version` キーの設定のバージョンと区別して「端末の設定の内容のバージョン」と呼ぶ'
+    description: '文書と端末の設定のファイルの内容のハッシュ（短縮）。書き換えの `expected_version` に渡して、読んだ後の変更を検知する。設定のバージョンとは別'
   - id: config-version
     name: '設定のバージョン'
     description: '端末の設定と `project-index.yaml` の `version`。サーバーが参照できるバージョンと比べて、古い設定の配信元を検出する'
@@ -92,10 +92,10 @@ terms:
       - related
   - id: common-metadata
     name: '共通のメタデータ'
-    description: '文書の種類によらず、検索・関連のたどり・画面が同じように読むキー。`id`・`name`・`description`・`tags`・`main_tags`・`related`・`status`・`visibility` とエイリアスのキー。行の `metadata` で、共通のキーごとに読む列の名前を決める（列名の対応）。書いていないキーは同じ名前の列から読む'
+    description: '文書の種類によらず、検索・関連のたどり・画面が同じように読むキー（`id`・`name`・`tags` など）。列名との対応は、行の `metadata` で決める'
   - id: alias
     name: 'エイリアス'
-    description: '用語・文書の別名・コマンドなどを本文の語に当てるための語。`alias_type` を持つ documents の行の文書の `name` と `aliases` で、キーは alias-inject のスキーマに従う。`search_docs` の `term`・`list_match_words` と、文書の画面の本文のツールチップに使う'
+    description: '用語・文書の別名・コマンドなどを本文の語に当てるための語。`alias_type` を持つ行の文書の `name` と `aliases` で、検索とツールチップに使う'
   - id: index-yaml
     name: '管理用の YAML'
     description: 'YAML でない文書（ソースコードなど）のメタデータを `files[]` に 1 ファイル 1 行で持つ YAML。`records: files`・`body_file: path` の行で配信する'
@@ -104,10 +104,10 @@ terms:
     description: '`/mcp` の 1 つの接続先で、文書を検索・参照・書き込みするツールを出す'
   - id: plugin
     name: 'プラグイン'
-    description: 'Claude Code のプラグイン `project-index`。`.mcp.json`（文書の MCP・管理の MCP）・SessionStart・PreToolUse・PostToolUse のフック・スキルを配り、ユーザースコープで入れる'
+    description: 'Claude Code のプラグイン `project-index`。MCP の接続・3 種類のフック・スキルを配り、ユーザースコープで入れる'
   - id: admin-mcp
     name: '管理の MCP'
-    description: '`/_admin/mcp` の接続先で、`status`・`reload`・`restart`・`update`・`check_project`・`try_convert`・`write_nav` のツールを出す。`127.0.0.1` だけで待ち受け、作業場所では絞らない'
+    description: '`/_admin/mcp` の接続先で、状態の確認・再読み込み・再起動・更新・検査のツールを出す。`127.0.0.1` だけで待ち受け、作業場所では絞らない'
   - id: migration
     name: '移し替え'
     description: '端末の設定と `project-index.yaml` を、新しい `version` の書き方に書き換えること。`project-index migrate` が手順を古い順に当てる'
@@ -116,7 +116,7 @@ terms:
     description: '管理用の YAML の行と範囲のファイルが合っていること。管理用の YAML に無いファイル・ファイルが無い行・`metadata` の列が無い文書の件数が 0 なら合っている'
   - id: prompt
     name: 'プロンプト'
-    description: 'LLM の呼び出し・フックの注入文・MCP の instructions・ツールの description の本文を、部品と変数の定義で記載する YAML。`content/prompts/` に 1 ファイル 1 プロンプトで置き、`project-index prompt-doc` が文書の画面で読む Markdown にする'
+    description: 'LLM の呼び出し・フックの注入文・MCP の instructions・ツールの description の本文を、部品と変数の定義で記載する YAML'
   - id: part
     name: '部品'
     description: 'プロンプトの `parts[]` の 1 要素。`id`・`role`・`when` と、言語ごとの Jinja2 の本文（`texts[]`）を持ち、`when` が真の部品を並び順につないだものが注入する本文になる'
@@ -131,12 +131,12 @@ terms:
     description: '利用者が会話で AI に伝えた守ってほしいこと・単語の意味・経緯や判断の理由で、スキル `/project-index:feedback` がルール・エイリアス・文書として登録するもの'
   - id: direct-commit
     name: '直コミット'
-    description: '`write_docs`・`delete_docs` に `commit` を指定するか画面のサーバーが書き込みの API を呼び、書き込みの後にコミットするブランチのワークツリーでコミットしてプッシュまですること。許可する種類とブランチは配信元の設定の `direct_commit`、呼べる作業場所と書き込みの API から直コミットできる種類は端末の設定の `sources[].direct_commit` で決める'
+    description: '文書の書き込みの後に、コミットするブランチのワークツリーでコミットしてプッシュまですること。許可は、配信元と端末の設定の `direct_commit` で決める'
     aliases:
       - direct_commit
   - id: conflict-branch
     name: '衝突したときのブランチ'
-    description: '書き込みの API が `baseCommit` を指定した要求をほかの変更との衝突で断るときに、`baseCommit` から作って修正を 1 つのコミットにして残すブランチ（`project-index/conflict/{YYYYMMDD-HHMMSS}-{コミットの 7 桁}`）。クローンにだけ作り、プッシュしない'
+    description: '書き込みの API が、衝突した要求の修正を `baseCommit` からの 1 つのコミットにして残すブランチ。クローンにだけ作り、プッシュしない'
   - id: conflict-script
     name: '衝突したときのスクリプト'
     description: '端末の設定の `sources[].direct_commit.on_conflict.command`。衝突したときのブランチを作った後に project-index が実行し、プッシュ・PR の作成などの後の処理を受け持つ'

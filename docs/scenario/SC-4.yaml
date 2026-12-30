@@ -49,7 +49,7 @@ scenarios:
         description: なし（実環境で実行）
       - name: サンプルの配信元
         description: '`project-index.yaml` と、その環境だけの設定の YAML（`project-index.local.yaml`）を持つ git リポジトリ'
-        notes: 後の YAML が `description` を上書きし、`documents[]` に `id` が同じ行（`paths` を変える）と新しい行を 1 つずつ持つ
+        notes: 後の YAML が、`description` の上書きと、`id` が同じ行・新規の行を 1 つずつ持つ
       - name: 端末の設定
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
         notes: sample の `config` が `[project-index.yaml, project-index.local.yaml]` の順
@@ -103,9 +103,10 @@ scenarios:
     expected:
       - 読み取り API の old の文書の取得が 200 を返す
       - 警告のログに old の id・設定のバージョン・サーバーが参照できるバージョンが残る
+      - |-
+        古い設定の配信元は、管理の MCP の `check_project` と、作業場所がその配信元の中にある引数なしの `describe()` の注意と、
+        『エージェントが調べる』の正常シナリオ（instructions の調査の案内を受け取る）の `describe(warnings: full)` の警告でも知らせる
     test: test_normal_when_config_version_old
-    notes:
-      知らせる経路: '古い設定の配信元は、管理の MCP の `check_project` と、作業場所がその配信元の中にある引数なしの `describe()` の注意と、『エージェントが調べる』の正常シナリオ（instructions の調査の案内を受け取る）の `describe(warnings: full)` の警告でも知らせる。'
   - name: 異常シナリオ（設定の検証に失敗する）
     setup:
       - name: Mock
@@ -179,7 +180,7 @@ scenarios:
         description: なし（実環境で実行）
       - name: 端末の設定
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
-        notes: '`sources[0]` に必須のキー `config` が無く、`port` が整数でない。`sources[0]` に知らないキー `enable`（`enabled` の打ち間違い）を持つ'
+        notes: '`config` の欠け・整数でない `port`・知らないキー `enable` の 3 つの違反を持つ'
     flow: |-
       <!-- map: {"title": "異常シナリオ（端末の設定がスキーマに違反する）"} -->
 
@@ -233,12 +234,11 @@ scenarios:
     setup:
       - name: Mock
         description: なし（実環境で実行）
-        notes: '-'
       - name: 列の欠けた文書
         description: '配信元 sample の文書の行 `rules` が `metadata: {name: title}` を持ち、2 件のうち 1 件に `title` が無い'
         notes: '`metadata` に書いていないキー（同じ名前の列）の欠けは数えない'
       - name: ずれた管理用の YAML
-        description: 'sample の `src/files.yaml` が `a.py` と `c.py` の 2 行を持ち、`src/` には `a.py` と `d.py` を置く。行 `src` は `records: files`・`body_file: path`。`a.py` の行は `related: [{to: src/z.py, type: tests}]` を持つ'
+        description: 'ファイルの無い行・行の無いファイル・無いファイルを指す `related` を持つ sample'
         notes: '`c.py` はファイルが無い行、`d.py` は索引に無いファイル、`src/z.py` はどの文書の ID にも当たらない関連先'
       - name: 端末の設定
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
@@ -275,7 +275,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。Claude Code は `claude -p` で動かす）
       - name: Claude Code の設定の場所
-        description: '`CLAUDE_CONFIG_DIR` が指すテスト用の一時フォルダ。プラグイン `project-index` をユーザースコープに入れ、env の `PROJECT_INDEX_CONFIG` が端末の設定を指す'
+        description: '`CLAUDE_CONFIG_DIR` が指すテスト用の一時フォルダ'
+        notes: プラグイン `project-index` をユーザースコープに入れ、env の `PROJECT_INDEX_CONFIG` が端末の設定を指す
       - name: 端末の設定
         description: '`clone` がテスト用のクローン、`sources` に sample（読み書き）と notes（読み取りだけ）の 2 行'
         notes: project-index は待ち受けていない。ポート 8786 が空き
@@ -309,10 +310,10 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。Claude Code は `claude -p` で動かす）
       - name: Claude Code の設定の場所
-        description: '`CLAUDE_CONFIG_DIR` が指すテスト用の一時フォルダ。プラグイン `project-index` をユーザースコープに入れ、env に `PROJECT_INDEX_CONFIG` が無い'
+        description: 'プラグインを入れ、env に `PROJECT_INDEX_CONFIG` が無い一時フォルダ'
         notes: '`claude -p` を動かす環境の `XDG_CONFIG_HOME` にテスト用の一時フォルダを入れる'
       - name: 端末の設定
-        description: '`$XDG_CONFIG_HOME/project-index/settings.yaml`。`clone` がテスト用のクローン、`sources` に sample の 1 行'
+        description: 'テスト用のクローンを指す `clone` と、sample の 1 行を持つ端末の設定'
         notes: project-index は待ち受けていない。ポート 8786 が空き
     flow: |-
       <!-- map: {"title": "正常シナリオ（SessionStart で XDG_CONFIG_HOME の下の端末の設定から起動する）"} -->
@@ -399,13 +400,12 @@ scenarios:
     setup:
       - name: Mock
         description: なし（実環境で実行）
-        notes: '-'
       - name: サンプルの配信元
         description: 検証に通る配信元
         notes: id `sample`
       - name: 前の形式の配信元
-        description: '`version: "1"` の `project-index.yaml` を持ち、最上位にタグのマスター `tags: tags.yaml` を持ち、`documents[0]` が `paths`・`schema`・`type: markdown`、`documents[1]` が `paths`・`schema`・`type: yaml`・`metadata: {name: {type: ref, field: title}}`・`defaults: [{paths: [docs/**], tags: [doc]}]` を持つ配信元'
-        notes: id `legacy`。`tags.yaml` は置く。違反は `tags`・`type`・`defaults`・オブジェクトの `metadata` だけになる
+        description: '`version: "1"` で、廃止された `tags`・`type`・`metadata`・`defaults` を持つ配信元'
+        notes: id `legacy`。違反は、廃止された書式のキーのみになる
       - name: 端末の設定
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
         notes: '`sources` に sample と legacy の 2 行'
@@ -427,7 +427,9 @@ scenarios:
       <!-- /map -->
     expected:
       - 読み取り API の legacy の文書の取得が 404 を返し、読み取り API の sample の文書の取得は応答する
-      - エラーログに legacy の id と、`tags`・`documents[0].type`・`documents[1].type`・`documents[1].defaults`・`documents[1].metadata.name` のそれぞれの違反が残る
+      - |-
+        エラーログに legacy の id と、
+        `tags`・`documents[0].type`・`documents[1].type`・`documents[1].defaults`・`documents[1].metadata.name` のそれぞれの違反が残る
       - エラーログに、legacy の設定のバージョンが古く `project-index migrate --source` で移し替えられることが残る
     test: test_error_when_source_config_legacy
   - name: 正常シナリオ（設定とスキーマを default_ref から読む）
@@ -435,8 +437,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: default_ref のブランチ
-        description: sample の `develop` ブランチに、文書の種類 `kind_a` を加えた `project-index.yaml` とそのスキーマを commit する
-        notes: '`project-index.yaml` の `default_ref` は `develop`。クローン本体は `master` を checkout したままで、`master` の `project-index.yaml` は `kind_a` を持たない'
+        description: '`develop` に、種類 `kind_a` を加えた設定とそのスキーマを commit する'
+        notes: '`default_ref` は `develop`。クローン本体の `master` の設定は `kind_a` を持たない'
       - name: 端末の設定
         description: '`sources[].config` が sample のクローン本体の `project-index.yaml` を指す'
       - name: ワークツリー
@@ -514,8 +516,8 @@ scenarios:
         description: 検証に通る配信元
         notes: id `sample`
       - name: commit していない設定
-        description: 配信元 `uncommitted` のクローン本体に、`.gitignore` していない `project-index.yaml` を置き、どのブランチにも commit しない
-        notes: '`default_ref` は `develop`。`uncommitted` に `develop` ブランチがあり、`develop` は `project-index.yaml` を持たない'
+        description: 無視していない `project-index.yaml` を、commit せずに置いた配信元 `uncommitted`
+        notes: '`default_ref` は `develop` で、そのブランチは `project-index.yaml` を持たない'
       - name: 端末の設定
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
         notes: '`sources` に sample と uncommitted の 2 行'
@@ -580,7 +582,7 @@ scenarios:
       - name: エイリアスのキーの違反
         description: sample の `alias_type` を持つ行の文書 1 件の `aliases` を数値（文字列でも文字列の並びでもない）にする
       - name: 0 件に当たる nav の条件
-        description: sample の `nav` に、どの文書にも付いていないタグ `none` を `auto` の `filter`（`tags` が `none`）に記載したタブを置く
+        description: sample の `nav` に、どの文書にも無いタグ `none` で絞るタブを置く
     flow: |-
       <!-- map: {"title": "正常シナリオ（エイリアスのキーと nav の条件を検証する）"} -->
 
@@ -607,10 +609,10 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: ノードの配信元
-        description: 'git リポジトリ repo の `content/node-docs/brain/project-index.yaml`。`paths_base: ../../..`（repo の直下）を持ち、`documents[0].paths` が `[docs/knowhow/*.yaml, content/node-docs/shared/*.yaml]`'
+        description: '`paths_base` でリポジトリの直下を基準にし、2 つのフォルダの文書を指す設定'
         notes: id `brain`。スキーマは `content/node-docs/brain/` の下に配置し、設定ファイルのフォルダからの相対パスで指す
       - name: repo の文書
-        description: '`docs/knowhow/a.yaml`・`content/node-docs/shared/b.yaml` と、`paths` に該当しない `docs/design/c.yaml`'
+        description: '`paths` に該当する文書 2 件と、該当しない `docs/design/c.yaml`'
       - name: 端末の設定
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
         notes: '`sources` に brain の 1 行'
@@ -632,7 +634,9 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - '`search_docs(source: brain)` が `docs/knowhow/a.yaml` と `content/node-docs/shared/b.yaml` の文書を返却し、`docs/design/c.yaml` の文書は返却しない'
+      - |-
+        `search_docs(source: brain)` が `docs/knowhow/a.yaml` と `content/node-docs/shared/b.yaml` の文書を返却し、
+        `docs/design/c.yaml` の文書は返却しない
       - 返却した文書のパスが、基準のフォルダ（repo の直下）からの相対パスになる
     test: test_normal_when_paths_base_set
     decisions:
@@ -643,7 +647,7 @@ scenarios:
         description: なし（実環境で実行）
       - name: 端末の設定
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
-        notes: '`sources` に sample の 1 行。最上位に project-index が知らないキー `mindstella`（入れ子の値を持つ）と `prot`（`port` の打ち間違い）を持つ'
+        notes: '`sources` は sample の 1 行。知らないキー `mindstella` と `prot`（打ち間違い）を持つ'
     flow: |-
       <!-- map: {"title": "正常シナリオ（端末の設定の最上位に知らないキーがある）"} -->
 
@@ -710,7 +714,7 @@ scenarios:
   - name: 異常シナリオ（裏のリビジョンの書き出しが上限を超える）
     setup:
       - name: Mock
-        description: PATH の先頭に包みの git を配置する。`archive` の 1 回目の呼び出しだけ、`git archive` の待ち時間の上限より長く待ってから本物の git を呼ぶ
+        description: '`archive` の 1 回目のみ、待ち時間の上限より長く待たせる包みの git を配置する'
         notes: 呼び出しの回数は包みが一時ファイルで数える。2 回目以降と `archive` 以外は本物の git をそのまま呼ぶ
       - name: サンプルの配信元
         description: 文書の種類を 1 つと `project-index.yaml` を持つ git リポジトリ
@@ -760,11 +764,11 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: ローカル運用の配信元
-        description: Git のリポジトリ `company`。クローン本体は `develop` を checkout し、直下に `project-index.local.yaml`・`files.local.yaml`・`schemas/files.schema.local.yaml` と、`validators[]` が指す `scripts/check.local.py` を置く。`info/exclude` に `*.local.*` の 1 行がある
-        notes: どのブランチにも project-index のファイルを commit しない。`project-index.local.yaml` は `default_ref` を持たない。`.claude/worktrees/x` にワークツリーがある
+        description: '`*.local.*` の設定・管理用の YAML・スキーマ・スクリプトを置いた Git のリポジトリ'
+        notes: project-index のファイルを commit しない。設定は `default_ref` を持たない。ワークツリー x を持つ
       - name: 端末の設定
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
-        notes: '`sources` に company の 1 行。`config` は `project-index.local.yaml`、`storage.type` は `disk`'
+        notes: 'company の 1 行。`config` は `project-index.local.yaml`、`storage.type` は `disk`'
     flow: |-
       <!-- map: {"title": "正常シナリオ（disk を指定した配信元を Git を参照せずに配信する）"} -->
 
@@ -821,9 +825,8 @@ scenarios:
     expected:
       - 読み取り API の notes の文書の取得が 404 を返し、読み取り API の sample の文書の取得は応答する
       - エラーログに notes の id・`storage.type` のキーのパス・フォルダが Git の作業ツリーの中に無い理由が残る
+      - その配信元だけを配信せず、ほかの配信元の配信は続ける
     test: test_error_when_git_storage_outside_work_tree
-    notes:
-      配信元ごとに断る: 端末の設定のスキーマの違反（プロセスを止める）ではなく、フォルダを確かめた結果の違反として、その配信元だけを配信しない。ほかの配信元の配信は続ける。
   - name: 正常シナリオ（配信元が無い端末で起動する）
     setup:
       - name: Mock
@@ -861,7 +864,7 @@ scenarios:
         description: なし（実環境で実行）
       - name: サンプルの配信元
         description: YAML の文書の種類を 1 つと、SQLite の表を指す行 `notes_db` を持つ配信元
-        notes: id `sample`。`notes_db` が指す `data/notes.db` を配置しない。`scope.read`・`scope.write` は sample のフォルダで、エージェントの `cwd` は sample のクローン本体
+        notes: id `sample`。`data/notes.db` を配置しない。`cwd` は sample のクローン本体
       - name: 端末の設定
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
         notes: '`sources` に sample の 1 行'
@@ -885,7 +888,9 @@ scenarios:
       <!-- /map -->
     expected:
       - sample の YAML の文書を `search_docs` で返却する
-      - '作業場所が sample の中にある `describe()` は、注意のうち sample の行に開けない SQLite の行の件数 1 を返却し、`describe(warnings: full)` の注意が行 `notes_db` の id・ファイルのパス・開けない理由を返却する'
+      - |-
+        作業場所が sample の中にある `describe()` は、注意のうち sample の行に開けない SQLite の行の件数 1 を返却し、
+        `describe(warnings: full)` の注意が行 `notes_db` の id・ファイルのパス・開けない理由を返却する
       - '`data/notes.db` を作らない'
       - '`data/notes.db` を配置した後の次の取得で、`notes_db` の文書を返却する'
     test: test_error_when_sqlite_file_unopenable
@@ -898,7 +903,7 @@ scenarios:
         notes: id `sample`
       - name: 一部が壊れた配信元
         description: '`documents[]` に 2 つの行を持ち、1 つの行だけが読み込めないスキーマのファイルを指す配信元'
-        notes: id `partial`。`documents[0]`（種類 `rules`）は正しいスキーマ、`documents[1]`（種類 `specs`）の `schema` は YAML として読み込めないファイルを指す。それぞれの種類の文書を 1 件ずつ持ち、配信元の設定のスキーマには違反しない
+        notes: id `partial`。種類 `specs` のスキーマのみ読み込めない。種類ごとに文書を 1 件持つ
       - name: 端末の設定
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
         notes: '`sources` に sample と partial の 2 行'
@@ -933,11 +938,14 @@ scenarios:
         description: 文書の種類を 1 つと `project-index.yaml` を持つ git リポジトリ
         notes: id `sample`。`default_ref` は `main`
       - name: 前のプロセスの書き出し
-        description: '`state_dir` の `snapshots` の下に、テストが作った書き出しのフォルダを配置する。sample の repo のフォルダに期限内の commit のフォルダ 3 つと期限を過ぎた commit のフォルダ 1 つ、期限内の `{commit}.tmp` のフォルダ 1 つを持ち、どの配信元にも該当しない repo のフォルダに期限を過ぎた commit のフォルダ 1 つと期限を過ぎた `{commit}.tmp` のフォルダ 1 つを持つ'
-        notes: フォルダの更新日時を `os.utime` で決める。期限内の commit のフォルダ 3 つは中身の大きさをそろえ、この 3 つと期限内の `.tmp` の合計は容量の上限を超え、2 つと期限内の `.tmp` と起動時に書き出す `main` の合計は上限以下になる（`main` の書き出しは、期限内の commit のフォルダ 1 つ以下の大きさにする）
+        description: '期限内・期限切れの commit のフォルダと `.tmp` を、sample と無関係の repo に配置する'
+        notes: 更新日時は `os.utime` で決め、期限内の全ての合計のみが上限を超える大きさにする
       - name: 端末の設定
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
         notes: '`sources` に sample の 1 行。書き出しの容量の上限と期限を、前のプロセスの書き出しに合わせた小さな値にする'
+      - name: 期待値に含めない削除
+        description: 起動した後の書き出し時の削除は、同じ上限で判定する。期待値に含めず、単体テストで確認する
+        notes: '`{commit}.tmp` は容量の合計に数えるが、容量の上限では削除しない'
     flow: |-
       <!-- map: {"title": "正常シナリオ（起動時に上限を超えたリビジョンの書き出しを削除する）"} -->
 
@@ -965,9 +973,6 @@ scenarios:
       - sample の `main` の commit の書き出しがあり、その後の読み取り API の sample の文書の取得が書き出し直さずに 200 を返却する
       - ログの `リビジョンの書き出しを削除した` が 1 行出て、削除したフォルダの数と解放した容量が載る
     test: test_normal_when_snapshots_pruned_on_start
-    notes:
-      書き出し時の削除: 起動時の削除は、`default_ref` の書き出しより前に同じ裏の処理で順に実行する。起動した後に書き出した際も、同じ上限で判定して削除する。書き出し時の削除は、このシナリオの期待値に含めず、リビジョンの書き出しの単体テストで確認する。
-      書き出しの途中のフォルダ: '`{commit}.tmp` は書き出しの途中のフォルダで、commit のフォルダと同じ期限で更新日時を判定し、過ぎたものを削除する（書き出しの所要時間は秒の単位、期限は日の単位のため、書き出し中のものを削除しない）。容量の合計には数えるが、容量の上限で削除する候補にはしない。'
   - name: 正常シナリオ（稼働中にメモリの上限を超えたキャッシュを破棄する）
     setup:
       - name: Mock
@@ -977,7 +982,10 @@ scenarios:
         notes: id `first`・`second`・`third`。文書の数と本文の大きさを 3 つとも同じにする
       - name: 端末の設定
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
-        notes: '`sources` に first・second・third の 3 行。メモリの上限を、配信元 2 つ分のリビジョンの文書は収まり、3 つ分は収まらない小さな値にする'
+        notes: '3 行を持つ。メモリの上限は、配信元 2 つ分が収まり、3 つ分は収まらない値にする'
+      - name: 期待値に含めない値
+        description: 残る配信元は上限の補正で変わるため、期待値に含めず、破棄の順のみを確認する
+        notes: 起動時に読み込んだ文書も大きさに数え、second より先に破棄される
     flow: |-
       <!-- map: {"title": "正常シナリオ（稼働中にメモリの上限を超えたキャッシュを破棄する）"} -->
 
@@ -1010,9 +1018,6 @@ scenarios:
       - 破棄の後の second の文書の一覧の取得が 200 を返却し、内容が破棄の前と一致する
       - 破棄の前後で、プロセスの ID が変わらない
     test: test_normal_when_cache_evicted_over_memory_limit
-    notes:
-      起動時に読み込んだ文書: 起動時の検査で読み込んだ文書もキャッシュの大きさに数える。3 つの配信元を取得する前に使用したため、second より先に破棄される。
-      上限の補正: OS に返却されないメモリの分、上限を引き下げる補正が働くと、小さな上限では first も破棄される。補正の量はキャッシュ以外のメモリの増加で変わるため、残る配信元は期待値に含めず、破棄の順のみを確認する。
   - name: 正常シナリオ（前回の起動で保存した解析結果を再利用する）
     setup:
       - name: Mock
@@ -1130,6 +1135,8 @@ scenarios:
       - name: 端末の設定
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
         notes: '`sources` に second の 1 行。保存先の大きさの上限を、配信元 1 つ分は収まり、2 つ分は収まらない小さな値にする'
+      - name: 期待値に含めない値
+        description: 応答が削除の終了を待たないことは、小さなデータでは差が出ないため単体テストで確認する
     flow: |-
       <!-- map: {"title": "正常シナリオ（解析結果の保存先が大きさの上限を超える）"} -->
 
@@ -1153,8 +1160,6 @@ scenarios:
       - ログに、削除した解析結果の件数と解放した容量が記載される
       - 削除と裏の検査が終了した後に停止し、再び起動して検査の終了の後に second の文書の一覧を取得すると、2 回目の起動からの second の読み込みの記録の合計で、解析した文書が 0 件である
     test: test_normal_when_parse_store_pruned
-    notes:
-      削除の待ち: 待ち受けと文書の一覧の応答が削除の終了を待たないことは、小さなデータでは差が出ないため期待値に含めず、単体テストで確認する。
   - name: 異常シナリオ（解析結果を保存できない）
     setup:
       - name: Mock
@@ -1192,7 +1197,7 @@ scenarios:
   - name: 正常シナリオ（一時的に読み込みに失敗した配信元が自動で配信に戻る）
     setup:
       - name: Mock
-        description: PATH の先頭に包みの git を配置する。作業場所が sample のフォルダの配下の呼び出しのみ、解除のファイルができるまで、git の待ち時間の上限より長く待たせる。解除のファイルがある場合と、ほかの作業場所の呼び出しは、本物の git をそのまま呼ぶ
+        description: sample での git のみ、解除まで待ち時間の上限より長く待たせる包みの git を配置する
         notes: 解除のファイルは、`status` で sample の失敗を確認した後にテストが配置する
       - name: サンプルの配信元
         description: 文書の種類を 1 つと `project-index.yaml` を持つ git リポジトリ
@@ -1236,10 +1241,10 @@ scenarios:
   - name: 正常シナリオ（稼働中の組み立て直しが一時的に失敗しても配信を続ける）
     setup:
       - name: Mock
-        description: PATH の先頭に包みの git を配置する。待機のファイルがある間、sample のフォルダの配下でファイルの内容を取り出す呼び出しのみを、git の待ち時間の上限より長く待たせる。ほかの呼び出しは本物の git をそのまま呼ぶ
+        description: 待機のファイルがある間、sample の内容の取り出しのみを長く待たせる包みの git を配置する
         notes: 待機のファイルは kind_b の commit の前に配置し、1 回目の `describe` の後に削除する
       - name: サンプルの配信元
-        description: 文書の種類 `kind_a` を持つ `project-index.yaml` を `default_ref` のブランチに commit した git リポジトリ
+        description: 種類 `kind_a` を持つ設定を `default_ref` に commit した git リポジトリ
         notes: id `sample`。起動して配信中
       - name: 端末の設定
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
@@ -1273,14 +1278,14 @@ scenarios:
   - name: 正常シナリオ（スキーマの参照の時間切れで除外した行が自動で配信に戻る）
     setup:
       - name: Mock
-        description: PATH の先頭に包みの git を配置する。作業場所が shared のフォルダの配下の呼び出しのみ、解除のファイルができるまで、git の待ち時間の上限より長く待たせる。解除のファイルがある場合と、ほかの作業場所の呼び出しは、本物の git をそのまま呼ぶ
+        description: shared での git のみ、解除まで待ち時間の上限より長く待たせる包みの git を配置する
         notes: 解除のファイルは、`status` で除外した行を確認した後にテストが配置する
       - name: スキーマを持つ配信元
         description: 種類 `specs` のスキーマをタグ付きの commit に持つ git リポジトリ
         notes: id `shared`
       - name: サンプルの配信元
         description: '`documents[]` に 2 つの行を持つ git リポジトリ'
-        notes: id `sample`。`documents[0]`（種類 `rules`）は自分のフォルダのスキーマ、`documents[1]`（種類 `specs`）は shared のスキーマをタグで参照する。それぞれの種類の文書を 1 件ずつ持つ
+        notes: id `sample`。種類 `specs` のみ、shared のスキーマをタグで参照する。文書は 1 件ずつ
       - name: 端末の設定
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
         notes: '`sources` に sample と shared の 2 行。shared の行は無効にする。git の待ち時間の上限を短くする'
@@ -1307,7 +1312,9 @@ scenarios:
       <!-- /map -->
     expected:
       - スキーマを参照できない間も、読み取り API の sample の `rules` の文書の取得が 200 を返却する
-      - 失敗の後の `status` で、sample が配信中になり、警告に除外した行（`documents[1]`・種類 `specs`）と、git の時間切れ（上限値と設定のキー `timeouts.git_sec`）と、自動で再試行することが含まれる
+      - |-
+        失敗の後の `status` で、sample が配信中になり、
+        警告に除外した行（`documents[1]`・種類 `specs`）と、git の時間切れ（上限値と設定のキー `timeouts.git_sec`）と、自動で再試行することが含まれる
       - 解除のファイルを配置した後、`reload` も再起動も実行せずに、`status` の sample の警告から除外した行が無くなる
       - その後の読み取り API の sample の `rules` と `specs` の文書の取得が、どちらも 200 を返却する
     test: test_normal_when_excluded_row_recovered_after_schema_timeout
@@ -1333,8 +1340,21 @@ trigger: '利用者が `project-index serve` を実行するか、ポートに�
 preconditions:
   - '`PROJECT_INDEX_CONFIG`（既定 `${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml`）に端末の設定がある'
   - '`PROJECT_INDEX_PORT`（既定 8786）のポートが空いている'
-success_guarantee: 検証に通った配信元が読み取り API と `/mcp` の文書の MCP で参照できる。`/mcp` のツールは配信元の数によらず変わらない。稼働中のキャッシュは、再起動なしでメモリの上限以下に収まる。1 つの配信元の文書のみで上限を超える場合は、その文書を保持し、超えたことを警告のログに残す。一時的な理由（git の時間切れなど）で読み込みに失敗した配信元は、利用者の操作なしで、`documents[]` の全ての行を含めて配信に戻る。前回の起動までに保存した解析結果は、内容が変わっていない文書に再利用する。
-minimal_guarantee: 検証に失敗した配信元があっても、他の配信元と `/_admin/mcp` は配信する。違反が `documents[]` の 1 つの行に閉じるときは、その行の文書だけを配信せず、同じ配信元のほかの行の文書は配信する。除外した行は管理の MCP の `status` の警告にも出る。起動時にスキーマの参照のみが一時的な理由で失敗した行も、同じように除外し、ほかの行の文書は配信する。稼働中の組み立て直しが一時的な理由で失敗した配信元は、前の設定での配信を続ける。解析結果を保存できない場合も、文書を解析して配信する。失敗した配信元の id・違反したキーのパス・理由がエラーログに残る。
+success_guarantee: |-
+  検証に通った配信元が読み取り API と `/mcp` の文書の MCP で参照できる。
+  `/mcp` のツールは配信元の数によらず変わらない。
+  稼働中のキャッシュは、再起動なしでメモリの上限以下に収まる。
+  1 つの配信元の文書のみで上限を超える場合は、その文書を保持し、超えたことを警告のログに残す。
+  一時的な理由（git の時間切れなど）で読み込みに失敗した配信元は、利用者の操作なしで、`documents[]` の全ての行を含めて配信に戻る。
+  前回の起動までに保存した解析結果は、内容が変わっていない文書に再利用する。
+minimal_guarantee: |-
+  検証に失敗した配信元があっても、他の配信元と `/_admin/mcp` は配信する。
+  違反が `documents[]` の 1 つの行に閉じるときは、その行の文書だけを配信せず、同じ配信元のほかの行の文書は配信する。
+  除外した行は管理の MCP の `status` の警告にも出る。
+  起動時にスキーマの参照のみが一時的な理由で失敗した行も、同じように除外し、ほかの行の文書は配信する。
+  稼働中の組み立て直しが一時的な理由で失敗した配信元は、前の設定での配信を続ける。
+  解析結果を保存できない場合も、文書を解析して配信する。
+  失敗した配信元の id・違反したキーのパス・理由がエラーログに残る。
 frequency: 端末の起動ごと・project-index の更新ごと
 priority: 高
 refs:

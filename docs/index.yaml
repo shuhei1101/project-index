@@ -1,8 +1,6 @@
 title: project-index
 summary: project-index のドキュメント全体の目次
 items:
-  - page: module/
-    summary: クラス・関数・データモデルの分割と依存
   - page: config/
     summary: サブシステムごとの設定値・環境変数の一覧
   - page: architecture/

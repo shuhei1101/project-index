@@ -6,7 +6,7 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。フックが入れる `cwd`・`session_id`・`agent_id` はテストが引数に入れる）
       - name: サンプルの配信元
-        description: 文書の種類を 1 つ（スキーマと YAML 2 件）と `project-index.yaml` を持つ git リポジトリと、そのワークツリー（`.claude/worktrees/x`）
+        description: YAML 2 件の種類を持つ git リポジトリと、そのワークツリー x
         notes: id `sample`。`scope.read`・`scope.write` は sample のフォルダ
       - name: project-index
         description: sample を配信している project-index
@@ -165,7 +165,7 @@ scenarios:
         description: なし（実環境で実行）
       - name: project-index
         description: 正常シナリオと同じ sample を配信している project-index
-        notes: '`operations` は 2 件。0 番目は通る update、1 番目はスキーマの必須の項目を `unset` する update。`atomic` は既定（`true`）。`unset` する項目のスキーマは `title`・`description`・`examples` を持ち、`x-rules` を持たない'
+        notes: '合格する update と、必須の項目を `unset` する update の 2 件。`atomic` は既定（`true`）'
     flow: |-
       <!-- map: {"title": "異常シナリオ（検査に通らない）"} -->
 
@@ -195,7 +195,7 @@ scenarios:
         notes: 文書 1 の `body` は警告の出ない Markdown
       - name: project-index
         description: sample を配信している project-index
-        notes: '`operations` は 2 件。0 番目は通る update、1 番目は文書 1 の `body` に定義の誤った図の部品（`<!-- flow -->` の中の壊れた JSON）を `set` する update。`atomic` は既定（`true`）'
+        notes: '合格する update と、誤った図の部品を `set` する update の 2 件。`atomic` は既定（`true`）'
     flow: |-
       <!-- map: {"title": "異常シナリオ（Markdown の値に mdmark の警告がある）"} -->
 
@@ -336,9 +336,8 @@ scenarios:
     setup:
       - name: Mock
         description: なし（実環境で実行）
-        notes: '-'
       - name: 文書の行
-        description: 'sample の `project-index.yaml` の行 `rule`（`paths: [docs/rule/*.yaml]`・`exclude: [index.yaml]`）'
+        description: 'sample の行 `rule`。`docs/rule/*.yaml` のうち `index.yaml` を除く'
         notes: '`docs/rule/index.yaml` は目次で、行 `rule` の文書ではない'
       - name: project-index
         description: sample を配信している project-index
@@ -366,13 +365,10 @@ scenarios:
     setup:
       - name: Mock
         description: なし（実環境で実行）
-        notes: '-'
       - name: 文書
         description: ワークツリー x の `decisions/d1.yaml`。名前を `title` 列に持ち、`name` 列を持たない
-        notes: '-'
       - name: 文書の行
-        description: 'sample の `project-index.yaml` の行 `decisions`（`paths: [decisions/*.yaml]`・`metadata: {name: title}`）'
-        notes: '-'
+        description: 'sample の行 `decisions`。`metadata` は `{name: title}`'
       - name: project-index
         description: sample を配信している project-index
         notes: '`worktree` にワークツリー x のパスを渡す'
@@ -446,13 +442,10 @@ scenarios:
     setup:
       - name: Mock
         description: なし（実環境で実行）
-        notes: '-'
       - name: 引用符を持つ文書
-        description: 'ワークツリー x の文書 1 と文書 2 が、単一引用符の値（`description: ''2020-12''`）、`: ` を含む二重引用符の値（`name: "A: b"`）、引用符なしの値（`weight: 1`）を持つ'
-        notes: '-'
+        description: '文書 1 と文書 2 が、単一引用符・二重引用符・引用符なしの値を持つワークツリー x'
       - name: 参照されている文書
         description: ワークツリー x の文書 3。文書 2 の `related` が文書 3 を指す
-        notes: '-'
       - name: project-index
         description: sample を配信している project-index
         notes: '`worktree` にワークツリー x のパスを渡す'
@@ -544,8 +537,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: 本文のファイルを持つ行
-        description: 'sample の `project-index.yaml` の行 `notes`（`paths: [notes/index.yaml]`・`records: items`・`body_file: path`）。要素 1 件の `path` が `n1.md` で、`notes/n1.md` を指す'
-        notes: '`body_file` のパスは管理用の YAML（`notes/index.yaml`）のフォルダからの相対。`notes/n1.md` は 3 行の Markdown'
+        description: '本文のファイルを持つ行 `notes`。要素 1 件の `path` が `n1.md`'
+        notes: '`body_file` のパスは管理用の YAML のフォルダからの相対。本文は 3 行の Markdown'
       - name: project-index
         description: sample を配信している project-index
         notes: '`worktree` にワークツリー x のパスを渡す'
@@ -619,7 +612,7 @@ scenarios:
         description: 正常シナリオ（本文のファイルを持つ文書を書く）と同じ行 `notes`
       - name: project-index
         description: sample を配信している project-index
-        notes: '`operations` は create 1 件。本文のファイルのパスに `../../outside/n3.md` を渡す（`notes/index.yaml` のフォルダから解くと、配信元のフォルダの外の `outside/n3.md` を指す）'
+        notes: 'create 1 件。本文のファイルのパスに、配信元の外を指す `../../outside/n3.md` を指定する'
     flow: |-
       <!-- map: {"title": "異常シナリオ（本文のファイルを書き込めない）"} -->
 
@@ -643,7 +636,7 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。`cwd` はテストが引数に入れる）
       - name: ローカル運用の配信元
-        description: '起動するの『正常シナリオ（disk を指定した配信元を Git を参照せずに配信する）』と同じ company に、YAML の文書の種類を 1 つ（`*.local.*` の名前のスキーマ）と、`writable: false` の種類を 1 つ足したもの'
+        description: 'disk の company に、文書の種類と、`writable: false` の種類を 1 つずつ加えたもの'
         notes: '`scope.write` は company のクローン本体'
       - name: project-index
         description: company を配信している project-index
@@ -683,7 +676,7 @@ scenarios:
         description: なし（実環境で実行）
       - name: x-key の配列を持つ種類
         description: 'sample の種類のスキーマが、`x-key: name` の配列 `models` を持ち、要素ごとに文字列の配列 `properties` を持つ'
-        notes: '文書 1 の `models` は `{name: Row, properties: [a]}` と `{name: Col, properties: [b]}`'
+        notes: '文書 1 の `models` は、`properties` を持つ Row と Col の 2 要素'
       - name: project-index
         description: sample を配信している project-index
         notes: '`worktree` にワークツリー x のパスを渡す'
@@ -718,24 +711,29 @@ scenarios:
       - '`add_to` の後、ワークツリー x の文書 1 の Row の `properties` が `[a, c]` で、Col の `properties` は `[b]` のまま'
       - '`remove_from` の後、Row の `properties` が `[c]`'
       - '`unset` の後、Col の要素に `properties` が無く、Row の `properties` は `[c]` のまま'
-      - '`#` で始まらず要素の選び方を含むパス（`models[Row].properties`）の `add_to`・`remove_from`・`unset` は、`isError: true` で `add_to.models[Row].properties`（`remove_from.`・`unset.` も同じ）の違反を返し、ファイルは変わらない'
+      - |-
+        `#` で始まらず要素の選び方を含むパス（`models[Row].properties`）の `add_to`・`remove_from`・`unset` は、
+        `isError: true` で `add_to.models[Row].properties`（`remove_from.`・`unset.` も同じ）の違反を返し、ファイルは変わらない
       - '`add_to`・`remove_from` の、無い要素（`#models[Zzz].properties`）・`x-key` の無い配列・配列でない項目を指す `#` で始まるパスも、違反を返して書き込まない'
       - '`unset` の無い要素（`#models[Zzz].properties`）・`x-key` の無い配列を指す `#` で始まるパスも、`unset.{パス}` の違反を返して書き込まない'
       - '`set` の後、Col の要素に `label: l` が追加され、ファイルで変わった行は `label` の 1 行だけ。Row の要素は変わらない'
-      - '`set` の、無い要素（`#models[Zzz].label`）・`x-key` の無い配列・途中の無いキー（`#models[Col].meta.label`）を指す `#` で始まるパスも、`set.{パス}` の違反を返して書き込まない。`#` で始まらず要素の選び方を含むパス（`models[Col].label`）の違反は、`#` で始めて x-key の値で要素を指す書き方を示す'
+      - |-
+        `set` の、無い要素（`#models[Zzz].label`）・`x-key` の無い配列・途中の無いキー（`#models[Col].meta.label`）を指す `#` で始まるパスも、
+        `set.{パス}` の違反を返して書き込まない。
+        `#` で始まらず要素の選び方を含むパス（`models[Col].label`）の違反は、`#` で始めて x-key の値で要素を指す書き方を示す。
     test: test_normal_when_add_to_ref_path
   - name: 正常シナリオ（文書を改名して参照元を追随させる）
     setup:
       - name: Mock
         description: なし（実環境で実行）
       - name: 参照されている文書
-        description: ワークツリー x の文書 2（`docs/doc-2.yaml`）。文書 1 が、`related` の `to`・参照の型の項目の値（`doc-2#items[a]`）・Markdown の値のリンク（`[文書 2](id:doc-2)`）・同じ Markdown の値のクラス図の `click` の `href`（`"id:doc-2#items[a]"`）で文書 2 を指す
+        description: 文書 1 が、`related`・参照の値・Markdown のリンク・図の `click` で指す文書 2
         notes: 文書 3 は文書 2 を指さない
       - name: project-index
         description: sample を配信している project-index
         notes: '`worktree` にワークツリー x のパスを指定する'
       - name: 本文のファイルを持つ参照元
-        description: '行 `notes`（`notes/index.yaml`・`records: items`・`body_file: path`）の要素 n1 の本文のファイル `notes/n1.md` が、`id:` のリンク（`[文書 2](id:doc-2#items[a])`）と相対パスのリンク（`[文書 2](../docs/doc-2.yaml)`）で文書 2 を指す'
+        description: 'n1 の本文が、文書 2 を `id:` のリンクと相対パスのリンクで指す'
         notes: '`notes/n1.md` はリンクの外の文にも `doc-2` を持つ'
     flow: |-
       <!-- map: {"title": "正常シナリオ（文書を改名して参照元を追随させる）"} -->
@@ -757,13 +755,18 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - '`dry_run: true` の結果が、改名後のパス `docs/doc-9.yaml` と、参照元の文書 1 の 4 か所（`related`・参照の型の項目・Markdown の値のリンク・クラス図の `click` の `href`）を返却し、`applied` が `false` で、ワークツリー x のファイルは変わらない'
+      - |-
+        `dry_run: true` の結果が、改名後のパス `docs/doc-9.yaml` と、
+        参照元の文書 1 の 4 か所（`related`・参照の型の項目・Markdown の値のリンク・クラス図の `click` の `href`）を返却し、
+        `applied` が `false` で、ワークツリー x のファイルは変わらない
       - 改名の後、ワークツリー x に `docs/doc-9.yaml` があり、`docs/doc-2.yaml` が無く、`docs/doc-9.yaml` の `id` が `doc-9` で、ほかの項目は改名の前と同じ
       - 文書 1 の `related` の `to`・参照の型の項目の値・Markdown の値のリンク・クラス図の `click` の `href` が `doc-9` を指し、文書 1 のほかの項目は変わらない
       - 文書 3 は変わらない
       - '次の `search_docs` が `doc-9` を返却し、`doc-2` を返却しない。`trace_related` で `doc-9` から `direction: in` でたどると文書 1 を返却する'
       - '`dry_run: true` の結果の書き換わる箇所に、n1 の本文のファイル `notes/n1.md` の 2 か所（`id:` のリンク・相対パスのリンク）が入る'
-      - 改名の後、`notes/n1.md` の `id:` のリンクが `id:doc-9#items[a]`、相対パスのリンクが `../docs/doc-9.yaml` を指し、リンクの外の `doc-2` とほかの行は変わらない。`notes/index.yaml` の n1 の要素は変わらない
+      - |-
+        改名の後、`notes/n1.md` の `id:` のリンクが `id:doc-9#items[a]`、相対パスのリンクが `../docs/doc-9.yaml` を指し、リンクの外の `doc-2` とほかの行は変わらない。
+        `notes/index.yaml` の n1 の要素は変わらない。
       - 応答の参照元の文書に、本文のファイルだけが変わった n1 と、書き込んだ後の n1 の version（書き込み前と違う）が入る
     test: test_normal_when_rename
   - name: 異常シナリオ（改名先の ID が既にある）
@@ -796,13 +799,13 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: 単語を持つ文書
-        description: ワークツリー x の文書 1・文書 2 が、最上位の文字列の項目と、配列の要素の中の文字列と、辞書の値の文字列に単語 `旧語` を持つ。文書 3 も `旧語` を持つ
+        description: 文書 1〜3 が `旧語` を持つ。文書 1・2 は、最上位・配列の要素・辞書の値に持つ
         notes: 文書 1・文書 2 はタグ `topic:a` を持ち、文書 3 は持たない
       - name: project-index
         description: sample を配信している project-index
         notes: '`worktree` にワークツリー x のパスを指定する。絞り込みの条件はタグ `topic:a`'
       - name: 単語を持つ本文のファイル
-        description: 行 `notes` の要素 n1 の本文のファイル `notes/n1.md` が `旧語` を 2 か所持ち、要素 n2 の本文のファイル `notes/n2.md` も `旧語` を持つ
+        description: n1 の本文が `旧語` を 2 か所、n2 の本文も `旧語` を持つ
         notes: n1 はタグ `topic:a` を持ち、n1 の要素の YAML は `旧語` を持たない。n2 は `topic:a` を持たない
     flow: |-
       <!-- map: {"title": "正常シナリオ（複数の文書の単語を一括で置換する）"} -->
@@ -864,7 +867,7 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: 本文のファイルを持つ行
-        description: '正常シナリオ（本文のファイルを持つ文書を書く）と同じ行 `notes`（`notes/index.yaml`・`records: items`・`body_file: path`）。要素 n1 の `path` が `n1.md` で、`notes/n1.md` を指す'
+        description: '本文のファイルを持つ行 `notes`。要素 n1 の `path` が `n1.md`'
         notes: 文書 1 の `related` が n1 を指す
       - name: project-index
         description: sample を配信している project-index
@@ -896,8 +899,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: 書ける配信元
-        description: '正常シナリオ（Git 管理外の配信元に書く）と同じ memo に、`documents[].write_dates: false` の種類 `items` を追加したもの'
-        notes: '`items` のスキーマは `additionalProperties: false` で、`created`・`updated` を持たず、`related` を持つ。memo のほかの種類 `memos` は `write_dates` を省き、文書 m1 を持つ。`items` の文書 i1 は `related` で m1 を指し、単語 `旧語` を持つ'
+        description: 'memo に、`write_dates: false` の種類 `items` を追加したもの'
+        notes: '`items` は日時のキーを許可しない。`memos` は `write_dates` を省く。i1 が m1 を指す'
       - name: project-index
         description: sample と memo を配信している project-index
         notes: '`cwd` は sample のクローン本体'
@@ -933,7 +936,10 @@ scenarios:
     expected:
       - 'create・update・replace・改名・一括置換の結果が `applied: true` で、`isError` にならない'
       - memo のフォルダの `items` の文書の YAML（作った文書・i9）が、どの操作の後も `created`・`updated` を持たない
-      - m1 の改名で参照元として書き換えた i9 は `related` が m9 を指し、`created`・`updated` を持たない。改名した m9 は `updated` が書いた日時になる。日時を付けるかは、操作の対象でなく書き換える文書の種類の指定で決まる
+      - |-
+        m1 の改名で参照元として書き換えた i9 は `related` が m9 を指し、`created`・`updated` を持たない。
+        改名した m9 は `updated` が書いた日時になる。
+        日時を付けるかは、操作の対象でなく書き換える文書の種類の指定で決まる。
       - '`search_docs` の `fields: [id, created, updated]` が、`items` の文書の `created`・`updated` を空で返却する'
       - '`write_dates` を省いた `memos` への create は、正常シナリオ（Git 管理外の配信元に書く）と同じく `created`・`updated` を付ける'
     test: test_normal_when_non_git_source_without_dates
@@ -942,7 +948,7 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: 本文のファイルを持つ行
-        description: '正常シナリオ（本文のファイルを持つ文書を書く）と同じ行 `notes`（`notes/index.yaml`・`records: items`・`body_file: path`）。要素 n1 の `path` が `n1.md` で、要素 n3 は `path` の列を持たない'
+        description: '行 `notes` の n1 は `path` が `n1.md`、n3 は `path` の列を持たない'
         notes: 行のスキーマは `path` を必須にしない。要素 n5 も `path` の列を持たず、文書 1 の `related` が n5 を指す
       - name: project-index
         description: sample を配信している project-index
@@ -986,9 +992,14 @@ scenarios:
       - '本文だけで本文のファイルのパスを持たない create は、`isError: true` で添字 0 の違反として本文のファイルのパスが無いことを返却し、ファイルは変わらない'
       - 無いファイルを指す本文のファイルのパスだけを持ち本文を持たない create は、今どおり `@body` が無い違反を返却し、ファイルは変わらない
       - n3 の `set` の後、`notes/index.yaml` の n3 だけが書き換わる
-      - '本文のファイルのパスと本文を同時に指定した update の後、n3 の要素が `path: n3.md` を持ち、`notes/n3.md` の内容が指定した本文になる。次の `search_docs` が n3 の本文としてその内容を返却する'
+      - |-
+        本文のファイルのパスと本文を同時に指定した update の後、n3 の要素が `path: n3.md` を持ち、`notes/n3.md` の内容が指定した本文になる。
+        次の `search_docs` が n3 の本文としてその内容を返却する。
       - '本文のファイルのパスを持たない n4 への本文だけの update は、`isError: true` で添字 0 の違反として本文のファイルのパスが無いことを返却し、ファイルは変わらない'
-      - n5 の改名の後、`notes/index.yaml` の要素の ID だけが n9 になり、文書 1 の `related` が n9 を指す。`notes/` のファイルは作成・移動されない。本文のファイルを持たない要素への `new_path` は、`body_file` を持たない `records` の行の文書と同じく引数の誤りを返却する
+      - |-
+        n5 の改名の後、`notes/index.yaml` の要素の ID だけが n9 になり、文書 1 の `related` が n9 を指す。
+        `notes/` のファイルは作成・移動されない。
+        本文のファイルを持たない要素への `new_path` は、`body_file` を持たない `records` の行の文書と同じく引数の誤りを返却する。
       - n4 の `delete_docs` の後、`notes/index.yaml` から n4 の要素だけが除かれ、`notes/` のファイルは削除されない
       - 改名と削除の後の `check_project` の管理用の YAML に無いファイルとファイルが無い行に、書き込みの前からの差分が出ない
     test: test_normal_when_body_file_absent_written
@@ -1023,7 +1034,7 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: 本文のファイルを持つ行
-        description: '正常シナリオ（本文のファイルを持つ文書を書く）と同じ行 `notes`（`notes/index.yaml`・`records: items`・`body_file: path`）。要素 n1 の `path` が `n1.md` で、要素 n3 は `path` の列を持たない'
+        description: '行 `notes` の n1 は `path` が `n1.md`、n3 は `path` の列を持たない'
         notes: エージェントが、どの要素も指していない `notes/n6.md`・`notes/n7.md` を Write で先に作成している
       - name: project-index
         description: sample を配信している project-index
@@ -1059,8 +1070,13 @@ scenarios:
       - create の後、ワークツリー x の `notes/index.yaml` に `path` が `n6.md` の要素が加わり、`notes/n6.md` の内容は作成したときのまま変わらない
       - 次の `search_docs` が、作った文書の本文として `notes/n6.md` の内容を返却する
       - 'update の後、n3 の要素が `path: n7.md` を持ち、`notes/n7.md` の内容は変わらない'
-      - 'ほかの文書の本文のファイル `n1.md` を指す create と、管理用の YAML `index.yaml` を指す create は、どちらも `isError: true` で添字 0 の `path` の違反を返却し、ファイルは変わらない。ほかの行の `paths` に該当する文書のファイル・ほかの行の要素の本文のファイルを指す create も同じく断る'
-      - '本文と既にある `n6.md` を指す create は、今どおり `isError: true` で添字 0 の `path` の違反を返却し、直し方に `@body` を除けば既にあるファイルを使えることが入る。`notes/n6.md` は上書きされない'
+      - |-
+        ほかの文書の本文のファイル `n1.md` を指す create と、
+        管理用の YAML `index.yaml` を指す create は、どちらも `isError: true` で添字 0 の `path` の違反を返却し、ファイルは変わらない。
+        ほかの行の `paths` に該当する文書のファイル・ほかの行の要素の本文のファイルを指す create も同じく断る。
+      - |-
+        本文と既にある `n6.md` を指す create は、今どおり `isError: true` で添字 0 の `path` の違反を返却し、直し方に `@body` を除けば既にあるファイルを使えることが入る。
+        `notes/n6.md` は上書きされない。
       - 無いファイル `n8.md` を指し本文を持たない create は、今どおり `@body` が無い違反を返却し、直し方に `@body` を加えることと、先に本文のファイルを作成することが入る
       - 書き込みの後の `check_project` の管理用の YAML に無いファイルに、`notes/n6.md`・`notes/n7.md` が出ない
     test: test_normal_when_existing_body_file_adopted
@@ -1070,7 +1086,7 @@ scenarios:
         description: なし（実環境で実行。`cwd` はテストが引数に入れる）
       - name: SQLite の行の文書
         description: エージェントが調べるの正常シナリオ（SQLite の表の行を引く）と同じ `data/notes.db` と行 `notes_db` を持つ sample
-        notes: '`operations` は、ワークツリー x の YAML の文書 1（検査に合格する update）・`n1` の update・種類 `notes_db` の create の 3 件'
+        notes: '合格する文書 1 の update・`n1` の update・種類 `notes_db` の create の 3 件'
       - name: project-index
         description: sample を配信している project-index
         notes: '`worktree` に sample のワークツリー x のパスを指定する'
@@ -1099,8 +1115,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: フォルダの階層に glob を持つ種類
-        description: sample に、`paths` が `chars/*/*.yaml`・`exclude` が `chars/*/definition.yaml` の種類 `asset` と、`paths` が `chars/*/definition.yaml` の種類 `definition` を追加したもの
-        notes: どちらも `records` を持たない。`definition` のスキーマは ID のキー（`id`）を持たず、文書の ID は配信元の直下からのパスになる。`chars/c1/` は無い
+        description: '`chars/` の下の種類 `asset` と、`definition.yaml` のみの種類 `definition` を追加する'
+        notes: どちらも `records` を持たない。`definition` の ID は直下からのパスになる。`chars/c1/` は無い
       - name: project-index
         description: sample を配信している project-index
         notes: '`worktree` にワークツリー x のパスを指定する'
@@ -1169,7 +1185,7 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: '** で始まる種類'
-        description: sample に、`paths` が `**/*.yaml` の種類 `anywhere` を追加し、ワークツリー x に `anywhere/a1.yaml` の文書を配置したもの
+        description: '`paths` が `**/*.yaml` の種類 `anywhere` と、その文書 `anywhere/a1.yaml` を追加する'
         notes: '`records` を持たない。配信元の外に `outside/` は無く、配信元の外のテストの一時フォルダ t に `a1.yaml` は無い'
       - name: project-index
         description: sample を配信している project-index
@@ -1200,10 +1216,10 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: ファイルを分けて要素を持つ種類
-        description: 'sample に、`paths` が `aspects/common.yaml`・`aspects/*.yaml`、`exclude` が `aspects/draft.yaml`、`records: items` の種類 `aspect` を追加し、ワークツリー x に `aspects/common.yaml`（要素 c1）と `aspects/req.yaml`（要素 r1）を配置したもの'
+        description: '2 つの管理用の YAML に要素を持つ種類 `aspect` を追加したワークツリー x'
         notes: '`body_file` を持たない'
       - name: 本文のファイルを持つ種類
-        description: '正常シナリオ（本文のファイルを持つ文書を書く）と同じ行 `notes`（`notes/index.yaml`・`records: items`・`body_file: path`）'
+        description: '本文のファイルを持つ行 `notes`'
         notes: ワークツリー x に `notes/n7.md` は無い
       - name: project-index
         description: sample を配信している project-index
@@ -1233,14 +1249,16 @@ scenarios:
       - どちらの結果も `status` が `created` で、`id` と `version` を返却する
       - '`aspects/req.yaml` の `items` が r1・r2 の順になり、`aspects/common.yaml` は変わらない。次の `search_docs` が r2 を種類 `aspect` の文書として返却する'
       - '`new_path` を省いた種類 `aspect` の `create` は、今と同じく `aspects/common.yaml` の `items` の末尾へ追加する'
-      - '`notes/index.yaml` の `items` の末尾に n7 が入り、`notes/n7.md` が `@body` の本文で作成される。本文のファイルの場所は `data` の `path` の列で決まり、`new_path` は管理用の YAML だけを指す'
+      - |-
+        `notes/index.yaml` の `items` の末尾に n7 が入り、`notes/n7.md` が `@body` の本文で作成される。
+        本文のファイルの場所は `data` の `path` の列で決まり、`new_path` は管理用の YAML だけを指す。
     test: test_normal_when_create_records_with_new_path
   - name: 異常シナリオ（要素を追加する管理用の YAML を指定できない）
     setup:
       - name: Mock
         description: なし（実環境で実行）
       - name: ファイルを分けて要素を持つ種類
-        description: 正常シナリオ（要素を追加する管理用の YAML を指定して文書を作る）と同じ種類 `aspect` と、ワークツリー x の `aspects/common.yaml`・`aspects/req.yaml`
+        description: 種類 `aspect` と、ワークツリー x の 2 つの管理用の YAML
         notes: ワークツリー x に `aspects/draft.yaml`・`aspects/none.yaml` は無い
       - name: project-index
         description: sample を配信している project-index
@@ -1266,19 +1284,19 @@ scenarios:
       <!-- /map -->
     expected:
       - '4 回とも `isError: true` で、添字 0 の `new_path` の違反として、指定した `new_path` と断った理由を返却する'
-      - ワークツリー x の `aspects/common.yaml`・`aspects/req.yaml` は変わらず、`aspects/draft.yaml`・`aspects/none.yaml`・配信元の外の `outside/x.yaml` は作成されない
+      - |-
+        ワークツリー x の `aspects/common.yaml`・`aspects/req.yaml` は変わらず、
+        `aspects/draft.yaml`・`aspects/none.yaml`・配信元の外の `outside/x.yaml` は作成されない
     test: test_error_when_create_records_new_path_invalid
   - name: 正常シナリオ（YAML の本文の文字列で置き換える）
     setup:
       - name: Mock
         description: なし（実環境で実行）
-        notes: '-'
       - name: 置き換える文書
         description: ワークツリー x の文書 1（1 ファイル 1 文書の行の YAML の文書）
         notes: エージェントは `search_docs` で文書 1 のバージョンを取得しておく
       - name: 置き換える本文
-        description: '文書 1 の全項目を持つ YAML の本文の文字列。引用符の無い日付（`last_reviewed: 2026-11-03`）、行末のコメント、単一引用符の値、2 文字の字下げを含み、文書 1 の今のファイルとはキーの順も違う'
-        notes: '-'
+        description: '文書 1 の全項目を持つ YAML の文字列。引用符の無い日付・コメント・異なるキーの順を含む'
       - name: project-index
         description: sample を配信している project-index
         notes: '`worktree` にワークツリー x のパスを渡す'
@@ -1308,12 +1326,11 @@ scenarios:
     setup:
       - name: Mock
         description: なし（実環境で実行）
-        notes: '-'
       - name: 置き換える文書
         description: ワークツリー x の文書 1（1 ファイル 1 文書の行の YAML の文書）と、`records` の配列の要素の文書 4
         notes: エージェントは `search_docs` で文書 1・文書 4 のバージョンを取得しておく
       - name: 置き換える本文
-        description: '操作ごとに送信する YAML の本文の文字列。読み込めない本文は 3 行目の値に `: ` を 2 つ持つ（`summary: b: c`）。必須の項目の無い本文は、文書 1 の種類のスキーマが必須にする `title` を持たない'
+        description: 'YAML の文字列 2 種類。1 つは読み込めない値を持ち、1 つは必須の `title` を持たない'
         notes: 更新前の `expected_version` と文書 4 の操作は、文書 1 の全項目を持つ読み込める本文を送信する
       - name: project-index
         description: sample を配信している project-index
@@ -1349,9 +1366,11 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: まとめての入力の検査
-        description: sample の種類の `validators[]` に、配信元の設定でまとめての入力を選んだ行を配置する。スクリプトは起動するたびに一時のファイルへ 1 行追記し、受け取った全ての文書を違反なしで終了する
+        description: sample の種類の `validators[]` に、配信元の設定でまとめての入力を選んだ行を配置する
+        notes: スクリプトは起動するたびに一時のファイルへ 1 行追記し、受け取った全ての文書を違反なしで終了する
       - name: 1 件ずつの検査
-        description: 同じ種類の `validators[]` に、まとめての入力を選ばない行を配置する。スクリプトは起動するたびに別の一時のファイルへ 1 行追記し、違反なしで終了する
+        description: 同じ種類の `validators[]` に、まとめての入力を選ばない行を配置する
+        notes: スクリプトは起動するたびに別の一時のファイルへ 1 行追記し、違反なしで終了する
       - name: project-index
         description: sample を配信している project-index
         notes: '`worktree` にワークツリー x のパス。文書 1・文書 2・文書 3 の `update` 3 件'
@@ -1386,10 +1405,11 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: まとめての入力の検査
-        description: sample の種類の `validators[]` に、配信元の設定でまとめての入力を選んだ行を配置する。スクリプトは受け取った文書のうち、`name` が `NG` の文書にだけ違反を返却する
+        description: sample の種類の `validators[]` に、配信元の設定でまとめての入力を選んだ行を配置する
+        notes: スクリプトは受け取った文書のうち、`name` が `NG` の文書にだけ違反を返却する
       - name: project-index
         description: sample を配信している project-index
-        notes: '`worktree` にワークツリー x のパス。`operations` は 3 件の `update` で、添字 1 の操作だけが文書 2 の `name` を `NG` にする。`atomic` は既定（`true`）'
+        notes: 'ワークツリー x への `update` 3 件。添字 1 のみ `name` を `NG` にする。`atomic` は既定'
     flow: |-
       <!-- map: {"title": "異常シナリオ（まとめての入力の検査が一部の文書に違反を返却する）"} -->
 
@@ -1418,14 +1438,14 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: ID のキーを持たない要素の種類
-        description: 'sample に、`paths` が `rules.yaml`・`rules/*.yaml`、`records: rules` の種類 `rule_entry` を追加し、ワークツリー x に `rules.yaml`（要素 1 件）と `rules/extra.yaml`（要素 0 件）を配置したもの'
+        description: '種類 `rule_entry` と、要素 1 件の `rules.yaml`・0 件の `rules/extra.yaml` を持つ sample'
         notes: '要素のスキーマは `id` を定めず、`additionalProperties: false` を持つ'
       - name: ID のキーを持たず、本文のファイルを持つ要素の種類
-        description: 'sample に、`paths` が `memo/files.yaml`、`records: files`・`body_file: path` の種類 `memo_file` を追加したもの'
+        description: '本文のファイルを持つ種類 `memo_file` を追加したもの'
         notes: 要素のスキーマは `id` を定めない。ワークツリー x に `memo/m1.md` は無い
       - name: project-index
         description: sample を配信している project-index
-        notes: '`worktree` にワークツリー x のパスを指定する。どの操作も `id` を省く。sample は `ids.format`（`{kind}-{slug}`）を持つ'
+        notes: 'ワークツリー x を指定し、`id` を省く。sample は `ids.format` を持つ'
     flow: |-
       <!-- map: {"title": "正常シナリオ（ID のキーを持たない要素を追加する）"} -->
 
@@ -1536,7 +1556,7 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: 別名の重なりの検査
-        description: sample の種類の `validators[]` に、配信元の設定でまとめての入力を選んだ行を配置する。スクリプトは、受け取った文書の `aliases` を作業ツリーの文書と照合し、重なれば違反を返却する。照合する相手から、改名前の ID として受け取った文書を除外する
+        description: 改名前の ID の文書を除いて `aliases` の重なりを調べる、まとめての入力の検査を配置する
       - name: 今の入力のみを使用する検査
         description: 同じ種類の `validators[]` に、改名前の ID を参照しない行を配置する。スクリプトは受け取った文書の内容のみを検査し、違反なしで終了する
       - name: 別名を持つ文書
@@ -1574,10 +1594,11 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: 参照の実在の検査
-        description: sample の種類の `validators[]` に、配信元の設定でまとめての入力を選んだ行を配置する。スクリプトは、受け取った文書の参照先が、作業ツリーの文書か受け取った文書にあるかを確認する。改名前の ID として受け取った文書は、無いものとして扱う
+        description: sample の種類の `validators[]` に、配信元の設定でまとめての入力を選んだ行を配置する
+        notes: スクリプトは、受け取った文書の参照先が、作業ツリーの文書か受け取った文書にあるかを確認する。改名前の ID として受け取った文書は、無いものとして扱う
       - name: project-index
         description: sample を配信している project-index
-        notes: '`worktree` にワークツリー x のパス。`operations` は、添字 0 が文書 2 の改名（改名後の ID `doc-9`）、添字 1 が文書 3 の `update` で、参照先に改名前の ID `doc-2` を設定する。`atomic` は既定（`true`）'
+        notes: '文書 2 の改名と、文書 3 の参照先に改名前の `doc-2` を設定する `update`。`atomic` は既定'
     flow: |-
       <!-- map: {"title": "異常シナリオ（改名前の ID への参照が残る）"} -->
 
@@ -1659,8 +1680,24 @@ preconditions:
   - project-index が起動し、配信元を配信している
   - 呼び出しの引数に、フックが作業場所 `cwd` と会話キーを入れている
   - エージェントが直す文書を `search_docs` で読み、`version` を持っている
-success_guarantee: 変更を当てた後の文書が配信元のスキーマと `validators[]` に通り、作業ツリー（Git 管理外の配信元はそのフォルダ）のファイルだけが書き換わる。新しいバージョンが返る。改名する書き込みでは、検査が改名前の ID を判別できる。書き込んだ文書の解析結果を保存できない場合も、書き込みは成功する。変えた Markdown の値は、mdmark の CLI を使えるときは点検に通っており、使えないとき（CLI が無い・制限時間を超えた）は点検できなかった理由が返る。
-minimal_guarantee: '検査に通らない書き込み、改名後の ID が既にある文書と重なる改名、種類の配置先に該当しないか既にあるファイルを指すパスを指定した作成、要素を追加する管理用の YAML として種類の配置先に該当しないか無いファイルを指すパスを指定した作成、mdmark の警告がある Markdown の値の書き込み、`scope.write` に当たらない作業場所からの書き込み、クローン本体への書き込み、本文のファイルのパスが配信元の外を指す書き込み、`create`・`rename` の `new_path` が配信元の外を指す書き込み、書き込みの期限を過ぎた書き込みは、ファイルを 1 つも書き換えない（`atomic: true` のときは他の操作も書かない）。書き込まなかったときは `isError: true` で理由を返却する。'
+success_guarantee: |-
+  変更を当てた後の文書が配信元のスキーマと `validators[]` に通り、作業ツリー（Git 管理外の配信元はそのフォルダ）のファイルだけが書き換わる。
+  新しいバージョンが返る。
+  改名する書き込みでは、検査が改名前の ID を判別できる。
+  書き込んだ文書の解析結果を保存できない場合も、書き込みは成功する。
+  変えた Markdown の値は、mdmark の CLI を使えるときは点検に通っており、使えないとき（CLI が無い・制限時間を超えた）は点検できなかった理由が返る。
+minimal_guarantee: |-
+  次の書き込みは、ファイルを 1 つも書き換えない（`atomic: true` のときは他の操作も書かない）。
+
+  - 検査に通らない書き込みと、mdmark の警告がある Markdown の値の書き込み
+  - 改名後の ID が既にある文書と重なる改名
+  - 種類の配置先に該当しないか、既にあるファイルを指すパスを指定した作成
+  - 要素を追加する管理用の YAML として、種類の配置先に該当しないか、無いファイルを指すパスを指定した作成
+  - `scope.write` に当たらない作業場所からの書き込みと、クローン本体への書き込み
+  - 本文のファイルのパスか、`create`・`rename` の `new_path` が配信元の外を指す書き込み
+  - 書き込みの期限を過ぎた書き込み
+
+  書き込まなかったときは `isError: true` で理由を返却する。
 frequency: 作業のたび
 priority: 高
 refs:

@@ -10,7 +10,7 @@ flows:
       - name: Mock
         description: なし（`main(["prompt-doc"])` を同じプロセスで呼び、標準入力を差し替える）
       - name: LLM のプロンプト
-        description: 'A-42 の例 2（`kind: llm`、`lang: en`、各部品の `texts[]` に `en`・`ja`、`examples[]` に組 `no-logs`、`output` あり）'
+        description: 'A-42 の例 2（`kind: llm`・`lang: en`。2 つの言語の本文・例・`output` を持つ）'
         notes: 部品 `logs` は `when` でログがあるときだけ描く。部品 `role` の `en` の本文に `<rules>` を含める
     flow: |-
       <!-- map: {"title": "正常系"} -->
@@ -32,7 +32,9 @@ flows:
       - 終了コードが 0
       - '`name` の見出しのあとに `kind`・`lang` のバッジ、`description`、タグと出力の行がある'
       - 変数の表に `character.display_name`・`traits[].name` のパスの行があり、列が変数・型・必須・例・説明・出典
-      - '`## テンプレート` に部品ごとの `###` のセクションがあり、`role`・`tags`・`when` のバッジと、`{{ character.display_name }}` に `data-hint`（`character.display_name`・表示名・`string`・ひな）の付いた本文がある'
+      - |-
+        `## テンプレート` に部品ごとの `###` のセクションがあり、`role`・`tags`・`when` のバッジと、
+        `{{ character.display_name }}` に `data-hint`（`character.display_name`・表示名・`string`・ひな）の付いた本文がある
       - '`## 例` に「既定の例」と「ログが無い」の `###` のセクションがあり、「ログが無い」の見出しの直後に `<!-- section: {"open": false} -->` がある'
       - 各組が `system`・`user` のメッセージに分かれ、使用しなかった部品（既定の例は `no-logs`、ログが無いは `logs`）と `注入する本文（en）` の字数の行がある
       - '各セクションの言語のタブが `en`・`ja` の順で、`{"group": "lang"}` を持ち、タブ名に「注入」「訳」が付かない'
@@ -201,7 +203,7 @@ flows:
       - name: Mock
         description: 正常系と同じ
       - name: 会話履歴を持つ LLM のプロンプト
-        description: '`kind: llm`・`lang: en`。`vars` に配列 `history`（`items.properties` に `request`（説明「依頼」）・`reply`、`example` に 2 組）。部品は `system`（system）・`past-request`（user、`x-each: {var: history, as: item}`）・`past-reply`（assistant、`x-each: {var: history, as: item}`、`when: item.reply`）・`now`（user）の順。`examples[]` に `history: []` の組 `no-history`'
+        description: '配列 `history` を `x-each` で繰り返す 4 つの部品と、`history: []` の例を持つプロンプト'
         notes: '`history` の 2 組目の `reply` は空文字'
     flow: |-
       <!-- map: {"title": "正常系（部品を配列の要素ごとに繰り返す）"} -->
@@ -220,9 +222,13 @@ flows:
       <!-- /map -->
     expected:
       - 終了コードが 0
-      - 「既定の例」のメッセージが `system`・`user`（1 組目の `request`）・`assistant`（1 組目の `reply`）・`user`（2 組目の `request` と `now`）の 4 通で、使用しなかった部品がなし
+      - |-
+        「既定の例」のメッセージが `system`・`user`（1 組目の `request`）・`assistant`（1 組目の `reply`）・`user`（2 組目の `request` と `now`）の 4 通で、
+        使用しなかった部品がなし
       - '`no-history` のメッセージが `system`・`user`（`now`）の 2 通で、使用しなかった部品が `past-request`・`past-reply`'
-      - '`### past-request` のセクションに `badge:x-each: history as item` のバッジがあり、`{{ item.request }}` に `history[].request` の説明（依頼）の `data-hint` が付く'
+      - |-
+        `### past-request` のセクションに `badge:x-each: history as item` のバッジがあり、
+        `{{ item.request }}` に `history[].request` の説明（依頼）の `data-hint` が付く
       - '`[!CAUTION]` が無い'
     test: test_normal_when_each
 lead: プロンプトの YAML を変数の表・テンプレート・例の描画を持つ Markdown にする `project-index prompt-doc` の入出力を定め、プロンプトの文書の変換を修正するときに参照する。
@@ -248,7 +254,7 @@ request:
     required: true
     location: argument
     description: プロンプトの YAML 1 件（UTF-8）
-    notes: 引数・オプションは持たない。`converters[].run` の約束（標準入力に文書の YAML）のまま
+    constraints: 引数・オプションは持たない。`converters[].run` の約束（標準入力に文書の YAML）のまま
 request_example: |-
   ```bash
   project-index prompt-doc < content/prompts/node/reflection.yaml
@@ -256,54 +262,74 @@ request_example: |-
 response:
   - name: 標準出力
     type: str
-    description: mdmark で描く Markdown。見出し（`name`）・`kind` と `lang` のバッジ・`description`・タグと出力の行のあとに、`## 変数`・`## テンプレート`・`## 例` のセクションを並べる
-    notes: '部品と例の組は `###` のセクション。例の組の 2 つ目以降は `<!-- section: {"open": false} -->`'
+    description: mdmark で描く Markdown
+    constraints: |-
+      mdmark で描く Markdown。見出し（`name`）・`kind` と `lang` のバッジ・`description`・タグと出力の行のあとに、`## 変数`・`## テンプレート`・`## 例` のセクションを並べる。
+      部品と例の組は `###` のセクション。例の組の 2 つ目以降は `<!-- section: {"open": false} -->`。
   - name: 終了コード
     type: int
     description: 0 正常（描画できない組・字数を超えた組があっても 0）・1 YAML として読めないか、変換に使うキーが無い・型が違う
-    notes: 引数の誤りは argparse の 2
+    constraints: 引数の誤りは argparse の 2
 exceptions:
   - name: なし（正常終了）
     condition: Markdown を出し終えた（終了コード 0）
   - name: PromptYamlError
-    condition: 標準入力が YAML として読めない（終了コード 1）
-    notes: 標準エラーに読めない理由を出し、標準出力には何も出さない。読み取り API は変換の失敗（`exit`）として返す
+    condition: |-
+      標準入力が YAML として読めない（終了コード 1）。
+      標準エラーに読めない理由を出し、標準出力には何も出さない。読み取り API は変換の失敗（`exit`）として返す。
   - name: InvalidPrompt
-    condition: 変換に使うキー（`name`・`kind`・`lang`・`parts[].texts[]` など）が無いか型が違う（終了コード 1）
-    notes: 標準エラーにキーのパスと理由を出し、標準出力には何も出さない
+    condition: |-
+      変換に使うキー（`name`・`kind`・`lang`・`parts[].texts[]` など）が無いか型が違う（終了コード 1）。
+      標準エラーにキーのパスと理由を出し、標準出力には何も出さない。
 constraints:
   - item: 変数の表のパス
     constraint: '`vars` を深さ優先で辿り、配列の要素は `{名前}[].{キー}`、オブジェクトのキーは `{名前}.{キー}` で 1 行にする。列は変数・型・必須・例・説明・出典'
   - item: 言語のタブ
-    constraint: '各 `###` のセクションに `<!-- tabs: {"group": "lang"} -->` を置き、タブ名は言語のタグだけにする。注入する言語（`lang`）を先頭に並べる。全ての部品の言語が 1 つだけの文書はタブを置かず中身だけを出す'
-    notes: 注入する言語はバッジと字数の行（`注入する本文（{lang}）`）で示す
+    constraint: |-
+      各 `###` のセクションに `<!-- tabs: {"group": "lang"} -->` を置き、タブ名は言語のタグだけにする。
+      注入する言語（`lang`）を先頭に並べる。
+      全ての部品の言語が 1 つだけの文書はタブを置かず中身だけを出す。
+      注入する言語はバッジと字数の行（`注入する本文（{lang}）`）で示す。
   - item: 描画
-    constraint: 'Jinja2 の `StrictUndefined`・`trim_blocks`・`lstrip_blocks` の Environment で、`when` が真の部品を並び順に描画し、描画した本文が空でない部品をつなぐ。`kind: llm` は並び順のまま、連続する同じ `role` の部品を 1 通のメッセージにまとめる（`role` の無い部品は `user` として扱う）'
-    notes: プロンプトを実際に描画する側と同じ設定にし、字数を注入文と揃える
+    constraint: |-
+      Jinja2 の `StrictUndefined`・`trim_blocks`・`lstrip_blocks` の Environment で、`when` が真の部品を並び順に描画し、描画した本文が空でない部品をつなぐ。
+      `kind: llm` は並び順のまま、連続する同じ `role` の部品を 1 通のメッセージにまとめる（`role` の無い部品は `user` として扱う）。
+      プロンプトを実際に描画する側と同じ設定にし、字数を注入文と揃える。
   - item: 例の組の値
     constraint: 「既定の例」は各変数の `example`、`examples[]` の組は `values` に無い変数を `example` で埋める。値は `vars` の `type`・`items`・`properties` で型を確かめる
   - item: 描画できない組
     constraint: 未定義の変数・型の合わない値・描画中の例外の組は、その組のセクションに `[!CAUTION]` の注意書きで変数のパスと理由を出し、他の組は描画する
   - item: 字数の注意
-    constraint: '`kind: hook` で描画した結果が 1,000 字を超えた組のセクションに `[!WARNING]` を出す'
-    notes: '1,000 字は shuhei1101/dev-docs#47 の値で、定数で持つ'
+    constraint: |-
+      `kind: hook` で描画した結果が 1,000 字を超えた組のセクションに `[!WARNING]` を出す。
+      1,000 字は shuhei1101/dev-docs#47 の値で、定数で持つ。
   - item: 変数のツールチップ
-    constraint: テンプレートの本文の `{{ 変数 }}` と、例の描画結果の変数の値を `data-hint`（変数のパス・説明・型・例）付きの要素にし、描画結果の値はマーカーで囲む
-    notes: mdmark は埋め込みの HTML の `style`・`tabindex` を落とすため、見た目は dev-docs の文書の画面の CSS で当てる
+    constraint: |-
+      テンプレートの本文の `{{ 変数 }}` と、例の描画結果の変数の値を `data-hint`（変数のパス・説明・型・例）付きの要素にし、描画結果の値はマーカーで囲む。
+      mdmark は埋め込みの HTML の `style`・`tabindex` を落とすため、見た目は dev-docs の文書の画面の CSS で当てる。
   - item: タイムアウト
     constraint: '`timeouts.script_sec` の中で終わる'
     decided_by: NFR-1#requirements[スクリプトの制限時間]
   - item: HTML のエスケープ
-    constraint: 埋め込みの HTML に入れるテンプレートの本文・描画結果の文字列・`data-hint` の値は、HTML としてエスケープしてから要素を挟む。字数は、エスケープとマーカーを入れる前の描画結果で数える
-    notes: mdmark は埋め込みの HTML の未知のタグ（`<instructions>` など）を落とす。Jinja2 の描画は `autoescape` を使わず、注入文と同じ文字列を作ってからエスケープする
+    constraint: |-
+      埋め込みの HTML に入れるテンプレートの本文・描画結果の文字列・`data-hint` の値は、HTML としてエスケープしてから要素を挟む。字数は、エスケープとマーカーを入れる前の描画結果で数える。
+      mdmark は埋め込みの HTML の未知のタグ（`<instructions>` など）を落とす。Jinja2 の描画は `autoescape` を使わず、注入文と同じ文字列を作ってからエスケープする。
   - item: 構文の誤った部品
-    constraint: 部品の本文か `when` の式が Jinja2 の構文として誤っているときは、その部品のセクションと全ての例の組のセクションに `[!CAUTION]` で部品の `id`・行・理由を出し、変数の表と他の部品のセクションは出して終了コード 0 で終える
-    notes: 例の組はその部品を含めた注入文を作れないため、描画結果を出さず注意書きだけにする
+    constraint: |-
+      部品の本文か `when` の式が Jinja2 の構文として誤っているときは、
+      その部品のセクションと全ての例の組のセクションに `[!CAUTION]` で部品の `id`・行・理由を出し、変数の表と他の部品のセクションは出して終了コード 0 で終える。
+      例の組はその部品を含めた注入文を作れないため、描画結果を出さず注意書きだけにする。
   - item: 部品の繰り返し
-    constraint: '`x-each: {var, as}` を持つ部品は、連続する同じ `var` の部品をまとめ、`var` の配列の要素ごとにまとまりを並び順に描画する。要素は `as` の名前で `when` と本文に指定し、`when` は要素ごとに評価する。値が無いか空の配列は 0 回にし、配列でない値の組は描画できない組にする'
-    notes: aituber の `build_messages`（shuhei1101/aituber の `src/aituber/integrations/llm/prompts/builder.py`）と同じ規則にし、注入するメッセージと統一する
+    constraint: |-
+      `x-each: {var, as}` を持つ部品は、連続する同じ `var` の部品をまとめ、`var` の配列の要素ごとにまとまりを並び順に描画する。
+      要素は `as` の名前で `when` と本文に指定し、`when` は要素ごとに評価する。
+      値が無いか空の配列は 0 回にし、配列でない値の組は描画できない組にする。
+      aituber の `build_messages`（shuhei1101/aituber の `src/aituber/integrations/llm/prompts/builder.py`）と同じ規則にし、
+      注入するメッセージと統一する。
   - item: 使用しなかった部品
-    constraint: '`when` が偽か、描画した本文が空か、その言語の本文が無くて、どの要素でもメッセージに入らなかった部品を、使用しなかった部品として出す。その言語の本文が無い部品の `（{lang} の本文なし）` の注記は、`x-each` の部品でも要素の数によらず 1 回だけ出す'
+    constraint: |-
+      `when` が偽か、描画した本文が空か、その言語の本文が無くて、どの要素でもメッセージに入らなかった部品を、使用しなかった部品として出す。
+      その言語の本文が無い部品の `（{lang} の本文なし）` の注記は、`x-each` の部品でも要素の数によらず 1 回だけ出す。
   - item: テンプレートの `x-each` の部品
     constraint: '`x-each` の部品のセクションには `badge:x-each: {var} as {as}` のバッジを出し、本文の `as` の変数に `{var}[]` の定義の `data-hint` を付ける'
 test_file: tests/integration/server/test_prompt_doc.py

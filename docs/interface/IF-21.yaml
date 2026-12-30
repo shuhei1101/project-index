@@ -150,8 +150,9 @@ response_example: |-
   ```
 constraints:
   - item: 公開範囲
-    constraint: 管理の MCP のツールにしない。読み取り API にも載せない
-    notes: フックだけが呼ぶ操作で、エージェントのツール一覧に出さないため
+    constraint: |-
+      管理の MCP のツールにしない。読み取り API にも載せない。
+      フックだけが呼ぶ操作で、エージェントのツール一覧に出さないため。
   - item: 記録の削除
     constraint: '`reason` が `clear`・`compact` のときだけ、返却済みの記録と通知済みの記録を削除する。`startup`・`resume`・`fork` では削除しない'
   - item: タイムアウト

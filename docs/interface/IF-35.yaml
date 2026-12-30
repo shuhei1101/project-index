@@ -89,7 +89,9 @@ flows:
       <!-- /map -->
     expected:
       - 1 回目の `notices` が文書 1 の 1 件で、`action` が `update_row`、`files_yaml` が行を持つ管理用の YAML
-      - 1 回目の `additional_context` が、行の名前・概要文・タグ・関連が中身と合わなくなったときだけ修正する旨と、`review-metadata-changed`・`flowchart-metadata-related`・`flowchart-metadata-alias` を `search_docs` で取得する引数を持ち、`flowchart-metadata-draft` を持たない
+      - |-
+        1 回目の `additional_context` が、行の名前・概要文・タグ・関連が中身と合わなくなったときだけ修正する旨と、`review-metadata-changed`・
+        `flowchart-metadata-related`・`flowchart-metadata-alias` を `search_docs` で取得する引数を持ち、`flowchart-metadata-draft` を持たない
       - 2 回目の `notices` が空で、`additional_context` が空文字
       - 別の `session_id` で呼ぶと、文書 1 を再び通知する
       - 2 回目の要求では、範囲と行の有無の判定が動かない
@@ -116,7 +118,9 @@ flows:
       <!-- /map -->
     expected:
       - '`action` が `add_row`'
-      - '`additional_context` が、管理用の YAML に行を追加する旨と、`flowchart-metadata-draft`・`flowchart-metadata-related`・`flowchart-metadata-alias` を `search_docs` で取得する引数を持ち、`review-metadata-changed` を持たない'
+      - |-
+        `additional_context` が、管理用の YAML に行を追加する旨と、`flowchart-metadata-draft`・
+        `flowchart-metadata-related`・`flowchart-metadata-alias` を `search_docs` で取得する引数を持ち、`review-metadata-changed` を持たない
     test: test_normal_when_no_row
   - name: 正常系（エイリアスとルールの索引を持つ配信元）
     summary: 配信元の設定に `alias_type` を持つ行があり、配信元のフォルダに rule-inject の索引があると、文面にそれぞれ 1 行を足す
@@ -139,7 +143,9 @@ flows:
 
       <!-- /map -->
     expected:
-      - '`additional_context` に、新規の用語・別名が増えたら `alias_type` の行の文書に追加する旨の 1 行と、ファイルに適用するルールが増える・変わるなら `rules.yaml` のエントリを修正する旨の 1 行がある'
+      - |-
+        `additional_context` に、新規の用語・別名が増えたら `alias_type` の行の文書に追加する旨の 1 行と、
+        ファイルに適用するルールが増える・変わるなら `rules.yaml` のエントリを修正する旨の 1 行がある
     test: test_normal_when_source_has_aliases_and_rule_index
   - name: 正常系（通知しないパス）
     summary: 通知の対象に該当しないパスは `notices` に含めず、通知済みの記録にも追加しない
@@ -432,32 +438,63 @@ flows:
       <!-- /map -->
     expected:
       - '`notices` が 2 件で、文書 1 の `action` が `update_row`、文書 2 の `action` が `add_row`'
-      - '`additional_context` に、行を追加するファイル向けの `flowchart-metadata-draft` を含む行と、行を修正するファイル向けの `review-metadata-changed` を含む行が 1 行ずつある'
+      - |-
+        `additional_context` に、行を追加するファイル向けの `flowchart-metadata-draft` を含む行と、
+        行を修正するファイル向けの `review-metadata-changed` を含む行が 1 行ずつある
     test: test_normal_when_actions_mixed
 constraints:
   - item: 公開範囲
-    constraint: 管理の MCP のツールにしない。読み取り API にも載せない
-    notes: フックだけが呼ぶ操作で、エージェントのツール一覧に出さないため
+    constraint: |-
+      管理の MCP のツールにしない。読み取り API にも載せない。
+      フックだけが呼ぶ操作で、エージェントのツール一覧に出さないため。
   - item: 通知の対象
-    constraint: '配信元のフォルダ（ワークツリーを含む）の下で、`records: files` の行の管理用の YAML の範囲（`project-index files` と同じ判定）に該当するファイルだけ。管理用の YAML そのもの・配信元の設定・YAML の文書・範囲に該当しないファイルは通知しない'
+    constraint: |-
+      配信元のフォルダ（ワークツリーを含む）の下で、`records: files` の行の管理用の YAML の範囲（`project-index files` と同じ判定）に該当するファイルだけ。
+      管理用の YAML そのもの・配信元の設定・YAML の文書・範囲に該当しないファイルは通知しない。
   - item: 通知の 1 回
-    constraint: '`session_id` と `agent_id` の組ごとに、通知したパスを記録する。記録済みのパスは、範囲と行の有無の判定より前に除外する。記録は、判定の後にイベントループへ 1 回制御を戻してから接続が切断されていないことを確認し、応答の直前に行う。記録の際に、並行する要求が先に記録したパスを通知から除外する。この確認と記録は 1 つのロックの中で行う。応答の送信中に切断された要求のパスは、記録に残る。記録はプロセスのメモリに持ち、再起動で消える。`/clear`・圧縮の後は、`POST /_admin/session-start` が同じ会話キーの記録を捨てる'
-    notes: 再起動の後に 1 回通知が重なるだけで、書き込みは止めない
+    constraint: |-
+      `session_id` と `agent_id` の組ごとに、通知したパスを記録する。
+      記録済みのパスは、範囲と行の有無の判定より前に除外する。
+      記録は、判定の後にイベントループへ 1 回制御を戻してから接続が切断されていないことを確認し、応答の直前に行う。
+      記録の際に、並行する要求が先に記録したパスを通知から除外する。
+      この確認と記録は 1 つのロックの中で行う。
+      応答の送信中に切断された要求のパスは、記録に残る。
+      記録はプロセスのメモリに持ち、再起動で消える。
+      `/clear`・圧縮の後は、`POST /_admin/session-start` が同じ会話キーの記録を捨てる。
+      再起動の後に 1 回通知が重なるだけで、書き込みは止めない。
   - item: 文面
-    constraint: 'メタデータを付ける基準の文書を文書の MCP の `search_docs` で取得する引数（`source: project-index`・`outside_scope: true`・`filter` の `id` の `eq` に基準の文書の ID の並び・`view: full`）を、`notices` に含まれる `action` ごとに 1 行ずつ持つ。`add_row` の ID は `flowchart-metadata-draft`・`flowchart-metadata-related`・`flowchart-metadata-alias`、`update_row` の ID は `review-metadata-changed`・`flowchart-metadata-related`・`flowchart-metadata-alias`。含まれない `action` の行は出さない'
-    notes: 行を追加するときは仮のメタデータの判定、修正するときは中身が変わったファイルの見直しの手順が必要で、もう一方は不要なため、`action` で分ける
+    constraint: |-
+      メタデータを付ける基準の文書を文書の MCP の `search_docs` で取得する引数を、`notices` に含まれる `action` ごとに 1 行ずつ持つ。
+      引数は `source: project-index`・`outside_scope: true`・`view: full` と、`filter` の `id` の `eq` に基準の文書の ID の並び。
+      `add_row` の ID は `flowchart-metadata-draft`・`flowchart-metadata-related`・`flowchart-metadata-alias`、
+      `update_row` の ID は `review-metadata-changed`・`flowchart-metadata-related`・`flowchart-metadata-alias`。
+      含まれない `action` の行は出さない。
+      行を追加するときは仮のメタデータの判定、修正するときは中身が変わったファイルの見直しの手順が必要で、もう一方は不要なため、`action` で分ける。
   - item: エイリアスとルールの索引
     constraint: 配信元の設定に `alias_type` を持つ行があるときと、配信元のフォルダの直下に `rules.yaml` があるときだけ、それぞれ 1 行を足す。alias-inject・rule-inject のコードは呼ばない
   - item: タイムアウト
-    constraint: サーバーは上限を持たず、呼び出し元の接続の切断で打ち切る（フックは `timeouts.hook_request_sec` 秒で切断する）。切断を検知したら、子プロセスの空きの待ちと、まだ判定していないパスの判定を続けない。子プロセスで判定中の 1 件は完了まで動かし、結果を捨てる
+    constraint: |-
+      サーバーは上限を持たず、呼び出し元の接続の切断で打ち切る（フックは `timeouts.hook_request_sec` 秒で切断する）。
+      切断を検知したら、子プロセスの空きの待ちと、まだ判定していないパスの判定を続けない。
+      子プロセスで判定中の 1 件は完了まで動かし、結果を捨てる。
   - item: 配信元の読み込みの間
     constraint: 読み込みを待たずに、通知せずに答える
   - item: 判定の子プロセス
-    constraint: '範囲と行の有無の判定は、索引のサーバーと別のプロセスの、常駐する専用の子プロセスで動かし、文書の MCP・読み取り API の実行スロットは使用しない。子プロセスが全て使用中なら、空くまで待つ。子プロセスが判定の途中で終了した場合・判定で例外が出た場合・子プロセスを起動できない場合・結果を受け取れない場合は、そのパスを通知せず、通知済みの記録に追加しない。この要求は、稼働中の記録の結果を `error` にし、原因をエラーログに残す。終了した子プロセスは、次の判定の前に再起動する。子プロセスは配信元の設定を保持せず、判定ごとに今の設定を受け取る（設定の再読み込みの後は、再起動せずに新規の設定で判定する）'
+    constraint: |-
+      範囲と行の有無の判定は、索引のサーバーと別のプロセスの、常駐する専用の子プロセスで動かし、文書の MCP・読み取り API の実行スロットは使用しない。
+      子プロセスが全て使用中なら、空くまで待つ。
+      子プロセスが判定の途中で終了した場合・判定で例外が出た場合・子プロセスを起動できない場合・結果を受け取れない場合は、そのパスを通知せず、通知済みの記録に追加しない。
+      この要求は、稼働中の記録の結果を `error` にし、原因をエラーログに残す。
+      終了した子プロセスは、次の判定の前に再起動する。
+      子プロセスは配信元の設定を保持せず、判定ごとに今の設定を受け取る（設定の再読み込みの後は、再起動せずに新規の設定で判定する）。
+      索引のサーバーのプロセスのスレッドで動かすと、検索の計算と CPU の時間を取り合い、判定が待たされ、検索も遅くなる。
     decided_by: NFR-1#requirements[書き込みの後の通知の判定の子プロセスの数]
-    notes: 索引のサーバーのプロセスのスレッドで動かすと、検索の計算と CPU の時間を取り合い、判定が待たされ、検索も遅くなる
   - item: 調べるファイル
-    constraint: 配信元のワークツリーの全てのファイルをたどらない。管理用の YAML は、書き込んだパスの親のフォルダ（配信元の直下まで）の直下にあるファイルのみから探す。Git が無視するかは、書き込んだパスのみを Git に問い合わせる。判定の結果は、`project-index files` と同じ範囲になる
+    constraint: |-
+      配信元のワークツリーの全てのファイルをたどらない。
+      管理用の YAML は、書き込んだパスの親のフォルダ（配信元の直下まで）の直下にあるファイルのみから探す。
+      Git が無視するかは、書き込んだパスのみを Git に問い合わせる。
+      判定の結果は、`project-index files` と同じ範囲になる。
 status_codes:
   - code: '200'
     condition: '受け付けた（通知しないときも `notices: []` で返す）'

@@ -68,7 +68,7 @@ flows:
     summary: 文書の MCP の実行スロットが埋まっていても応答し、起動し直す
     setup:
       - name: Mock
-        description: PATH の先頭に包みの git を配置する。作業場所が sample の worktree のフォルダの配下のときだけ、どの引数でも解除のファイルができるまで待つ
+        description: 包みの git を `PATH` の先頭に配置し、sample の worktree での呼び出しのみ解除まで待たせる
         notes: 解除のファイルは起動し直した後の `status` の確認の後に配置する
       - name: 詰まった要求
         description: 既定の実行スロットの数より多い worktree を指す `search_docs` を同時に呼んでおく
@@ -131,22 +131,29 @@ exceptions:
   - name: なし（正常終了）
     condition: 再起動を始めた
   - name: RestartInProgressError
-    condition: 前の `restart`・`update` の再起動がまだ終わっていない
-    notes: '`isError: true`'
+    condition: |-
+      前の `restart`・`update` の再起動がまだ終わっていない。
+      `isError: true`。
 constraints:
   - item: 停止の待ち
-    constraint: 処理中の要求を待つ上限は、`timeouts.docs_mcp_response_sec`・`timeouts.write_api_response_sec`・`timeouts.script_sec` のうち最も長い値の 1.2 倍。過ぎたら残りの要求を切って止める
-    notes: 要求はそれぞれの上限までに応答するため、最も長い上限に安全率 20% を加えた値にする。上限を超えた要求を待ち続けると、再起動が遅れる
+    constraint: |-
+      処理中の要求を待つ上限は、`timeouts.docs_mcp_response_sec`・`timeouts.write_api_response_sec`・`timeouts.script_sec` のうち最も長い値の 1.2 倍。
+      過ぎたら残りの要求を切って止める。
+      要求はそれぞれの上限までに応答するため、最も長い上限に安全率 20% を加えた値にする。上限を超えた要求を待ち続けると、再起動が遅れる。
   - item: 起動し直す方法
-    constraint: uvicorn の停止の後、`os.execv(sys.executable, [sys.executable, "-m", "project_index", "serve"])` で同じプロセスを置き換える
-    notes: SessionStart のフックで切り離して起動したプロセスのまま続くため、親を持たないまま残らない。文書の MCP・読み取り API の専用の実行スロットに終わらないスレッドが残っていても、その終了を待たずに置き換える（『起動』の文書の MCP・読み取り API の実行スロット）。起動し直した後は『起動』の待ち受けまでの順番に従い、配信元を読む前に待ち受ける
+    constraint: |-
+      uvicorn の停止の後、`os.execv(sys.executable, [sys.executable, "-m", "project_index", "serve"])` で同じプロセスを置き換える。
+      SessionStart のフックで切り離して起動したプロセスのまま続くため、親を持たないまま残らない。
+      文書の MCP・読み取り API の専用の実行スロットに終わらないスレッドが残っていても、その終了を待たずに置き換える（『起動』の文書の MCP・読み取り API の実行スロット）。
+      起動し直した後は『起動』の待ち受けまでの順番に従い、配信元を読む前に待ち受ける。
   - item: 起動に失敗したとき
     constraint: '`project-index serve` の終了コードで止まり、次のセッションの SessionStart のフックが起動し直す'
   - item: タイムアウト
     constraint: 制限なし
   - item: 接続できない時間
-    constraint: 応答を返してから接続を受け付け直すまでを、非機能要件の決定値以内にする
+    constraint: |-
+      応答を返してから接続を受け付け直すまでを、非機能要件の決定値以内にする。
+      停止の待ち（処理中の要求）は含めない。
     decided_by: NFR-1#requirements[起動から接続を受け付けるまでの時間]
-    notes: 停止の待ち（処理中の要求）は含めない
 test_file: tests/integration/server/test_restart.py
 visibility: internal

@@ -53,6 +53,7 @@ class Settings(BaseSettings):
     xdg_config_home: str | None = Field(default=None, validation_alias=XDG_CONFIG_HOME_ENV)
     xdg_state_home: str | None = Field(default=None, validation_alias="XDG_STATE_HOME")
     prompts_dir: str | None = Field(default=None, validation_alias="PROJECT_INDEX_PROMPTS_DIR")
+    # 環境変数で上書きできるキーの既定値は、ここのみに持つ（端末の設定のみのキーの既定値は `TerminalConfig` が持つ）
     port: int = Field(default=8786, validation_alias=PORT_ENV)
     state_dir: str | None = Field(default=None, validation_alias=FILE_KEY_ENV["state_dir"])
     log_level: LogLevel = Field(default="INFO", validation_alias=FILE_KEY_ENV["log_level"])

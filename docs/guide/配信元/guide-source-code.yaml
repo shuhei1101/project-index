@@ -102,7 +102,7 @@ tips:
       ```yaml
       - path: a.py
         related:
-          - {to: MOD-1, type: implements}
+          - {to: IF-1, type: implements}
       ```
 
       コードには設計書を指す `implements`、テストには対象のコードを指す `tests` を記載します。

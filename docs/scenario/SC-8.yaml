@@ -5,9 +5,8 @@ scenarios:
     setup:
       - name: Mock
         description: なし（実環境で実行。`cwd` はテストが引数に入れる）
-        notes: '-'
       - name: サンプルの配信元
-        description: 文書の種類を 1 つ（スキーマと YAML 2 件）と `project-index.yaml` を持つ git リポジトリと、そのワークツリー（`.claude/worktrees/x`）
+        description: YAML 2 件の種類を持つ git リポジトリと、そのワークツリー x
         notes: id `sample`
       - name: 変更の commit
         description: ワークツリー x で文書 1 の `name` を `write_docs` で変え、`git commit` した commit
@@ -120,9 +119,8 @@ scenarios:
     setup:
       - name: Mock
         description: なし（実環境で実行。`cwd` はテストが引数に入れる）
-        notes: '-'
       - name: 語の commit
-        description: ワークツリー x で 3 つの commit を順に積む。commit 1 は文書 1 の `description` に語 `廃止予定` を追加し、commit 2 は文書 2 の `name` を変え、commit 3 は文書 1 から `廃止予定` を削除する
+        description: 単語 `廃止予定` の追加・文書 2 の `name` の変更・単語の削除の順に、3 つの commit を積む
         notes: commit 1 の親を `from`、commit 3 を `to` に渡す
       - name: project-index
         description: sample を配信している project-index
@@ -151,12 +149,10 @@ scenarios:
     setup:
       - name: Mock
         description: なし（実環境で実行。`cwd` はテストが引数に入れる）
-        notes: '-'
       - name: 文書の行
-        description: 'sample の `project-index.yaml` の行 `assets`（`paths: [assets/*.yaml]`・`metadata: {status: state}`・`search_exclude: {field: status, op: eq, values: [inactive]}`）と、`assets/` の文書 `a1`（`state: active`）・`a2`（`state: inactive`）・`a3`（`state: active`）'
-        notes: '-'
+        description: '`inactive` を `search_exclude` で除く行 `assets` と、a1・a2（`inactive`）・a3'
       - name: 変更の commit
-        description: 'ワークツリー x で `a1` と `a2` の `name` を変え、`a3` の `state` を `inactive` に変え、`state: inactive` の文書 `a4` を追加して `git commit` した commit'
+        description: 'a1・a2 の `name` を変え、a3 を `inactive` にし、`inactive` の a4 を追加した commit'
         notes: 親の commit を `from`、その commit を `to` に指定する
       - name: project-index
         description: sample を配信している project-index
@@ -188,12 +184,10 @@ scenarios:
     setup:
       - name: Mock
         description: なし（実環境で実行。`cwd` はテストが引数に入れる）
-        notes: '-'
       - name: SQLite の行の文書
         description: エージェントが調べるの正常シナリオ（SQLite の表の行を引く）と同じ `data/notes.db` と行 `notes_db` を持つ sample
-        notes: '-'
       - name: 変更の commit
-        description: ワークツリー x で YAML の文書 1 の `name` を変えて `git commit` した commit。同じ間に `data/notes.db` の `n1` の `title` も書き換える
+        description: 文書 1 の `name` を変えた commit。同じ間に、SQLite の n1 の `title` も書き換える
         notes: 親の commit を `from`、その commit を `to` に指定する
       - name: project-index
         description: sample を配信している project-index

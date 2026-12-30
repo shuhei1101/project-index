@@ -33,7 +33,9 @@ flows:
       - '再読み込みした後の `search_docs(source: notes)` が文書を返す'
       - 再読み込みする前に張った `/mcp` のセッションで、続けて `describe` を呼べる
       - 応答の `sources[]` の sample・notes の `sync` が `null`
-      - '裏の検査が済んだ後の `status` が `checking: false` と sample・notes の `sync` の件数を返す（検査の最中の `checking: true` は IF-8 の `正常系（再読み込みした配信元を検査している）` で確かめる）'
+      - |-
+        裏の検査が済んだ後の `status` が `checking: false` と sample・
+        notes の `sync` の件数を返す（検査の最中の `checking: true` は IF-8 の `正常系（再読み込みした配信元を検査している）` で確かめる）
     test: test_normal
   - name: 正常系（検証に失敗する配信元がある）
     summary: 配信元の設定を壊して再読み込みすると、その配信元を外して返す
@@ -66,7 +68,7 @@ flows:
       - name: Mock
         description: なし（project-index のアプリをテストのクライアントで呼ぶ）
       - name: 端末の設定
-        description: sample の 1 行で起動した後、最上位に知らないキー `mindstella` を追加し、sample の `project-index.yaml` の `description` を書き換える
+        description: 起動した後に、知らないキー `mindstella` の追加と、sample の `description` の変更をする
     flow: |-
       <!-- map: {"title": "正常系（端末の設定の最上位に知らないキーがある）"} -->
 
@@ -120,7 +122,7 @@ flows:
     summary: 前の検査を待たずに応答し、前の検査の結果で後の結果を上書きしない
     setup:
       - name: Mock
-        description: 配信元の検査（`check_sync`）を差し替える。1 回目の再読み込みの検査はテストが合図を出すまで止めてから管理用の YAML に無いファイル 5 件の結果を、それ以外は本物の結果を返す
+        description: 1 回目の再読み込みの検査のみ、合図まで止めてからファイル 5 件の結果を返却する
         notes: 合図は `threading.Event`
       - name: 配信元
         description: Git 管理外の sample の 1 行（管理用の YAML に無いファイル 1 件）
@@ -156,10 +158,10 @@ flows:
     summary: 時間切れになった配信元は前の設定で配信を続け、自動の再試行で更新後の設定に差し替える
     setup:
       - name: Mock
-        description: git の呼び出し（`run_git`）を、起動の後から合図を出すまで、sample フォルダでの、リポジトリの直下を求める呼び出しのみ時間切れの例外を送出するものに差し替える。再試行の間隔は短い値に差し替える
+        description: sample の直下を求める git の呼び出しを、合図まで時間切れにする。再試行の間隔は短くする
         notes: 合図は `threading.Event`
       - name: 配信元
-        description: git リポジトリの sample と notes を配信した後、sample の `default_ref` に `description` を書き換える commit をする
+        description: sample と notes を配信した後、sample の `description` を変える commit をする
     flow: |-
       <!-- map: {"title": "正常系（配信中の配信元の再読み込みが一時的に失敗する）"} -->
 
@@ -179,7 +181,9 @@ flows:
     expected:
       - '`isError` を返却せず、`removed` と `not_served` が空で、`sources[]` の sample が `serving` と `retry_reason` を持つ'
       - '合図の前の `search_docs(source: sample)` が文書を返却する'
-      - '合図の後、`reload` を再度呼ばずに、引数なしの `describe()` の `sources[]` で sample が書き換えた `description` を持ち、`status` の sample に `retry_reason` のキーが無い'
+      - |-
+        合図の後、`reload` を再度呼ばずに、引数なしの `describe()` の `sources[]` で sample が書き換えた `description` を持ち、
+        `status` の sample に `retry_reason` のキーが無い
     test: test_normal_when_reload_fails_transiently
   - name: 異常系（配信元の読み込み中・SourceLoadingError）
     summary: 配信元の読み込みが管理の MCP の上限までに終了しなければ、再読み込みせずに読み込み中である旨を返却する
@@ -226,7 +230,10 @@ callers:
   - SC-5#scenarios[正常シナリオ（.gitignore した設定を指して追加する）]
   - SC-10#scenarios[正常シナリオ（端末の設定の最上位に知らないキーがある状態で再読み込みする）]
   - SC-10#scenarios[正常シナリオ（再読み込みの検査が済む前に再読み込みする）]
-exclusivity: 端末の設定の保存と同じロック（`settings_lock`）で一度に 1 つだけ再読み込みする。ロックは配信元の一覧を差し替えるまでで、裏の検査はロックの外で実行する。前の再読み込みの検査は止めずに最後まで実行し、後に始めた検査の結果を上書きしない
+exclusivity: |-
+  端末の設定の保存と同じロック（`settings_lock`）で一度に 1 つだけ再読み込みする。
+  ロックは配信元の一覧を差し替えるまでで、裏の検査はロックの外で実行する。
+  前の再読み込みの検査は止めずに最後まで実行し、後に始めた検査の結果を上書きしない。
 request:
   - name: format
     type: Literal['markdown', 'json']
@@ -254,28 +261,36 @@ response:
   - name: sources[]
     type: list[SourceState]
     description: 再読み込みした後の配信元ごとの状態
-    notes: '`status` の `sources[]` と同じスキーマ。検査を待たずに返すので、再読み込みした配信元の `sync` は `null`。検査が済んだかは `status` の `checking` で確かめる'
+    constraints: '`status` の `sources[]` と同じスキーマ。検査を待たずに返すので、再読み込みした配信元の `sync` は `null`。検査が済んだかは `status` の `checking` で確かめる'
 exceptions:
   - name: なし（正常終了）
     condition: 再読み込みできた（検証に失敗した配信元があっても、外して正常終了）
   - name: TerminalConfigInvalidError
-    condition: 端末の設定が無い・スキーマに違反する（最上位の知らないキーは違反にしない）
-    notes: '`isError: true` で違反を全て返す。配信元の一覧は再読み込みする前のまま'
+    condition: |-
+      端末の設定が無い・スキーマに違反する（最上位の知らないキーは違反にしない）。
+      `isError: true` で違反を全て返す。配信元の一覧は再読み込みする前のまま。
   - name: SourceLoadingError
-    condition: 配信元の読み込みが、端末の設定の `timeouts.admin_mcp_source_load_sec` までに終了しなかった
-    notes: '`isError: true`。再読み込みしない。添える内容は [起動](id:IF-15) の `SourceLoadingError` と同じ'
+    condition: |-
+      配信元の読み込みが、端末の設定の `timeouts.admin_mcp_source_load_sec` までに終了しなかった。
+      `isError: true`。再読み込みしない。添える内容は [起動](id:IF-15) の `SourceLoadingError` と同じ。
 constraints:
   - item: セッション
     constraint: 再読み込みの前後で `/mcp`・`/_admin/mcp` の接続を切らない
   - item: 再読み込みする対象
     constraint: 端末の設定の `sources` と各配信元の設定。`bind`・`port`・`state_dir` など反映が `restart` のキーは再読み込みしない
   - item: 端末の設定の知らないキー
-    constraint: 起動の制約「端末の設定の知らないキー」と同じ。再読み込みした端末の設定の知らないキーで、引数なしの `describe` の警告を置き換える
-    notes: '`reload` の応答には記載しない'
+    constraint: |-
+      起動の制約「端末の設定の知らないキー」と同じ。再読み込みした端末の設定の知らないキーで、引数なしの `describe` の警告を置き換える。
+      `reload` の応答には記載しない。
   - item: タイムアウト
-    constraint: 配信元の読み込みの待ちは [起動](id:IF-15) の制約「配信元の読み込みを待つ上限」に従い、再読み込みは制限なし（スクリプトの確かめは配信元ごとに `timeouts.script_sec` で打ち切る）。応答は配信元の一覧を差し替えた時点で返し、検査とリビジョンの書き出しは待たない
+    constraint: |-
+      配信元の読み込みの待ちは [起動](id:IF-15) の制約「配信元の読み込みを待つ上限」に従い、再読み込みは制限なし（スクリプトの確かめは配信元ごとに `timeouts.script_sec` で打ち切る）。
+      応答は配信元の一覧を差し替えた時点で返し、検査とリビジョンの書き出しは待たない。
   - item: 一時的な失敗
-    constraint: '[起動](id:IF-15) の制約「一時的な失敗の範囲」「配信元の読み込みの再試行」と同じ。再読み込みの前に同じ値の行で配信中だった配信元が一時的に失敗した場合は、前の設定での配信を続け、`not_served` に含めず、`sources[].retry_reason` で返却する。配信していなかった配信元と、値が変わった行の配信元は `not_served` に含める'
-    notes: 応答は再試行を待たない。前の設定での配信を続ける配信元も、文書・検査・変換のキャッシュは破棄する
+    constraint: |-
+      [起動](id:IF-15) の制約「一時的な失敗の範囲」「配信元の読み込みの再試行」と同じ。
+      再読み込みの前に同じ値の行で配信中だった配信元が一時的に失敗した場合は、前の設定での配信を続け、`not_served` に含めず、`sources[].retry_reason` で返却する。
+      配信していなかった配信元と、値が変わった行の配信元は `not_served` に含める。
+      応答は再試行を待たない。前の設定での配信を続ける配信元も、文書・検査・変換のキャッシュは破棄する。
 test_file: tests/integration/server/test_reload.py
 visibility: internal

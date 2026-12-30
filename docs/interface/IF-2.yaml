@@ -103,7 +103,7 @@ flows:
       - name: 多くの文書
         description: sample に文書を 120 件置く。`updated` が同じ文書を含む
       - name: 入力
-        description: '`order_by: [{updated, desc}, {@chars, asc}]`, `limit: 150`、2 回目は `max_chars: 500`'
+        description: '`updated` の降順・`@chars` の昇順、`limit: 150`。2 回目は `max_chars: 500`'
     flow: |-
       <!-- map: {"title": "正常系（並べ替えと上限）"} -->
 
@@ -344,9 +344,13 @@ flows:
 
       <!-- /map -->
     expected:
-      - '`isError: true` で、`filter.field` のパス・`nme` と、`describe(source, kind)` でスキーマを見ることを返す。スキーマの配列 `uses` の中のキー `id` を `uses.id` で指定すると、近い項目の候補に `uses[].id` を返却する'
+      - |-
+        `isError: true` で、`filter.field` のパス・`nme` と、`describe(source, kind)` でスキーマを見ることを返す。
+        スキーマの配列 `uses` の中のキー `id` を `uses.id` で指定すると、近い項目の候補に `uses[].id` を返却する。
       - 2 回目は期待する型（数値）と実際の値 `abc` を返す
-      - '`sections` と `lines` の同時指定、`view: summary` での `sections`、`{and: [...], not: {...}}` のように 2 つのキーを持つ束、`filter.field` の `@matches` は、それぞれ `isError: true` で引数のパスと直し方を返す'
+      - |-
+        `sections` と `lines` の同時指定、`view: summary` での `sections`、
+        `{and: [...], not: {...}}` のように 2 つのキーを持つ束、`filter.field` の `@matches` は、それぞれ `isError: true` で引数のパスと直し方を返す
     test: test_error_when_invalid_argument
   - name: 異常系（無いリビジョン・RefNotFoundError）
     summary: 解決できない `ref` を断る
@@ -377,16 +381,14 @@ flows:
     setup:
       - name: Mock
         description: なし
-        notes: '-'
       - name: 管理用の YAML
-        description: 'sample の `src/files.yaml`。`files[]` に `a.py`（`tags: [auth, code]`、`name` なし）と `b.py`（`name: 部品 B`）の 2 行。`src/a.py`・`src/b.py` を置く'
-        notes: '行 `src` は `records: files`・`body_file: path`、`schema` は `templates/files.schema.yaml` のコピー'
+        description: '`files[]` に、`name` の無い `a.py` と `name: 部品 B` の `b.py` を持つ `src/files.yaml`'
+        notes: '行 `src` は管理用の YAML。`schema` は `templates/files.schema.yaml` のコピー'
       - name: 名前の無い文書
         description: sample の文書 2 から `name` を除く
-        notes: '-'
       - name: 入力
-        description: '`filter` は `id` が `src/a.py`、`view: full`、`format: json`。2 回目は `view: summary` で全件'
-        notes: '-'
+        description: '`filter` は `id` が `src/a.py`、`view: full`、`format: json`'
+        notes: '2 回目は `view: summary` で全件'
     flow: |-
       <!-- map: {"title": "正常系（管理用の YAML の文書）"} -->
 
@@ -415,9 +417,10 @@ flows:
       - name: Mock
         description: なし
       - name: サンプルの配信元
-        description: '正常系と同じ sample。文書 1 の本文の 3 行目を `## 手順`、8 行目を `本文の途中の ## は当たらない` にする。本文の 1 行目は空白で始まらない'
+        description: '正常系と同じ sample。文書 1 の本文の 3 行目を `## 手順`、8 行目を `本文の途中の ## は当たらない` にする'
+        notes: 本文の 1 行目は空白で始まらない
       - name: 入力
-        description: '`filter` は `body` の `regex` `^## `、`view: full`、`snippets: {before: 0, after: 1}`。2 回目は同じ引数で `format: json`。3 回目は `filter` を `body` の `contains` `手順`、`snippets: {context_lines: 1}`。4 回目は `filter` を `body` の `regex` `\A\S`（`case_sensitive` は省く）'
+        description: '`snippets` を指定し、`body` の `regex`・`format: json`・`contains`・`\A\S` で 4 回呼ぶ'
         notes: '`^## ` は 3 行目にだけ当たり、8 行目（行の途中の `## `）には当たらない'
     flow: |-
       <!-- map: {"title": "正常系（正規表現と抜粋）"} -->
@@ -447,13 +450,12 @@ flows:
     setup:
       - name: Mock
         description: なし
-        notes: '-'
       - name: 管理用の YAML
-        description: sample の `notes/files.yaml` に `a.md`（タグ `x`）・`b.md` の 2 行、`notes/archive/files.yaml` に `c.md` の 1 行。`notes/` に `a.md`（語 `検索` を含む行が 3 行）・`b.md`（同 1 行）・`archive/c.md`（同 2 行）を置く
-        notes: 'sample の `project-index.yaml` の行 `notes` は `paths: [notes/**/files.yaml]`・`records: files`・`body_file: path`'
+        description: 語 `検索` を含む行の数が異なる 3 つの文書を、`notes/` と `notes/archive/` に置く
+        notes: '行 `notes` は `paths: [notes/**/files.yaml]` の管理用の YAML'
       - name: 入力
-        description: '`filter` は `and[body の contains 検索, not(@path の glob notes/archive/**)]`、`fields: [@matches]`、`order_by: [{@matches, desc}]`、`format: json`。他の呼び出しは期待値のとおり'
-        notes: '-'
+        description: '`and` と `not` で絞り、`@matches` を `fields` と `order_by` に指定する'
+        notes: 他の呼び出しは期待値のとおり
     flow: |-
       <!-- map: {"title": "正常系（当たった数で並べる）"} -->
 
@@ -482,13 +484,12 @@ flows:
     setup:
       - name: Mock
         description: なし（`state_dir` は一時フォルダ）
-        notes: '-'
       - name: Markdown の文書
-        description: sample の `notes/a.md` を 10 行にする。1 行目 `# a`、3 行目 `## 経緯`、6 行目 `## 決まったこと`、7 行目に語 `検索`、9 行目 `## 残り`
+        description: 見出し 4 つと語 `検索` を持つ、10 行の `notes/a.md`
         notes: 「決まったこと」の節は 6〜8 行目
       - name: 入力
-        description: '`session_id: s1`、`filter` は `id` が `notes/a.md`、`view: full`、`format: json`。1 回目 `sections: [決まったこと]`、2 回目 `lines: {offset: 3, limit: 2}`、3 回目はどちらも省く'
-        notes: '-'
+        description: '`session_id: s1`、`filter` は `id` が `notes/a.md`、`view: full`、`format: json`'
+        notes: '1 回目 `sections: [決まったこと]`、2 回目 `lines: {offset: 3, limit: 2}`、3 回目はどちらも省く'
     flow: |-
       <!-- map: {"title": "正常系（本文の一部）"} -->
 
@@ -523,9 +524,9 @@ flows:
       - name: Mock
         description: なし
       - name: 文書
-        description: sample の `docs/rule/` に `a.yaml`（id `a`）・`Rb.yaml`（id `Rb`）・`index.yaml`（id `rule-index`）
+        description: '`docs/rule/` に、id が `a`・`Rb`・`rule-index` の 3 つの文書を置く'
       - name: 文書の行
-        description: '行 `rule`（`paths: [docs/rule/*.yaml]`・`exclude: [index.yaml]`）と行 `index`（`paths: [docs/**/index.yaml]`）'
+        description: '`index.yaml` を除く行 `rule` と、`index.yaml` のみの行 `index`'
       - name: 入力
         description: '1 回目は `filter` が `kind` が `rule`、2 回目は `kind` が `index`。どちらも `view: summary`'
     flow: |-
@@ -559,13 +560,12 @@ flows:
     setup:
       - name: Mock
         description: なし
-        notes: '-'
       - name: 列名の違う種類
-        description: 'sample の `decisions/d1.yaml` が `title: 決定 1`・`meta.summary: 要約 1` を持ち、`name`・`description` の列を持たない'
-        notes: '行 `decisions` は `paths: [decisions/*.yaml]`・`metadata: {name: title, description: meta.summary}`'
+        description: '`title` と `meta.summary` を持ち、`name`・`description` の列を持たない `decisions/d1.yaml`'
+        notes: '行 `decisions` の `metadata` は `{name: title, description: meta.summary}`'
       - name: 入力
-        description: '`filter` は `name` の `eq` `決定 1`、`view: summary`、`format: json`。2 回目は `filter` を `title` の `eq` `決定 1`'
-        notes: '-'
+        description: '`filter` は `name` の `eq` `決定 1`、`view: summary`、`format: json`'
+        notes: 2 回目は `filter` を `title` の `eq` `決定 1`
     flow: |-
       <!-- map: {"title": "正常系（列名の違う種類を共通のキーで引く）"} -->
 
@@ -592,7 +592,7 @@ flows:
       - name: Mock
         description: なし
       - name: 配信元
-        description: sample（`scope.read`・`scope.write` は sample のフォルダ）と、文書 2 件を持つ other（`scope.read` は other のフォルダだけ）
+        description: sample と、文書 2 件を持ち other のフォルダのみから参照できる other
         notes: 端末の設定の other の行は `outside_read` を書かない（既定 `true`）
       - name: 入力
         description: '`source: other`, `outside_scope: true`, `view: full`。`cwd` は sample のクローン本体'
@@ -656,7 +656,7 @@ flows:
       - name: Mock
         description: なし
       - name: 用語の種類
-        description: 'sample に `alias_type` を持つ種類の行を加え、文書 `作業範囲`（`name: 作業範囲`、`aliases: [scope, 担当範囲]`）を置く'
+        description: '`alias_type` を持つ種類の行と、`aliases` を持つ文書 `作業範囲` を加える'
       - name: ほかの文書
         description: sample の文書 1（`alias_type` を持たない行）の `name` と本文に `担当範囲` を含める
       - name: 入力
@@ -687,7 +687,7 @@ flows:
       - name: Mock
         description: なし
       - name: オブジェクトの配列のタグ
-        description: 'sample の種類の文書 1 が `tags: [{name: mcp, main: true}, {name: 設計}]`、文書 2 が `tags: [{name: MCP}, {name: 設計, main: true}]` を持つ'
+        description: '文書 1 と文書 2 が、大文字小文字の異なるタグと、異なる主タグを持つ'
         notes: '種類の行の `metadata` は `{tags: tags[].name, main_tags: tags[main].name}`'
       - name: 入力
         description: '`filter` が `tags` の `eq` `mcp`'
@@ -717,7 +717,7 @@ flows:
       - name: Mock
         description: なし
       - name: 参照を持つスキーマ
-        description: 'sample の種類のスキーマが `$defs.entry` を持ち、`$defs.entry` は `summary` を `common.schema.yaml#/$defs/summary`（同じフォルダの別のファイル）で、`children.items` を `#/$defs/entry`（循環する参照）で指す。最上位の `properties.entries.items` は `#/$defs/entry`'
+        description: '別のファイルの定義と、自身を指す循環する定義を `$ref` で参照する sample のスキーマ'
         notes: 文書 1 は `entries` に入れ子の `children` を持ち、スキーマに合う
     flow: |-
       <!-- map: {"title": "正常系（$defs の中の相対パスの参照）"} -->
@@ -744,8 +744,8 @@ flows:
       - name: Mock
         description: なし
       - name: 参照を持つスキーマ
-        description: 'sample の種類のスキーマの最上位の `properties.tree` が `common.schema.yaml#/$defs/tree`（同じフォルダの別のファイル）を指し、`common.schema.yaml` の `$defs.tree` は `children.items` を `#/$defs/tree`（そのファイルの中で循環する参照）で指す。sample の種類のスキーマも、中身の違う `$defs.tree`（文字列）を持つ'
-        notes: 文書 1 は `tree` に入れ子の `children` を持ち、`common.schema.yaml` の `$defs.tree` に合う（sample の `$defs.tree` には合わない）
+        description: '別のファイルの中で循環する `$defs.tree` を参照するスキーマ'
+        notes: 文書 1 の入れ子の `children` は、共通の `$defs.tree` にのみ合う。sample のスキーマも、中身の違う同名の定義を持つ
     flow: |-
       <!-- map: {"title": "正常系（別のファイルの中で循環する参照）"} -->
 
@@ -771,7 +771,7 @@ flows:
       - name: Mock
         description: なし
       - name: 参照先の無いスキーマ
-        description: 'sample の種類のスキーマの `$defs.entry.properties.summary` が、無いファイル `missing.schema.yaml#/$defs/summary` を指す。最上位の `properties.entries.items` は `#/$defs/entry`'
+        description: 'sample のスキーマの定義が、無いファイルの定義を `$ref` で指す'
         notes: 文書 1 は `entries` に `summary` を持つ要素を持つ（検査が `$defs.entry` の参照へ当たる）
     flow: |-
       <!-- map: {"title": "正常系（スキーマの参照を解決できない）"} -->
@@ -800,9 +800,10 @@ flows:
       - name: ファイルの多い配信元
         description: sample に、管理用の YAML に記載していないファイル 500 件を範囲の glob に該当する場所へ配置して commit したもの
       - name: ワークツリー
-        description: project-index の起動後に `git worktree add` で作った sample の `.claude/worktrees/y`。文書 1 の `name` をクローン本体と変えてある
+        description: project-index の起動後に `git worktree add` で作った sample の `.claude/worktrees/y`
+        notes: 文書 1 の `name` をクローン本体と変えてある
       - name: 入力
-        description: '`worktree` に y のパス、1 回目は `view: ids`、2 回目は `view: summary`、3 回目は文書 1 の `view: full`'
+        description: '`worktree` に y を指定し、`view` を `ids`・`summary`・`full` に変えて 3 回呼ぶ'
     flow: |-
       <!-- map: {"title": "正常系（作った直後のワークツリー）"} -->
 
@@ -831,7 +832,7 @@ flows:
     summary: ワークツリーの読み込みが待ちの上限までに終了しなければ、読み込みを続けたまま読み込み中である旨を返却する
     setup:
       - name: Mock
-        description: project-index を起動する環境の `PATH` の先頭に、作業場所がワークツリー y の中のときだけ 3 秒待ってから本物の `git` を実行する `git` のスクリプトを配置する。端末の設定の `timeouts.source_load_sec` を 1 にする
+        description: ワークツリー y での git を 3 秒遅らせ、`timeouts.source_load_sec` を 1 にする
       - name: ワークツリー
         description: 正常系（作った直後のワークツリー）と同じワークツリー y
       - name: 入力
@@ -856,7 +857,9 @@ flows:
 
       <!-- /map -->
     expected:
-      - '1 回目が、送信してから 3 秒の内に `isError: true` で、`WorktreeLoadingError`、ワークツリー y のパス、読み込み中であることと、上限値（1 秒）・設定のキー `timeouts.source_load_sec` と、時間を空けて同じ呼び出しを送信する次の手を返却する'
+      - |-
+        1 回目が、送信してから 3 秒の内に `isError: true` で、
+        `WorktreeLoadingError`、ワークツリー y のパス、読み込み中であることと、上限値（1 秒）・設定のキー `timeouts.source_load_sec` と、時間を空けて同じ呼び出しを送信する次の手を返却する
       - 読み込み中の応答は、クローン本体の文書 1 を返却しない
       - 読み込み中の応答の後、同じ呼び出しが 30 秒の内にワークツリー y の文書 1 を返却する
       - サーバーのログの `文書を読み込んだ` の行のうち、`place` が `worktree` で `path` がワークツリー y のパスのものが 1 行だけ（読み込み中の呼び出しごとに読み込みを始め直していない）
@@ -865,7 +868,7 @@ flows:
     summary: '`ProjectIndexError` でない例外を、例外の型と内容を持つ `isError` の応答にする'
     setup:
       - name: Mock
-        description: 'project-index を起動する環境の `PATH` の先頭に、`ls-tree` の呼び出しのみ標準エラーに `fatal: ls-tree failed` を出して 128 で終わる `git` のスクリプトを配置する'
+        description: '`ls-tree` のみ 128 で失敗する `git` のスクリプトを `PATH` の先頭に配置する'
       - name: 入力
         description: '`ref` に sample の 1 つ前の commit、`view: summary`'
     flow: |-
@@ -895,9 +898,9 @@ flows:
         description: なし
       - name: ローカル運用の配信元
         description: 'Git のリポジトリの中の `storage.type: disk` の配信元。文書 1（`created`・`updated` を持つ）と文書 2（持たない）'
-        notes: id `company`。`scope.read` は `{company のクローン本体}/**`（ワークツリーを配信元のフォルダとみなさないため）。`.claude/worktrees/x` のワークツリーは project-index のファイルを持たない
+        notes: id `company`。`scope.read` はクローン本体の配下。ワークツリーは project-index のファイルを持たない
       - name: 入力
-        description: '`cwd` をワークツリー x にした `source: company`・`view: full`・`fields: [id, created, updated]`'
+        description: '`cwd` をワークツリー x にし、`view: full`・`fields: [id, created, updated]` で呼ぶ'
     flow: |-
       <!-- map: {"title": "正常系（disk の配信元をワークツリーの作業場所から引く）"} -->
 
@@ -951,10 +954,11 @@ flows:
       - name: Mock
         description: なし
       - name: ワークツリー
-        description: 'sample の `.claude/worktrees/x`。配信元の設定に、クローン本体に無い行 `notes`（`paths: [notes/*.yaml]`）と、その行の文書 `notes/N-1.yaml` を加えてある'
+        description: 'クローン本体に無い行 `notes` と、その行の文書 `notes/N-1.yaml` を持つワークツリー x'
         notes: サーバーを起動した後に加え、`reload` は呼ばない
       - name: 入力
-        description: 1 回目は `worktree` に x のパス、2 回目は `cwd` を x の中にして `worktree` を省く。どちらも `filter` は `kind` が `notes`
+        description: 1 回目は `worktree` に x のパス、2 回目は `cwd` を x の中にして `worktree` を省く
+        notes: どちらも `filter` は `kind` が `notes`
     flow: |-
       <!-- map: {"title": "正常系（ワークツリーにだけある行）"} -->
 
@@ -1006,14 +1010,15 @@ flows:
       - '`cwd` がクローン本体で `worktree` を省くと、これまでどおり文書を返す'
     test: test_error_when_worktree_config_invalid
   - name: 正常系（ワークツリーの設定でメタデータの対応を変えた）
-    summary: ワークツリーを読み込んだ後にワークツリーの `project-index.yaml` で行の `metadata` を変えると、次の呼び出しから変えた後の対応で共通のメタデータを返却する
+    summary: ワークツリーの設定の `metadata` を変えると、次の呼び出しから変更後の対応で返却する
     setup:
       - name: Mock
         description: なし
       - name: ワークツリー
-        description: sample の `.claude/worktrees/x`。文書 1 は列 `refs` に文書 2 を持ち、行の `metadata` は `related` を対応付けていない
+        description: sample の `.claude/worktrees/x`
+        notes: 文書 1 は列 `refs` に文書 2 を持ち、行の `metadata` は `related` を対応付けていない
       - name: 入力
-        description: '`worktree` に x のパス、`filter`（id が文書 1）・`fields: [related]`。1 回呼んだ後、ワークツリー x の `project-index.yaml` の行の `metadata` に `related: refs` を追加し（commit しない）、同じ入力でもう 1 回呼ぶ'
+        description: '1 回呼んだ後、x の設定の `metadata` に `related: refs` を追加し、同じ入力で再度呼ぶ'
     flow: |-
       <!-- map: {"title": "正常系（ワークツリーの設定でメタデータの対応を変えた）"} -->
 
@@ -1039,15 +1044,15 @@ flows:
       - クローン本体を指す呼び出しは、続けて呼んでも文書 1 の `related` が空
     test: test_normal_when_worktree_metadata_changed
   - name: 正常系（ワークツリーの設定で読み取りの検査を変えた）
-    summary: 'ワークツリーで `on: [read]` の検査のスクリプトや validators の行を変えると、文書が変わらなくても次の呼び出しから変えた後の検査の違反を `notes` に返却する'
+    summary: 'ワークツリーの検査のスクリプトか行を変えると、次の呼び出しから変更後の違反を返却する'
     setup:
       - name: Mock
         description: なし
       - name: ワークツリー
-        description: 'sample の `.claude/worktrees/x`。文書 1 の行の `validators` に `on: [read]` の検査 `check` を持ち、`check` の `run` は `scripts/check.py`（違反を出さない）を動かす'
+        description: '文書 1 の行に、違反を出さない `on: [read]` の検査 `check` を持つワークツリー x'
         notes: クローン本体の設定とスクリプトは、ワークツリーと同じ内容で commit してある
       - name: 入力
-        description: '`worktree` に x のパス、`filter`（id が文書 1）。1 回呼んだ後、ワークツリー x の `scripts/check.py` を違反 `rule-a` を出す内容に書き換えて 2 回目を呼び、続けてワークツリー x の `project-index.yaml` の `check` の `run` を、違反 `rule-b` を出す `scripts/check_b.py` に変えて 3 回目を呼ぶ'
+        description: '1 回呼んだ後、スクリプトの内容、検査の `run` の順に変え、変えるたびに呼ぶ'
         notes: どれも commit しない。文書 1 は変えない
     flow: |-
       <!-- map: {"title": "正常系（ワークツリーの設定で読み取りの検査を変えた）"} -->
@@ -1084,7 +1089,7 @@ flows:
       - name: Mock
         description: なし
       - name: 本文のファイルを持つ行
-        description: "sample の行 `notes`（`paths: [notes/index.yaml]`・`records: items`・`body_file: path`）。`items[0]` の n1 は `path: n1.md` で `notes/n1.md` を指し、`items[1]` は `path` の列を持たず、`items[2]` の n3 は `path: ''`、`items[3]` の n4 と `items[4]` の n5 は無いファイル（`n4.md`・`n5.md`）を指す"
+        description: "行 `notes` の 5 つの要素で、本文のファイルの有無と `path` の列の有無を変える"
         notes: 行のスキーマは `path` を必須にしない。`items[1]` は `id`・`name` の列を持たない
       - name: 入力
         description: '`filter`: `kind` が `notes`、`view: full`、`format: json`'
@@ -1107,7 +1112,9 @@ flows:
       <!-- /map -->
     expected:
       - '`items` が n1・`items[1]`・n3 の 3 件で、n4・n5 を含まない'
-      - n1 の本文は `notes/n1.md` の内容で `path` は `notes/n1.md` の絶対パス。`items[1]`・n3 の本文は要素を YAML に書き出した文字列で、`path` は `notes/index.yaml` の絶対パス、`scope` は `section`
+      - |-
+        n1 の本文は `notes/n1.md` の内容で `path` は `notes/n1.md` の絶対パス。
+        `items[1]`・n3 の本文は要素を YAML に書き出した文字列で、`path` は `notes/index.yaml` の絶対パス、`scope` は `section`。
       - '`items[1]` の文書の `id` と `name` が `notes/index.yaml#1`'
       - '`notes` に `notes/index.yaml` の本文のファイルが無い要素の知らせが、件数 2 と先頭の要素（`items[3]`）の詳細を持つ 1 行だけある'
       - '`isError` ではない'
@@ -1118,9 +1125,10 @@ flows:
       - name: Mock
         description: なし
       - name: 配信元
-        description: '`sources: []` で加わった組み込みの配信元 `project-index`（クローンのコピーの `docs/flowchart/` に、判定フローチャート `flowchart-metadata-draft`・`flowchart-metadata-related`・`flowchart-metadata-alias`）'
+        description: '組み込みの配信元 `project-index`。判定フローチャートを 3 件持つ'
       - name: 入力
-        description: '`source: project-index`, `outside_scope: true`, `filter: id eq [flowchart-metadata-draft, flowchart-metadata-related]`, `view: full`。`cwd` はどの配信元にも該当しないフォルダ'
+        description: '`outside_scope: true` で 2 つの ID を `view: full` で取得する'
+        notes: '`cwd` はどの配信元にも該当しないフォルダ'
     flow: |-
       <!-- map: {"title": "正常系（組み込みの配信元を参考に読む）"} -->
 
@@ -1150,7 +1158,8 @@ flows:
       - name: 配信元
         description: '[文書の書き込み](id:IF-6) の正常系（直コミットする）の配信元。develop のワークツリーにだけ文書 d1 がある'
       - name: 入力
-        description: '1 回目は `source: sample`、2 回目は `source: sample` と `worktree`（ワークツリー x）。`cwd` は手元の作業場所'
+        description: '1 回目は `source: sample`、2 回目は `source: sample` と `worktree`（ワークツリー x）'
+        notes: '`cwd` は手元の作業場所'
     flow: |-
       <!-- map: {"title": "正常系（直コミットを呼べる作業場所から読む）"} -->
 
@@ -1177,7 +1186,7 @@ flows:
       - name: Mock
         description: なし
       - name: 配列の中のオブジェクト
-        description: 'sample の種類のスキーマが `uses` を `{type: array, items: {type: object, properties: {id: {type: string}}}}` で持つ。文書 1 が `uses: [{id: compare}, {id: list}]`、文書 2 が `uses: [{id: compare-x}]` を持つ'
+        description: 'オブジェクトの配列 `uses` を持つスキーマと、`id` が `compare`・`compare-x` などの文書 2 件'
       - name: 入力
         description: '`filter` が `uses[].id` の `eq` `compare`'
     flow: |-
@@ -1206,7 +1215,7 @@ flows:
       - name: Mock
         description: なし
       - name: スキーマの合成と循環する参照
-        description: "sample の種類のスキーマが、最上位の `allOf` の要素に `properties.top: {type: string}`、`a: {allOf: [{type: object, properties: {x: {type: string}}}]}`、`b: {anyOf: [{type: object, properties: {y: {type: string}}}, {type: \"null\"}]}`、`c: {oneOf: [{type: object, properties: {z: {type: string}}}, {type: string}]}`、`tree: {$ref: '#/$defs/node'}` を持ち、`$defs.node` は `properties.name: {type: string}` と `properties.children: {type: array, items: {$ref: '#/$defs/node'}}` を持つ。文書 1 が `top: t1`・`a.x: x1`・`b.y: y1`・`c.z: z1`・`tree: {name: root, children: [{name: leaf}]}`、文書 2 が `top: t2`・`b: null`・`c: s` を持つ"
+        description: "`allOf`・`anyOf`・`oneOf` と循環する `$ref` を持つスキーマと、値の異なる文書 2 件"
       - name: 入力
         description: '`filter` が `a.x` の `eq` `x1`'
     flow: |-
@@ -1225,7 +1234,9 @@ flows:
       <!-- /map -->
     expected:
       - '`a.x` が `x1` の `eq` の条件で文書 1 を返却する'
-      - '`top`・`b.y`・`c.z`・`tree.name`・`tree.children[].name` を `filter`・`order_by`・`group_by`・`fields` で受け付ける（`top` の `t1` の `eq` は文書 1、`tree.children[].name` の `leaf` の `eq` は文書 1 を返却する）'
+      - |-
+        `top`・`b.y`・`c.z`・`tree.name`・`tree.children[].name` を `filter`・
+        `order_by`・`group_by`・`fields` で受け付ける（`top` の `t1` の `eq` は文書 1、`tree.children[].name` の `leaf` の `eq` は文書 1 を返却する）
       - '`view: count, group_by: b.y` が `y1` 1・（なし）1 を返却する'
       - '`tree.children[].children[].name` は「知らない項目です」の `InvalidArgumentError` にする'
     test: test_normal_when_schema_composition_keys
@@ -1259,16 +1270,16 @@ flows:
       - 全ての呼び出しが `isError` を持たずに文書を返す
     test: test_normal_when_many_worktrees_loaded
   - name: 正常系（既定の検索から除く文書）
-    summary: '行の `search_exclude` に該当する文書を既定の結果から除き、`include_excluded: true` のときだけ除外の表示を付けて返却する'
+    summary: '`search_exclude` に該当する文書を既定で除き、`include_excluded: true` で表示を付けて返却する'
     setup:
       - name: Mock
         description: なし
       - name: 文書
-        description: 'sample の `assets/` に `a1.yaml`（id `a1`・`state: active`）・`a2.yaml`（id `a2`・`state: inactive`）'
+        description: 'sample の `assets/` に、`state` が `active` の a1 と `inactive` の a2'
       - name: 文書の行
-        description: '行 `assets`（`paths: [assets/*.yaml]`・`metadata: {status: state}`・`search_exclude: {field: status, op: eq, values: [inactive]}`）'
+        description: '行 `assets` は `status` を `state` から取り、`inactive` を `search_exclude` で除く'
       - name: 入力
-        description: '1 回目は `filter` が `kind` が `assets`、2 回目は `id` が `a2`、3 回目は 1 回目に `include_excluded: true` を加える、4 回目は `group_by: status`'
+        description: '種類で絞る・ID で絞る・`include_excluded: true` を加える・`group_by: status` の 4 回'
     flow: |-
       <!-- map: {"title": "正常系（既定の検索から除く文書）"} -->
 
@@ -1307,10 +1318,10 @@ flows:
       - name: Mock
         description: なし
       - name: SQLite のデータベース
-        description: 'sample のクローン本体の `data/notes.db`（Git で追跡しない）。表 `notes` に `n1`（`tags: ["game"]`・`aliases: ["実況"]`）と `n2`（`tags: ["talk"]`）'
+        description: 'Git で追跡しない `data/notes.db`。表 `notes` に、タグの異なる n1・n2'
         notes: '`tags`・`aliases` は JSON の配列の文字列の列'
       - name: 文書の行
-        description: 'sample の行 `notes_db`（`sqlite: {file: data/notes.db, table: notes, columns: [...]}`・`metadata: {name: title, description: summary}`・`alias_type: term`）'
+        description: 'sample の行 `notes_db`。`sqlite`・`metadata`・`alias_type: term` を持つ'
         notes: '`tags`・`aliases` の列は `type: json`'
       - name: ワークツリー
         description: sample のワークツリー x（`data/notes.db` を持たない）
@@ -1346,13 +1357,13 @@ flows:
       - name: Mock
         description: なし
       - name: SQLite のデータベース
-        description: '`data/notes.db` の表 `notes` に、JSON の文字列の列 `stats`・`actions`・`labels`・`tree`・`menu` を持つ行 `n1`・`n2`・`n3`'
-        notes: '`n1` は `stats: {"count": 9, "projects": ["game"]}`・`actions: [{"issue": {"number": 12}}]`・`labels: ["draft"]`・`tree: {"name": "root", "children": [{"name": "leaf"}]}`・`menu: {"label": "top", "children": [{"label": "sub"}]}`、`n2` は `stats: {"count": 10, "projects": ["game", "talk"]}`・`actions: []`・`labels: ["done"]`、`n3` は `stats: {"count": "many"}` で、記載の無い列は `NULL`'
+        description: '表 `notes` に、JSON の列 `stats`・`actions`・`labels`・`tree`・`menu` を持つ 3 行'
+        notes: '`stats.count` は n1 が 9、n2 が 10、n3 が文字列。`actions` は n1 のみ要素を持つ'
       - name: 文書の行
-        description: 'sample の行 `notes_db`。`stats`・`actions`・`tree`・`menu` の `json.schema` を宣言し、`labels` は宣言しない'
-        notes: '`stats` は `{type: object, properties: {count: {type: integer}, projects: {type: array, items: {type: string}}}}`、`actions` は `{type: array, items: {type: object, properties: {issue: {type: object, properties: {number: {type: integer}}}}}}`。`tree` と `menu` は、どちらも同じ名前の定義 `$defs.node` を持ち、`{$ref: "#/$defs/node"}` で指す。定義は自分自身の配列 `children` を持ち、`tree` は文字列のキー `name`、`menu` は文字列のキー `label` を持つ'
+        description: 'sample の行 `notes_db`。`labels` を除く 4 つの JSON の列の構造を宣言する'
+        notes: '`tree` と `menu` は、キーの異なる同じ名前の循環する定義 `$defs.node` を持つ'
       - name: 入力
-        description: '`stats.count` が `gte` で `10`・`stats.projects` が `eq` で `talk`・`actions[].issue.number` が `exists`・`filter`（`kind` が `eq` で `notes_db`）を加えた `order_by: [{field: stats.count, direction: desc}]` と `fields: [stats.count]`・`filter`（`kind` が `eq` で `notes_db`）を加えた `group_by: stats.projects`・`tree.children[].name` が `eq` で `leaf`・`menu.children[].label` が `eq` で `sub`・`labels` が `eq` で `draft`'
+        description: 'JSON 列内のキーを、`filter`・`order_by`・`group_by`・`fields` に 1 つずつ指定する'
     flow: |-
       <!-- map: {"title": "正常系（JSON 列内のキー）"} -->
 
@@ -1392,7 +1403,7 @@ flows:
       - name: 文書の行
         description: 正常系（JSON 列内のキー）と同じ `data/notes.db` と行 `notes_db`
       - name: 入力
-        description: '`stats.cnt` を指定した `filter`・`order_by`・`group_by` の 3 回と、`labels.name`・`tree.label` を指定した `filter` の 2 回'
+        description: '宣言に無いキーを `filter`・`order_by`・`group_by`、構造の無い列のキーを `filter` に指定する'
     flow: |-
       <!-- map: {"title": "異常系（JSON 列の宣言に無いキー・InvalidArgumentError）"} -->
 
@@ -1408,7 +1419,9 @@ flows:
 
       <!-- /map -->
     expected:
-      - '`stats.cnt` を指定した 3 回が、それぞれ `isError: true` で、`filter.field`・`order_by[0].field`・`group_by` のパスと、`知らない項目です（stats.cnt）` と、`describe(source, kind)` の案内を返却する'
+      - |-
+        `stats.cnt` を指定した 3 回が、それぞれ `isError: true` で、
+        `filter.field`・`order_by[0].field`・`group_by` のパスと、`知らない項目です（stats.cnt）` と、`describe(source, kind)` の案内を返却する
       - '`labels.name` を指定した `filter` が、同じく `isError: true` を返却する'
       - '`menu` の宣言のみが持つキーを指す `tree.label` の `filter` が、同じく `isError: true` を返却する'
     test: test_error_when_json_column_key_undeclared
@@ -1488,7 +1501,7 @@ flows:
       - name: 文書
         description: sample にタグ `topic:演出` を持つ文書 `r1`〜`r6` と、タグを持たない `r7`
       - name: 入力
-        description: '`filter` が `tags` が `topic:演出`、`order_by: [{field: @random}]`、`seed: 7`、`limit: 2`。続きは同じ引数と `cursor`。最後は `seed` を省く'
+        description: '`@random` と `seed: 7`、`limit: 2` で取得し、`cursor` で続ける。最後は `seed` を省く'
         notes: 期待する順は、制約の「無作為の並び」のハッシュをテストの中で計算する
     flow: |-
       <!-- map: {"title": "正常系（無作為の並び）"} -->
@@ -1531,7 +1544,13 @@ flows:
       - name: 文書
         description: sample にタグ `topic:演出` を持つ文書 `r1`〜`r3`
       - name: 入力
-        description: 'どの呼び出しも `session_id: s1`。1 回目は `id` が `r1` を `view: full`。2 回目は `tags` が `topic:演出` を `exclude_seen: true`・`view: summary`。3 回目は 2 回目を `view: full`・`limit: 1` にしたもの。4 回目は 3 回目と同じ引数と `cursor`。5 回目は 3 回目から `limit` を除いたもの'
+        description: '同じ会話で r1 を取得した後、`exclude_seen: true` で `view`・`limit`・`cursor` を変えて呼ぶ'
+      - name: 入力（1 回目）
+        description: 'ID が r1 を `view: full`'
+      - name: 入力（2 回目）
+        description: 'タグが `topic:演出` を `exclude_seen: true`・`view: summary`'
+      - name: 入力（3〜5 回目）
+        description: '3: 2 回目を `view: full`・`limit: 1` に変更、4: 3 回目に `cursor` を追加、5: 3 回目から `limit` を削除'
     flow: |-
       <!-- map: {"title": "正常系（返却済みの除外）"} -->
 
@@ -1559,7 +1578,9 @@ flows:
       <!-- /map -->
     expected:
       - '2 回目が `r2`・`r3` を返却し、`total_count: 2`・`seen_excluded_count: 1` を持ち、`notes` に `exclude_seen` を省くと除かずに取得できることを出す'
-      - '3 回目が `r2` の本文と `next_cursor` を返却し、4 回目が `r3` の本文を返却する。4 回目の前に `r1` を `repeat_seen: true` で参照すると、4 回目は `InvalidArgumentError` を返却し、`fix` に 1 ページ目から再取得することを持つ'
+      - |-
+        3 回目が `r2` の本文と `next_cursor` を返却し、4 回目が `r3` の本文を返却する。
+        4 回目の前に `r1` を `repeat_seen: true` で参照すると、4 回目は `InvalidArgumentError` を返却し、`fix` に 1 ページ目から再取得することを持つ。
       - '5 回目が文書を返却せず、`total_count: 0`・`seen_excluded_count: 3` を持つ'
       - '2 回目と同じ条件の `view: count` は 2 件、`group_by: kind` は `r1` を数えない'
       - '`r1` のファイルを変えた後の 2 回目と同じ呼び出しは `r1` も返却する'
@@ -1577,7 +1598,7 @@ flows:
       - name: Mock
         description: なし
       - name: 入力
-        description: '1 回目は `order_by: [{field: @random}, {field: id}]`。2 回目は `order_by` を省いて `seed: 7`。3 回目は `order_by: [{field: @random}]`・`seed: -1`。4 回目は `group_by: @random`'
+        description: '`@random` と別のキーの併用・`seed` のみ・負の `seed`・`group_by: @random` の 4 回'
     flow: |-
       <!-- map: {"title": "異常系（無作為の並びの誤った指定・InvalidArgumentError）"} -->
 
@@ -1607,7 +1628,7 @@ flows:
       - name: Mock
         description: なし
       - name: 配信元
-        description: '`documents[0]`（種類 `rules`）は正しいスキーマ、`documents[1]`（種類 `specs`）の `schema` は YAML として読み込めないファイルを指す partial'
+        description: '種類 `specs` の `schema` のみが、YAML として読み込めないファイルを指す partial'
       - name: 入力
         description: '`source: partial`, `filter: {field: kind, op: eq, values: [rules, specs]}`'
     flow: |-
@@ -1635,12 +1656,18 @@ flows:
       - name: Mock
         description: なし
       - name: サンプルの配信元
-        description: 正常系と同じ sample に文書 3 を追加する。文書 1 の `related` は 3 要素で、2 要素が文書 2 を `type` と `when` を変えて指し、1 要素が文書 3 を指す。文書 2 は `related` を持たない
+        description: 文書 1 の `related` の 3 要素のうち、2 要素が文書 2 を、1 要素が文書 3 を指す
       - name: 入力
-        description: '1 回目は `view: summary`、2 回目は `view: full`、3 回目は `view: full` と `fields: [related]`、4 回目は `view: full` と `exclude_fields: [related]`、5 回目は `view: full` と `format: json`、6 回目は many を指す `view: full`・`limit: 20`・`max_chars: 20000`'
+        description: '`view`・`fields`・`exclude_fields`・`format` を変えて 5 回呼び、6 回目は many を指す'
+      - name: 入力（1〜3 回目）
+        description: '1: `view: summary`、2: `view: full`、3: `view: full`・`fields: [related]`'
+      - name: 入力（4〜5 回目）
+        description: '4: `view: full`・`exclude_fields: [related]`、5: `view: full`・`format: json`'
+      - name: 入力（6 回目）
+        description: 'many を指す `view: full`・`limit: 20`・`max_chars: 20000`'
       - name: 関連の多い配信元
-        description: 6 回目のための配信元 many。文書 20 件がそれぞれ 300 字の本文と 45 要素の `related` を持ち、各要素は参照先の文書 5 件のどれかを `to` に、100 字の `when` と要素ごとに異なる `item` を持つ
-        notes: 縮めなければ `related` のみで 1 文書あたり 4,500 字を超え、最初の 5 件で 20,000 字に達する。縮めると 1 文書あたり本文と参照先の ID 5 件とそのほかのメタデータで 1,000 字に収まる
+        description: 配信元 many。300 字の本文と 45 要素の `related` を持つ文書 20 件
+        notes: 縮めなければ 5 件で 20,000 字に達し、縮めると 1 文書が 1,000 字に収まる
     flow: |-
       <!-- map: {"title": "正常系（関連を縮める）"} -->
 
@@ -1666,8 +1693,12 @@ flows:
       <!-- /map -->
     expected:
       - 1 回目の表に `related` の列があり、文書 1 の行は `{文書 2 の ID}, {文書 3 の ID}（3 件）`、文書 2 の行は空
-      - '2 回目の文書 1 の項目の箇条書きに `- related: {文書 2 の ID}, {文書 3 の ID}（3 件）` の行があり、箇条書きに `type`・`when` の値が無い（本文の YAML は文書のファイルのまま）。文書 2 の箇条書きに `related` の行が無い'
-      - '1 回目と 2 回目の `notes` に、`related` を参照先の ID と件数のみで返却したことと、`fields: ["related"]` か `trace_related` で `type`・`when`・`item` を取得できることが 1 行ある'
+      - |-
+        2 回目の文書 1 の項目の箇条書きに `- related: {文書 2 の ID}, {文書 3 の ID}（3 件）` の行があり、箇条書きに `type`・`when` の値が無い（本文の YAML は文書のファイルのまま）。
+        文書 2 の箇条書きに `related` の行が無い。
+      - |-
+        1 回目と 2 回目の `notes` に、`related` を参照先の ID と件数のみで返却したことと、
+        `fields: ["related"]` か `trace_related` で `type`・`when`・`item` を取得できることが 1 行ある
       - 3 回目の文書 1 の `related` が 3 要素の `to`・`type`・`when` を持ち、`notes` に 2 回目の通知が無い
       - 4 回目の文書 1 の項目の箇条書きに `related` の行が無く（本文の YAML は文書のファイルのまま）、`notes` に 2 回目の通知が無い
       - 5 回目の文書 1 の `values.related` が `[{文書 2 の ID}, {文書 3 の ID}]`、`related_count` が 3
@@ -1679,8 +1710,8 @@ flows:
       - name: Mock
         description: なし
       - name: 参照と同じ階層にキーを持つスキーマ
-        description: 'sample の種類のスキーマが、最上位に `$ref: common.schema.yaml#/$defs/note`（同じフォルダの別のファイル）と `properties: {type: {const: effect}, extra: {type: string}}` を並べて持つ。`common.schema.yaml` の `$defs.note` は、文書が持つ全てのキー（`extra` を除く）の `properties` と `additionalProperties: false` を持ち、`type` は文字列'
-        notes: '文書 1 は `type: effect` で `extra` を持たず、スキーマに合う。文書 2 は `type: other`、文書 3 は `type: effect` で `extra` を持つ'
+        description: '`$ref` と `properties` を最上位に並べたスキーマ。参照先は `additionalProperties: false`'
+        notes: '文書 1 はスキーマに合い、文書 2 は `type` が異なり、文書 3 は `extra` を持つ'
     flow: |-
       <!-- map: {"title": "正常系（$ref と同じ階層のキー）"} -->
 
@@ -1752,7 +1783,8 @@ flows:
       - name: Mock
         description: なし
       - name: ワークツリー
-        description: sample の `.claude/worktrees/y`。種類のスキーマの `name` が、別のファイル `common.schema.yaml` の定義を `$ref` で指す
+        description: sample の `.claude/worktrees/y`
+        notes: 種類のスキーマの `name` が、別のファイル `common.schema.yaml` の定義を `$ref` で指す
       - name: 参照先の変更
         description: '1 回目の呼び出しの後に、y の `common.schema.yaml` の定義に `maxLength: 1` を加える'
         notes: 種類のスキーマのファイルは変更しない
@@ -1787,9 +1819,11 @@ flows:
       - name: Mock
         description: なし
       - name: ワークツリー
-        description: 同じ commit から作った sample の `.claude/worktrees/x` と `.claude/worktrees/y`。y の文書 1 の `name` のみを、commit せずに変更してある
+        description: 同じ commit から作った sample の `.claude/worktrees/x` と `.claude/worktrees/y`
+        notes: y の文書 1 の `name` のみを、commit せずに変更してある
       - name: 管理用の YAML
-        description: 本文のファイルを持つ `records` の行 `code`。要素は 3 件で、y では 1 件目の `description` のみを変更し、2 件目の本文のファイルのみを変更してある
+        description: 本文のファイルを持つ `records` の行 `code`
+        notes: 要素は 3 件で、y では 1 件目の `description` のみを変更し、2 件目の本文のファイルのみを変更してある
       - name: 入力
         description: '`worktree` に x のパス、続けて y のパス、`view: full`'
     flow: |-
@@ -1824,9 +1858,9 @@ flows:
       - name: Mock
         description: なし（保存先を使用できるアプリと、保存先と同じ名前のフォルダを配置して使用できないアプリの 2 つを、同じ配信元で起動する）
       - name: 文書
-        description: 本文か値に、全角の英数字・大文字と小文字・`ß`・半角カナ・1 文字と 2 文字の単語・改行をまたぐ文字列・`%` と `_`・値と値の境目でつながる文字列を持つ文書と、どれも持たない文書
+        description: 文字種・正規化・改行・値の境目など、照合の差が出る文字列を持つ文書と、持たない文書
       - name: 入力
-        description: 項目が `body`・`*`・`name` の条件を、`contains`・`eq`・`prefix`・`suffix`・`not_contains`・`ne`・`regex`・`glob`・`exists` と、`case_sensitive` の `true`・`false`、`match` の `any`・`all`、`and`・`or`・`not` の組み合わせで指定する
+        description: 3 種類の項目に、全ての `op` と `case_sensitive`・`match`・論理演算を組み合わせる
     flow: |-
       <!-- map: {"title": "正常系（絞り込みと照合の結果が一致する）"} -->
 
@@ -1909,11 +1943,12 @@ flows:
     summary: ほかの配信元のワークツリーの読み込みが終了しない間も、待たずに返却する
     setup:
       - name: Mock
-        description: project-index を起動する環境の `PATH` の先頭に、作業場所が heavy のワークツリーの中のときだけ、解除のファイルができるまで待ってから本物の `git` を実行する `git` のスクリプトを配置する
+        description: heavy のワークツリーでの git のみ、解除まで待たせるスクリプトを `PATH` の先頭に置く
       - name: 配信元
         description: sample と、作った直後のワークツリーを持つ heavy
       - name: 入力
-        description: heavy のワークツリーを指す呼び出しを送信し、応答を待たずに sample の `search_docs` を送信する。sample の応答の後に解除のファイルを配置する
+        description: heavy のワークツリーを指す呼び出しを送信し、応答を待たずに sample の `search_docs` を送信する
+        notes: sample の応答の後に解除のファイルを配置する
     flow: |-
       <!-- map: {"title": "正常系（ほかの配信元の読み込み中）"} -->
 
@@ -1943,7 +1978,8 @@ flows:
       - name: 保存先
         description: テストが別の接続で保存先の書き込みのロックを取得し、`search_docs` の応答の後に解放する
       - name: 入力
-        description: '`worktree` に x のパス。解放の後、保存先に x の文書の解析結果が保存されるまで待ってから停止し、同じ状態のフォルダで再び起動して同じ呼び出しを送信する'
+        description: '`worktree` に x のパス'
+        notes: 解放の後、保存先に x の文書の解析結果が保存されるまで待ってから停止し、同じ状態のフォルダで再び起動して同じ呼び出しを送信する
     flow: |-
       <!-- map: {"title": "正常系（解析結果の保存を待ちきれない）"} -->
 
@@ -1973,7 +2009,8 @@ flows:
       - name: Mock
         description: sample の行の読み込みを、テストが合図を出すまで止まるものに差し替える。端末の設定の `timeouts.source_load_sec` を 1 にする
       - name: 入力
-        description: '`source` に sample、`view: summary`。1 回目の応答の後に合図を出し、行の読み込みの終了を `status` で確認してから同じ呼び出しを送信する'
+        description: '`source` に sample、`view: summary`'
+        notes: 1 回目の応答の後に合図を出し、行の読み込みの終了を `status` で確認してから同じ呼び出しを送信する
     flow: |-
       <!-- map: {"title": "異常系（配信元の読み込み中・SourceLoadingError）"} -->
 
@@ -1994,7 +2031,9 @@ flows:
 
       <!-- /map -->
     expected:
-      - '1 回目が、送信してから 3 秒の内に `isError: true` で、`SourceLoadingError`、読み込み中の配信元の ID `sample`、上限値（1 秒）・設定のキー `timeouts.source_load_sec` と、時間を空けて同じ呼び出しを送信する次の手を返却する'
+      - |-
+        1 回目が、送信してから 3 秒の内に `isError: true` で、
+        `SourceLoadingError`、読み込み中の配信元の ID `sample`、上限値（1 秒）・設定のキー `timeouts.source_load_sec` と、時間を空けて同じ呼び出しを送信する次の手を返却する
       - 合図の後の同じ呼び出しが sample の文書を返却する
       - sample の行の読み込みは 1 回のみ（待ちの上限を過ぎても読み込みを始め直さない）
     test: test_error_when_source_loading
@@ -2012,9 +2051,16 @@ tags:
 aliases:
   - 'search_docs'
 identifier: search_docs
-permissions: 対象の配信元の `scope.read` か `scope.write` に `cwd` が当たること。端末の設定の `sources[].direct_commit` の呼べる作業場所に `cwd` が該当するときは、その配信元のコミットするブランチ（`direct_commit.branch` と `direct_commit.branches[]`）を指すワークツリーだけを参照できる。直コミットの設定に直コミットだけを断る違反がある配信元は、呼べる作業場所からも参照できない
+permissions: |-
+  対象の配信元の `scope.read` か `scope.write` に `cwd` が当たること。
+  端末の設定の `sources[].direct_commit` の呼べる作業場所に `cwd` が該当するときは、
+  その配信元のコミットするブランチ（`direct_commit.branch` と `direct_commit.branches[]`）を指すワークツリーだけを参照できる。
+  直コミットの設定に直コミットだけを断る違反がある配信元は、呼べる作業場所からも参照できない。
 idempotent: true
-side_effects: '会話キー（`session_id`・`agent_id`）ごとに、本文を返した文書（`sections`・`lines` を渡した呼び出しを除く）の id・ハッシュ・返した時点の内容を `state_dir` に記録する（`list_changes` の前回読んだ時点に使う）。文書のファイルは変えない。'
+side_effects: |-
+  会話キー（`session_id`・`agent_id`）ごとに、
+  本文を返した文書（`sections`・`lines` を渡した呼び出しを除く）の id・ハッシュ・返した時点の内容を `state_dir` に記録する（`list_changes` の前回読んだ時点に使う）。
+  文書のファイルは変えない。
 callers:
   - SC-6#scenarios[正常シナリオ]
   - SC-6#scenarios[正常シナリオ（使われているタグを数える）]
@@ -2038,7 +2084,7 @@ request:
     default: なし（作業中の配信元）
     location: argument
     description: 配信元の ID（端末の設定の `sources[].id`）
-    notes: 配列か `*`（参照できる全配信元）も受ける
+    constraints: 配列か `*`（参照できる全配信元）も受ける
   - name: ref
     type: str
     required: false
@@ -2058,26 +2104,34 @@ request:
     required: false
     default: なし（全件）
     location: argument
-    description: '条件の木。`Group` は `{and: [...]}`・`{or: [...]}`・`{not: Group | Condition}` のどれか 1 つのキーだけを持つ、`Condition` は `{field, op, values, match, case_sensitive}`'
-    constraints: 入れ子の深さは制限しない
+    description: '絞り込みの条件の木'
+    constraints: |-
+      条件の木。
+      `Group` は `{and: [...]}`・`{or: [...]}`・`{not: Group | Condition}` のどれか 1 つのキーだけを持つ、
+      `Condition` は `{field, op, values, match, case_sensitive}`。
+      入れ子の深さは制限しない。
   - name: filter.field
     type: str
     required: true
     location: argument
-    description: メタデータのキー・種類ごとの項目（スキーマの配列の中のオブジェクトのキーは `{配列のキー}[].{キー}`）・`body`・`*`（全項目）・計算項目（`@chars`・`@path`・`@sections`）
+    description: 比べる項目
+    constraints: メタデータのキー・種類ごとの項目（スキーマの配列の中のオブジェクトのキーは `{配列のキー}[].{キー}`）・`body`・`*`（全項目）・計算項目（`@chars`・`@path`・`@sections`）
   - name: filter.op
     type: Literal['eq', 'ne', 'prefix', 'suffix', 'contains', 'not_contains', 'regex', 'glob', 'gt', 'gte', 'lt', 'lte', 'exists', 'not_exists']
     required: true
     location: argument
     description: 比べ方
-    notes: '`regex` は値の各行に適用する（`^`・`$` は各行の先頭・末尾。値全体の先頭・末尾は `\A`・`\Z`）。パターンには正規化をかけず、`case_sensitive: false` は `re.IGNORECASE` と NFKC にした値で比べる。`glob` は値全体に適用し、`**` は `/` をまたぎ、`*`・`?` は `/` をまたがない'
+    constraints: |-
+      `regex` は値の各行に適用する（`^`・`$` は各行の先頭・末尾。値全体の先頭・末尾は `\A`・`\Z`）。
+      パターンには正規化をかけず、`case_sensitive: false` は `re.IGNORECASE` と NFKC にした値で比べる。
+      `glob` は値全体に適用し、`**` は `/` をまたぎ、`*`・`?` は `/` をまたがない。
   - name: filter.values
     type: list[str]
     required: false
     default: なし（`exists`・`not_exists` だけ省ける）
     location: argument
     description: 比べる値。数値・日付は項目の型で解釈する
-    notes: 日付は `today`・`-7d` も受ける
+    constraints: 日付は `today`・`-7d` も受ける
   - name: filter.match
     type: Literal['any', 'all']
     required: false
@@ -2095,7 +2149,8 @@ request:
     required: false
     default: '`summary`'
     location: argument
-    description: '`ids` は ID だけ、`summary` は共通のメタデータ（`related` は参照先の ID と件数のみ）、`full` は本文込み、`count` は件数だけ'
+    description: '返却する項目の量'
+    constraints: '`ids` は ID だけ、`summary` は共通のメタデータ（`related` は参照先の ID と件数のみ）、`full` は本文込み、`count` は件数だけ'
   - name: fields
     type: list[str]
     required: false
@@ -2114,14 +2169,14 @@ request:
     default: 'なし（`id` の昇順。`filter` が `id` の `eq` の条件 1 つなら、その `values` の順）'
     location: argument
     description: 並べ替え。先のキーが優先
-    notes: '`@chars` で文字数順、`@matches` でよく当たる順、`@random` で種（`seed`）から決定する無作為の順。日時が空の文書は末尾'
+    constraints: '`@chars` で文字数順、`@matches` でよく当たる順、`@random` で種（`seed`）から決定する無作為の順。日時が空の文書は末尾'
   - name: group_by
     type: str
     required: false
     default: なし
     location: argument
     description: 指定した項目の値ごとの件数を返す
-    notes: 配列の項目は要素ごとに数える。どの項目も、条件の比較と同じ正規化（NFKC と `casefold`）をした値でまとめ、表記だけが違う値を 1 つに数える。1 つの文書に付いた同じ値は 1 件と数える
+    constraints: 配列の項目は要素ごとに数える。どの項目も、条件の比較と同じ正規化（NFKC と `casefold`）をした値でまとめ、表記だけが違う値を 1 つに数える。1 つの文書に付いた同じ値は 1 件と数える
   - name: limit
     type: int
     required: false
@@ -2160,7 +2215,9 @@ request:
     default: なし
     location: argument
     description: 本文の代わりに、条件に該当した行と前後の行だけを行番号つきで返却する
-    notes: 当たった行は、条件の `body`・`*` の `eq`・`prefix`・`suffix`・`contains`・`regex` と同じ判定で行ごとに探す（`eq`・`prefix`・`suffix` は行の部分一致。`case_sensitive` も条件と同じ）
+    constraints: |-
+      当たった行は、条件の `body`・`*` の `eq`・
+      `prefix`・`suffix`・`contains`・`regex` と同じ判定で行ごとに探す（`eq`・`prefix`・`suffix` は行の部分一致。`case_sensitive` も条件と同じ）
   - name: repeat_seen
     type: bool
     required: false
@@ -2179,21 +2236,21 @@ request:
     default: なし（作業場所なし。どの `scope` にも当たらない）
     location: argument
     description: セッションの作業場所
-    notes: PreToolUse のフックがセッションの作業場所で上書きし、エージェントが指定した値は使わない。ツールの入力のスキーマの `description` にも同じことと、ワークツリーは `worktree` で指すことを載せる
+    constraints: PreToolUse のフックがセッションの作業場所で上書きし、エージェントが指定した値は使わない。ツールの入力のスキーマの `description` にも同じことと、ワークツリーは `worktree` で指すことを載せる
   - name: session_id
     type: str
     required: false
     default: なし（返却済みの記録をしない）
     location: argument
     description: 会話キー
-    notes: フックが入れる
+    constraints: フックが入れる
   - name: agent_id
     type: str
     required: false
     default: なし（メインの会話）
     location: argument
     description: 会話キー（サブエージェント）
-    notes: フックが入れる
+    constraints: フックが入れる
   - name: snippets.context_lines
     type: int
     required: false
@@ -2220,30 +2277,32 @@ request:
     default: '`3`'
     location: argument
     description: 文書ごとに返す抜粋の数
-    notes: 重なる範囲は 1 つの抜粋にまとめ、本文の先頭から数える
+    constraints: 重なる範囲は 1 つの抜粋にまとめ、本文の先頭から数える
   - name: filter.not
     type: Group | Condition
     required: false
     default: なし
     location: argument
     description: 中の条件か束に該当しない文書に該当する
-    notes: '`and`・`or` の中にも置ける。中の `body`・`*` の条件は `@matches`・抜粋の判定に使わない'
+    constraints: '`and`・`or` の中にも置ける。中の `body`・`*` の条件は `@matches`・抜粋の判定に使わない'
   - name: sections
     type: list[str]
     required: false
     default: なし（本文の全文）
     location: argument
     description: Markdown の本文から返す節の見出しの文字列。見出しの行から、次の同じか上の階層の見出しの前の行までを返す
-    constraints: '`view: full` のときだけ。`lines` と同時に指定できない'
-    notes: 見出しの `#` と前後の空白を除いた文字列と完全一致で当てる。当たる見出しが複数あれば全て返す。YAML の文書と当たる見出しの無い文書は本文を空で返し、`notes` で知らせる
+    constraints: |-
+      `view: full` のときだけ。`lines` と同時に指定できない。
+      見出しの `#` と前後の空白を除いた文字列と完全一致で当てる。当たる見出しが複数あれば全て返す。YAML の文書と当たる見出しの無い文書は本文を空で返し、`notes` で知らせる。
   - name: lines
     type: '{offset: int, limit: int}'
     required: false
     default: なし（本文の全文）
     location: argument
     description: 本文から返却する行の範囲
-    constraints: '`view: full` のときだけ。`sections` と同時に指定できない'
-    notes: 文書の種類を問わない
+    constraints: |-
+      `view: full` のときだけ。`sections` と同時に指定できない。
+      文書の種類を問わない。
   - name: lines.offset
     type: int
     required: false
@@ -2263,30 +2322,33 @@ request:
     required: false
     default: '`false`'
     location: argument
-    description: '`true` のとき、`cwd` が `scope` に該当しない配信元も、端末の設定の `sources[].outside_read` が真なら作業範囲の外（参考）として参照する'
-    constraints: '`source` に ID を 1 つ渡したときだけ効く。配列・`*` は `scope` に当たる配信元だけを対象にする'
+    description: '`scope` に該当しない配信元を、作業範囲の外（参考）として参照するか'
+    constraints: |-
+      `true` のとき、`cwd` が `scope` に該当しない配信元も、端末の設定の `sources[].outside_read` が真なら作業範囲の外（参考）として参照する。
+      `source` に ID を 1 つ渡したときだけ効く。配列・`*` は `scope` に当たる配信元だけを対象にする。
   - name: term
     type: str
     required: false
     default: なし（用語で絞らない）
     location: argument
     description: 用語。`alias_type` を持つ documents の行の文書のうち、`name` か `aliases` の値がこの単語に一致する文書に該当する
-    notes: 条件の比較と同じ正規化（NFKC と `casefold`）をして完全一致で比べる。`filter` と同時に渡すと両方に当たる文書を返す。`alias_type` を持つ行が無い配信元では 0 件で、`notes` で知らせる
+    constraints: 条件の比較と同じ正規化（NFKC と `casefold`）をして完全一致で比べる。`filter` と同時に渡すと両方に当たる文書を返す。`alias_type` を持つ行が無い配信元では 0 件で、`notes` で知らせる
   - name: include_excluded
     type: bool
     required: false
     default: '`false`'
     location: argument
     description: '`true` のとき、配信元の設定の `documents[].search_exclude` に該当する文書も返却する'
-    notes: '`filter` が `id` の `eq` だけの呼び出しでも、`false` なら該当する文書を返却しない'
+    constraints: '`filter` が `id` の `eq` だけの呼び出しでも、`false` なら該当する文書を返却しない'
   - name: seed
     type: int
     required: false
     default: なし（サーバーが決め、レスポンスの `seed` と `next_cursor` に入れる）
     location: argument
     description: '無作為の並び（`order_by: [{field: @random}]`）の種'
-    constraints: 0〜4294967295
-    notes: '`order_by` が `@random` の呼び出しだけ指定できる。同じ種・同じ文書の集まりなら同じ順になる'
+    constraints: |-
+      0〜4294967295。
+      `order_by` が `@random` の呼び出しだけ指定できる。同じ種・同じ文書の集まりなら同じ順になる。
     example: '7'
   - name: exclude_seen
     type: bool
@@ -2294,7 +2356,7 @@ request:
     default: '`false`'
     location: argument
     description: この会話で本文を返却済みの文書（今のバージョンと同じもの）を、一覧・件数・集計から除く
-    notes: 会話キー（`session_id`・`agent_id`）が無い呼び出しは何も除かない。除き方は制約の「返却済みの除外」
+    constraints: 会話キー（`session_id`・`agent_id`）が無い呼び出しは何も除かない。除き方は制約の「返却済みの除外」
 request_example: |-
   ```json
   {
@@ -2314,7 +2376,7 @@ response:
   - name: total_count
     type: int
     description: 条件に当たった総件数
-    notes: 常に返す。複数の配信元では配信元ごとにも返す
+    constraints: 常に返す。複数の配信元では配信元ごとにも返す
   - name: returned
     type: int
     description: 返した件数
@@ -2330,34 +2392,36 @@ response:
   - name: groups
     type: 'list[{value: str, count: int}]'
     description: '`group_by` のときの値ごとの件数'
-    notes: '`value` はまとめた元の表記のうち付いている文書が最も多いもの（同数なら値の昇順で先のもの）。並びは件数の降順・値の昇順'
+    constraints: '`value` はまとめた元の表記のうち付いている文書が最も多いもの（同数なら値の昇順で先のもの）。並びは件数の降順・値の昇順'
   - name: items[].id
     type: str
     description: 文書の ID
-    notes: ID で絞ったときは指定した順
+    constraints: ID で絞ったときは指定した順
   - name: items[].source
     type: str
     description: 文書の配信元の ID
-    notes: 複数の配信元を指したときだけ
+    constraints: 複数の配信元を指したときだけ
   - name: items[].values.version
     type: str
     description: 内容のハッシュ（短縮）
   - name: items[].values.body
     type: str
     description: 本文。YAML の文書は YAML、Markdown の文書は Markdown
-    notes: 返却済みなら `（この会話で返却済み）`
+    constraints: 返却済みなら `（この会話で返却済み）`
   - name: items[].path
     type: str
-    description: 文書の場所。配信元（ワークツリーを指したときはワークツリー）の直下と文書のパスを結んだ絶対パス。`body_file` のある `records` の要素は指したファイル
-    notes: '`values` の外に置く（メタデータのキー `path` と別）。`view: ids`・`count`、`ref` を渡した呼び出し、返却済みの文書では持たない'
+    description: 文書の場所（絶対パス）
+    constraints: |-
+      文書の場所。配信元（ワークツリーを指したときはワークツリー）の直下と文書のパスを結んだ絶対パス。`body_file` のある `records` の要素は指したファイル。
+      `values` の外に置く（メタデータのキー `path` と別）。`view: ids`・`count`、`ref` を渡した呼び出し、返却済みの文書では持たない。
   - name: items[].scope
     type: Literal['full', 'section', 'summary']
     description: 返した範囲。`full` は本文を切らずに返した、`section` は本文の一部を返した、`summary` は本文を返さなかった
-    notes: 決め方は制約の「範囲の決め方」。`items[].path` と同じ条件で持たない
+    constraints: 決め方は制約の「範囲の決め方」。`items[].path` と同じ条件で持たない
   - name: items[].snippets
     type: 'list[{lines: list[{line: int, text: str, hit: bool}]}]'
     description: 抜粋。重なる範囲をまとめた 1 つが 1 要素
-    notes: '`snippets` を渡したときだけ'
+    constraints: '`snippets` を渡したときだけ'
   - name: items[].snippets[].lines[].line
     type: int
     description: 本文の行番号（1 始まり）
@@ -2370,43 +2434,43 @@ response:
   - name: items[].values.@matches
     type: int
     description: '`filter` の本文の条件に当たった本文の行の数'
-    notes: '`fields` に `@matches` を渡したときだけ。数え方は制約の「当たった数の数え方」'
+    constraints: '`fields` に `@matches` を渡したときだけ。数え方は制約の「当たった数の数え方」'
   - name: items[].ranges
     type: 'list[{start_line: int, end_line: int}]'
     description: '`sections`・`lines` で切り出した本文の行の範囲（本文の行番号、1 始まり）'
-    notes: '`sections`・`lines` を渡したときだけ。切り出す範囲が無ければ空の配列'
+    constraints: '`sections`・`lines` を渡したときだけ。切り出す範囲が無ければ空の配列'
   - name: items[].total_lines
     type: int
     description: 本文の全体の行数
-    notes: '`items[].ranges` と同じ条件で持つ'
+    constraints: '`items[].ranges` と同じ条件で持つ'
   - name: outside_scope
     type: bool
     description: 作業範囲の外から読んだか
-    notes: '`format: markdown` は先頭の行に「作業範囲の外（参考）」を出し、`view: full` の `<document>` に `outside_scope="true"` を付ける'
+    constraints: '`format: markdown` は先頭の行に「作業範囲の外（参考）」を出し、`view: full` の `<document>` に `outside_scope="true"` を付ける'
   - name: excluded_count
     type: int
     description: '`filter`・`term` に該当したうち、`documents[].search_exclude` に該当して除いた文書の件数'
-    notes: '`include_excluded: false` で 1 件以上除いたときだけ持つ。`notes` にも件数と `include_excluded: true` で取得できることを出す'
+    constraints: '`include_excluded: false` で 1 件以上除いたときだけ持つ。`notes` にも件数と `include_excluded: true` で取得できることを出す'
   - name: items[].excluded
     type: bool
     description: '`documents[].search_exclude` に該当する文書か'
-    notes: '`include_excluded: true` で、該当する文書だけ `true` を持つ。`format: markdown` は表に `除外` の列を加え、該当する行に ✓ を出す'
+    constraints: '`include_excluded: true` で、該当する文書だけ `true` を持つ。`format: markdown` は表に `除外` の列を加え、該当する行に ✓ を出す'
   - name: seed
     type: int
     description: 無作為の並びに使用した種
-    notes: '`order_by` が `@random` のときだけ持つ。`seed` を省いた呼び出しはサーバーが決めた値。`format: markdown` は先頭の行の後ろに `種 {seed}` を出す'
+    constraints: '`order_by` が `@random` のときだけ持つ。`seed` を省いた呼び出しはサーバーが決めた値。`format: markdown` は先頭の行の後ろに `種 {seed}` を出す'
   - name: seen_excluded_count
     type: int
     description: '`filter`・`term` に該当したうち、この会話で本文を返却済みとして除いた文書の件数'
-    notes: '`exclude_seen: true` で 1 件以上除いたときだけ持つ。`notes` にも件数と、`exclude_seen` を省くと除かずに取得できることを出す'
+    constraints: '`exclude_seen: true` で 1 件以上除いたときだけ持つ。`notes` にも件数と、`exclude_seen` を省くと除かずに取得できることを出す'
   - name: items[].values.related
     type: 'list[str] | list[{to: str, type: str, when: str, item: str}]'
     description: 関連。既定は参照先の ID の配列で、`fields` に `related` を指定した場合は要素ごとの `to`・`type`・`when`・`item`
-    notes: 縮め方は制約の「関連の縮め方」。`related` が空の文書は持たない
+    constraints: 縮め方は制約の「関連の縮め方」。`related` が空の文書は持たない
   - name: items[].related_count
     type: int
     description: '`related` の要素の数'
-    notes: '`values` の外に配置する。`items[].values.related` を参照先の ID の配列に縮めた場合のみ持つ'
+    constraints: '`values` の外に配置する。`items[].values.related` を参照先の ID の配列に縮めた場合のみ持つ'
 response_example: |-
   ```markdown
   sample: 該当 2 件・返却した 2 件
@@ -2416,48 +2480,75 @@ response_example: |-
   | doc-1 | sample | 文書 1 | 1 件目 | 320 | 9d0e11 |
   | doc-2 | sample | 文書 2 | 2 件目 | 410 | c1aa02 |
   ```
-response_notes: '`format: markdown` のときは structuredContent を返さない。`format: json` のときは structuredContent と text に同じ JSON を入れる。
+response_notes: |-
+  `format: markdown` のときは structuredContent を返さない。`format: json` のときは structuredContent と text に同じ JSON を入れる。
 
+  `format: markdown` の `view: full` は、文書ごとに次の要素で包む（shuhei1101/rule-inject#46 の書式）。
 
-  `format: markdown` の `view: full` は文書ごとに `<document path="{items[].path}" scope="{items[].scope}">` で包む（shuhei1101/rule-inject#46 の書式）。`path` を持たない文書は属性の無い `<document>` で包む。
+  - `<document path="{items[].path}" scope="{items[].scope}">`
 
+  `path` を持たない文書は属性の無い `<document>` で包む。
 
-  `sections`・`lines` を渡した `format: markdown` は、`<document>` の前の行に `{id}: {start_line}-{end_line} 行目 / 全 {total_lines} 行` を出す（範囲が複数なら `・` で並べる）。'
+  `sections`・`lines` を渡した `format: markdown` は、
+  `<document>` の前の行に `{id}: {start_line}-{end_line} 行目 / 全 {total_lines} 行` を出す（範囲が複数なら `・` で並べる）。
 exceptions:
   - name: なし（正常終了）
     condition: 検索できた（読めなかったファイルがあっても `notes` で知らせて正常終了）
   - name: SourceNotReadableError
-    condition: '`cwd` が配信元の `scope.read`・`scope.write` に当たらない（`outside_scope: true` のときは、加えて `outside_read` が偽）、または `cwd` が無い'
-    notes: '今の作業場所から使える配信元の一覧を添える。`outside_read` が真で `outside_scope` を渡していないときは、`fix` に `outside_scope: true` で作業範囲の外を参考に参照できることを添える'
+    condition: |-
+      `cwd` が配信元の `scope.read`・`scope.write` に当たらない（`outside_scope: true` のときは、加えて `outside_read` が偽）、または `cwd` が無い。
+      今の作業場所から使える配信元の一覧を添える。
+      `outside_read` が真で `outside_scope` を渡していないときは、`fix` に `outside_scope: true` で作業範囲の外を参考に参照できることを添える。
   - name: SourceNotServedError
-    condition: '端末の設定にあるが、起動時の検証で外したか `enabled: false` の配信元を指した'
-    notes: 違反したキーのパスと理由を添える
+    condition: |-
+      端末の設定にあるが、起動時の検証で外したか `enabled: false` の配信元を指した。
+      違反したキーのパスと理由を添える。
   - name: WorktreeNotMatchedError
-    condition: '`worktree` が配信元の `worktrees` に当たらない'
-    notes: 渡したパスと `worktrees` の値を添える
+    condition: |-
+      `worktree` が配信元の `worktrees` に当たらない。
+      渡したパスと `worktrees` の値を添える。
   - name: InvalidArgumentError
-    condition: '知らない項目・型の合わない値を条件・並べ替え・`group_by` に渡した、束に `and`・`or`・`not` のキーを 2 つ以上持たせた、`@matches` を条件に使った、`sections` と `lines` を同時に渡した、`view: full` 以外で `sections`・`lines` を渡した、`lines` の `offset`・`limit` が 1 未満、`storage.type: disk` の配信元に `ref`・`worktree` を渡した、`@random` を `order_by` のほかのキーと並べた・`filter`・`group_by`・`fields` に指定した、`order_by` が `@random` でない呼び出しに `seed` を指定した、`seed` が範囲外、`exclude_seen: true` の続きの取得で除いた文書の集まりが 1 ページ目と違う'
-    notes: 項目のパス・期待する型・実際の値と、`describe(source, kind)` でスキーマを見ることを添える
+    condition: |-
+      - 知らない項目・型の合わない値を条件・並べ替え・`group_by` に渡した
+      - 束に `and`・`or`・`not` のキーを 2 つ以上持たせた
+      - `@matches` を条件に使った
+      - `sections` と `lines` を同時に渡した
+      - `view: full` 以外で `sections`・`lines` を渡した
+      - `lines` の `offset`・`limit` が 1 未満
+      - `storage.type: disk` の配信元に `ref`・`worktree` を渡した
+      - `@random` を `order_by` のほかのキーと並べた・`filter`・`group_by`・`fields` に指定した
+      - `order_by` が `@random` でない呼び出しに `seed` を指定した
+      - `seed` が範囲外
+      - `exclude_seen: true` の続きの取得で、除いた文書の集まりが 1 ページ目と違う
+
+      項目のパス・期待する型・実際の値と、`describe(source, kind)` でスキーマを見ることを添える。
   - name: RefNotFoundError
     condition: '`ref` を commit に解決できない'
   - name: WorktreeLoadingError
-    condition: '`worktree` か `cwd` が指すワークツリーの読み込みが、端末の設定の `timeouts.source_load_sec` までに終了しなかった'
-    notes: ワークツリーのパスと、上限値・設定のキー `timeouts.source_load_sec` と、時間を空けて同じ呼び出しを送信することを添える。読み込みは止めずに続ける。導入・更新の直後など、解析結果がまだ保存されていない場合に発生しやすい
+    condition: |-
+      `worktree` か `cwd` が指すワークツリーの読み込みが、端末の設定の `timeouts.source_load_sec` までに終了しなかった。
+      ワークツリーのパスと、上限値・設定のキー `timeouts.source_load_sec` と、時間を空けて同じ呼び出しを送信することを添える。
+      読み込みは止めずに続ける。
+      導入・更新の直後など、解析結果がまだ保存されていない場合に発生しやすい。
   - name: UnexpectedError
-    condition: '`ProjectIndexError` でない例外（`GitError` など）で処理を終了できなかった'
-    notes: 例外の型と内容を返却する。サーバーのログには例外のトレースバックを残す
+    condition: |-
+      `ProjectIndexError` でない例外（`GitError` など）で処理を終了できなかった。
+      例外の型と内容を返却する。サーバーのログには例外のトレースバックを残す。
   - name: ValidationFailedError
-    condition: '`worktree` か `cwd` が指すワークツリーの配信元の設定が検証に通らない'
-    notes: 違反ごとのパス・決まりを添える。クローン本体の設定で集め直さない（書き込みと同じ扱い）
+    condition: |-
+      `worktree` か `cwd` が指すワークツリーの配信元の設定が検証に通らない。
+      違反ごとのパス・決まりを添える。クローン本体の設定で集め直さない（書き込みと同じ扱い）。
   - name: SourceLoadingError
-    condition: 要求が指す配信元の行の読み込みが、端末の設定の `timeouts.source_load_sec` までに終了しなかった
-    notes: 読み込み中の配信元の ID と、上限値・設定のキーと、時間を空けて同じ呼び出しを送信することを添える。読み込みは止めずに続ける
+    condition: |-
+      要求が指す配信元の行の読み込みが、端末の設定の `timeouts.source_load_sec` までに終了しなかった。
+      読み込み中の配信元の ID と、上限値・設定のキーと、時間を空けて同じ呼び出しを送信することを添える。読み込みは止めずに続ける。
 constraints:
   - item: 件数
     constraint: '`limit` は最大 100'
   - item: 文字数
-    constraint: '`max_chars` は最大 40,000。達したら `truncated` と `next_cursor` を返す'
-    notes: '打ち切ったときは、`notes` で `cursor` を指定して続きを取得するか、`fields` を絞るか `view: ids` で再取得することを案内する'
+    constraint: |-
+      `max_chars` は最大 40,000。達したら `truncated` と `next_cursor` を返す。
+      打ち切ったときは、`notes` で `cursor` を指定して続きを取得するか、`fields` を絞るか `view: ids` で再取得することを案内する。
   - item: 注釈
     constraint: '`readOnlyHint: true`'
   - item: 引数の検証
@@ -2465,103 +2556,205 @@ constraints:
   - item: 再読み込み
     constraint: ファイルの更新日時か大きさが変わった文書は、次の呼び出しで再読み込みする
   - item: 範囲の決め方
-    constraint: '本文を切らずに返したら `full`。`max_chars_per_field` で切った本文・`snippets`・`sections`・`lines` で切り出した本文・`body_file` の無い `records` の要素と本文のファイルを持たない要素（本文が管理用の YAML の 1 要素）は `section`。本文を返さない呼び出し（`view: summary`、`exclude_fields` で `body` を除いた `view: full`）は `summary`'
-    notes: rule-inject は `full` だけを既読にする（D-125）
+    constraint: |-
+      本文を切らずに返したら `full`。
+      `max_chars_per_field` で切った本文・
+      `snippets`・`sections`・`lines` で切り出した本文・`body_file` の無い `records` の要素と本文のファイルを持たない要素（本文が管理用の YAML の 1 要素）は `section`。
+      本文を返さない呼び出し（`view: summary`、`exclude_fields` で `body` を除いた `view: full`）は `summary`。
+      rule-inject は `full` だけを既読にする（D-125）。
   - item: 名前の既定
-    constraint: メタデータの `name` が空なら、ファイル名から拡張子を除いた名前にする。`records` の要素は `body_file` が指すファイルの名前、`body_file` が無いか要素が本文のファイルを持たなければ文書の `id`
-    notes: '行の `metadata` の列名の対応で共通のキーを読んだ後に当てる'
+    constraint: |-
+      メタデータの `name` が空なら、ファイル名から拡張子を除いた名前にする。`records` の要素は `body_file` が指すファイルの名前、`body_file` が無いか要素が本文のファイルを持たなければ文書の `id`。
+      行の `metadata` の列名の対応で共通のキーを読んだ後に当てる。
   - item: 抜粋の書式
-    constraint: '`format: markdown` は grep の `-n` と同じく、当たった行を `{行番号}:{行}`、前後の行を `{行番号}-{行}` で出し、抜粋の間に `--` の行を置く'
-    notes: 行番号を Read の `offset` や `write_docs` の `text_edits` へそのまま渡せる
+    constraint: |-
+      `format: markdown` は grep の `-n` と同じく、当たった行を `{行番号}:{行}`、前後の行を `{行番号}-{行}` で出し、抜粋の間に `--` の行を置く。
+      行番号を Read の `offset` や `write_docs` の `text_edits` へそのまま渡せる。
   - item: 当たった数の数え方
-    constraint: '`@matches` は、`filter` の `body`・`*` の条件（`not` の下を除く）のどれかに当たった本文の全文の行を数える。行の判定は抜粋と同じ。本文の条件が無ければ 0'
-    notes: '`fields`・`order_by` でだけ使える'
+    constraint: |-
+      `@matches` は、`filter` の `body`・`*` の条件（`not` の下を除く）のどれかに当たった本文の全文の行を数える。行の判定は抜粋と同じ。本文の条件が無ければ 0。
+      `fields`・`order_by` でだけ使える。
   - item: 本文の切り出しの順序
-    constraint: '`sections`・`lines` で切り出し → 切り出した範囲の中で `snippets` の抜粋を探す → `max_chars_per_field` で切る、の順に当てる。抜粋の行番号は本文の行番号のまま'
-    notes: 抜粋の行番号を続けて `lines` に渡せる
+    constraint: |-
+      `sections`・`lines` で切り出し → 切り出した範囲の中で `snippets` の抜粋を探す → `max_chars_per_field` で切る、の順に当てる。抜粋の行番号は本文の行番号のまま。
+      抜粋の行番号を続けて `lines` に渡せる。
   - item: 返却済みの記録
-    constraint: '`sections`・`lines` を渡した呼び出しは、返した文書を記録せず、返却済みでも切り出した本文を返す。ほかの呼び出しは `scope` によらず本文を返した文書を記録し、返却済みの本文を省く'
-    notes: 既存の呼び出し（`max_chars_per_field` で切った本文・`body_file` の無い `records` の要素を含む）の記録は変えない
+    constraint: |-
+      `sections`・`lines` を渡した呼び出しは、返した文書を記録せず、返却済みでも切り出した本文を返す。ほかの呼び出しは `scope` によらず本文を返した文書を記録し、返却済みの本文を省く。
+      既存の呼び出し（`max_chars_per_field` で切った本文・`body_file` の無い `records` の要素を含む）の記録は変えない。
   - item: 作業範囲の外の記録
     constraint: '`outside_scope: true` で作業範囲の外の配信元を読んだ呼び出しは、作業場所（`cwd`）と配信元の ID を要求のログに残す'
   - item: オブジェクトの配列のタグ
-    constraint: '種類の行の `metadata` に `tags: tags[].name` と書くと、各要素の `name` の文字列の配列を `tags` として扱う。共通のキー `main_tags` は、`main_tags: tags[main].name` のように `[{真偽値のキー}]` で絞った要素の `name` を取り出す。どちらも `filter`・`group_by`・`fields` で他の共通のキーと同じように使える'
-    notes: '`[]` と `[{キー}]` を使わない `metadata`（`a.b[0].c`）は今のまま読む'
+    constraint: |-
+      種類の行の `metadata` に `tags: tags[].name` と書くと、各要素の `name` の文字列の配列を `tags` として扱う。
+      共通のキー `main_tags` は、`main_tags: tags[main].name` のように `[{真偽値のキー}]` で絞った要素の `name` を取り出す。
+      どちらも `filter`・`group_by`・`fields` で他の共通のキーと同じように使える。
+      `[]` と `[{キー}]` を使わない `metadata`（`a.b[0].c`）は今のまま読む。
   - item: records の行のスキーマ
-    constraint: '`records` を持つ行の `schema` はファイル全体のスキーマとし、要素 1 つずつの検査と項目の一覧には `properties.{records}.items` を当てる'
-    notes: 書き込み（`write_docs`）・`check_project` も同じ当て方
+    constraint: |-
+      `records` を持つ行の `schema` はファイル全体のスキーマとし、要素 1 つずつの検査と項目の一覧には `properties.{records}.items` を当てる。
+      書き込み（`write_docs`）・`check_project` も同じ当て方。
   - item: ID の既定
-    constraint: メタデータの `id` が空なら、配信元の直下からのファイルのパス（拡張子付き）にする。`records` の要素は `body_file` が指すファイルのパス、`body_file` が無いか要素が本文のファイルを持たなければ `{管理用の YAML のパス}#{位置}`
-    notes: 同じ名前で拡張子の違うファイルも別の文書になる
+    constraint: |-
+      メタデータの `id` が空なら、配信元の直下からのファイルのパス（拡張子付き）にする。
+      `records` の要素は `body_file` が指すファイルのパス、`body_file` が無いか要素が本文のファイルを持たなければ `{管理用の YAML のパス}#{位置}`。
+      同じ名前で拡張子の違うファイルも別の文書になる。
   - item: スキーマの参照の解決
-    constraint: '種類のスキーマの `$ref` は、最上位の `$defs` の中の相対パスの `$ref` を含めて、スキーマのファイルのフォルダを基準に解決してから検査に当てる。種類のスキーマの中で循環する参照は `#/$defs/...` のまま、参照先の別のファイルの中で循環する参照はそのファイルの定義を指したまま検査に当てる。`$ref` と同じ階層に `properties`・`required` などの検査のキーを持つスキーマは、参照先と同じ階層のキーの両方を満たすかで検査し、合否は JSON Schema（Draft 2020-12）の仕様と一致する。`title`・`description`・`x-key` など検査に影響しないキーは、同じ階層の値を優先する'
+    constraint: |-
+      種類のスキーマの `$ref` は、最上位の `$defs` の中の相対パスの `$ref` を含めて、スキーマのファイルのフォルダを基準に解決してから検査に当てる。
+      種類のスキーマの中で循環する参照は `#/$defs/...` のまま、参照先の別のファイルの中で循環する参照はそのファイルの定義を指したまま検査に当てる。
+      `$ref` と同じ階層に `properties`・`required` などの検査のキーを持つスキーマは、参照先と同じ階層のキーの両方を満たすかで検査し、合否は JSON Schema（Draft 2020-12）の仕様と一致する。
+      `title`・`description`・`x-key` など検査に影響しないキーは、同じ階層の値を優先する。
   - item: 解決できないスキーマの参照
     constraint: '読み取りの検査で種類のスキーマの `$ref` を解決できない文書は、結果に含め、`notes` に文書の ID・解決できなかった `$ref`・スキーマのファイルのパスを入れる'
   - item: ワークツリーの読み込みの保持
-    constraint: ワークツリーの設定・ファイルの一覧・本文のパス・スキーマの参照の解決をワークツリーごとに保持し、同じワークツリーを指す 2 回目以降の呼び出しで再度読み込まない。ワークツリーのファイルが変わったら、次の呼び出しで変わった分だけを再度読み込む。読み込みを終えたら、[起動](id:IF-15) の制約「読み込みの記録」のログを出す
-    notes: ファイルが変わったかの確認の方法はモジュール構成で決める
+    constraint: |-
+      ワークツリーの設定・ファイルの一覧・本文のパス・スキーマの参照の解決をワークツリーごとに保持し、同じワークツリーを指す 2 回目以降の呼び出しで再度読み込まない。
+      ワークツリーのファイルが変わったら、次の呼び出しで変わった分だけを再度読み込む。
+      読み込みを終えたら、[起動](id:IF-15) の制約「読み込みの記録」のログを出す。
   - item: ワークツリーの読み込みの待ち
-    constraint: 要求が指す配信元の行の読み込みと、続くワークツリーの読み込みを、要求を受けてから合計で端末の設定の `timeouts.source_load_sec`（既定は [非機能要件](id:NFR-1) の配信元とワークツリーの読み込みを待つ上限）まで待つ。終了しなければ、行の読み込みでは `SourceLoadingError`、ワークツリーの読み込みでは `WorktreeLoadingError` を返却し、読み込みは止めずに続ける。読み込み中のワークツリーを指す後続の呼び出しは、同じ読み込みの終了を待つ
-    notes: クローン本体の文書をワークツリーの文書の代わりに返却しない
+    constraint: |-
+      要求が指す配信元の行の読み込みと、続くワークツリーの読み込みを、
+      要求を受けてから合計で端末の設定の `timeouts.source_load_sec`（既定は [非機能要件](id:NFR-1) の配信元とワークツリーの読み込みを待つ上限）まで待つ。
+      終了しなければ、行の読み込みでは `SourceLoadingError`、ワークツリーの読み込みでは `WorktreeLoadingError` を返却し、読み込みは止めずに続ける。
+      読み込み中のワークツリーを指す後続の呼び出しは、同じ読み込みの終了を待つ。
+      クローン本体の文書をワークツリーの文書の代わりに返却しない。
   - item: 想定外の例外
-    constraint: '`ProjectIndexError` でない例外は、`UnexpectedError: {例外の型}: {内容}` を本文にした `isError: true` の応答にする。`Error executing tool` だけの応答にしない'
-    notes: 文書の MCP の全てのツールに共通する
+    constraint: |-
+      `ProjectIndexError` でない例外は、`UnexpectedError: {例外の型}: {内容}` を本文にした `isError: true` の応答にする。
+      `Error executing tool` だけの応答にしない。
+      文書の MCP の全てのツールに共通する。
   - item: disk の配信元
-    constraint: '端末の設定の行が `storage.type: disk` の配信元は、作業場所が `worktrees[]` に当たっても登録したフォルダの文書を返す。`ref`・`worktree` を指定すると `InvalidArgumentError`。ファイルの日時は文書の `created`・`updated` の値（無ければ空）'
+    constraint: |-
+      端末の設定の行が `storage.type: disk` の配信元は、作業場所が `worktrees[]` に当たっても登録したフォルダの文書を返す。
+      `ref`・`worktree` を指定すると `InvalidArgumentError`。
+      ファイルの日時は文書の `created`・`updated` の値（無ければ空）
   - item: ワークツリーの配信元の設定
-    constraint: '`worktree` を指定したときと `cwd` がワークツリーの中のときは、そのワークツリーの配信元の設定（`documents` の行）で文書を集める'
-    notes: 設定はワークツリーの文書の読み込みと同じく、ファイルが変わっていなければ再読み込みしない
+    constraint: |-
+      `worktree` を指定したときと `cwd` がワークツリーの中のときは、そのワークツリーの配信元の設定（`documents` の行）で文書を集める。
+      設定はワークツリーの文書の読み込みと同じく、ファイルが変わっていなければ再読み込みしない。
   - item: 読めなかったファイルの知らせ
-    constraint: 読み込みで除いた文書の知らせは、ファイルと理由ごとに 1 行にまとめ、除いた文書の件数と先頭の 1 件の詳細を添える。件数が 1 のときはその 1 件の詳細だけを出す
-    notes: '`records` の行で同じファイルの要素が多く除かれても、`notes` が要素の数だけ並ばない'
+    constraint: |-
+      読み込みで除いた文書の知らせは、ファイルと理由ごとに 1 行にまとめ、除いた文書の件数と先頭の 1 件の詳細を添える。件数が 1 のときはその 1 件の詳細だけを出す。
+      `records` の行で同じファイルの要素が多く除かれても、`notes` が要素の数だけ並ばない。
   - item: 本文のファイルを持たない要素
-    constraint: '`records`・`body_file` の行で `body_file` の列が無いか値が `null`・空の文字列の要素は、`body_file` を持たない `records` の行の要素と同じ本文・`path`・範囲・ID と名前の既定で返す。列の値があって指すファイルが無いか配信元の外を指す要素だけを除き、`notes` で知らせる'
-    notes: 文字列でない値（数・配列）は、今どおり指すファイルが無い要素として除く
+    constraint: |-
+      `records`・`body_file` の行で `body_file` の列が無いか値が `null`・空の文字列の要素は、
+      `body_file` を持たない `records` の行の要素と同じ本文・`path`・範囲・ID と名前の既定で返す。
+      列の値があって指すファイルが無いか配信元の外を指す要素だけを除き、`notes` で知らせる。
+      文字列でない値（数・配列）は、今どおり指すファイルが無い要素として除く。
   - item: 直コミットを呼べる作業場所からの参照
-    constraint: '`scope` に該当せず、端末の設定の `sources[].direct_commit` の呼べる作業場所（`scope` か `kinds` のどれかの glob）に `cwd` が該当するときは、`worktree` を省くと `direct_commit.branch` を指すワークツリーを参照する。`worktree` はコミットするブランチ（`direct_commit.branch` と `direct_commit.branches[]` に該当するブランチ）を指すワークツリーだけを受け、それ以外のワークツリー・`ref`・クローン本体は `SourceNotReadableError` にする'
-    notes: 返却する文書は種類で絞らない。直コミットできる種類が `kinds` の glob だけの作業場所も同じ
+    constraint: |-
+      `scope` に該当せず、端末の設定の `sources[].direct_commit` の呼べる作業場所（`scope` か `kinds` のどれかの glob）に `cwd` が該当するときは、
+      `worktree` を省くと `direct_commit.branch` を指すワークツリーを参照する。
+      `worktree` はコミットするブランチ（`direct_commit.branch` と `direct_commit.branches[]` に該当するブランチ）を指すワークツリーだけを受け、
+      それ以外のワークツリー・`ref`・クローン本体は `SourceNotReadableError` にする。
+      返却する文書は種類で絞らない。直コミットできる種類が `kinds` の glob だけの作業場所も同じ。
   - item: 配列の中のオブジェクトのキー
-    constraint: 種類のスキーマの配列の `items` のキーは、`{配列のキー}[].{キー}`（`uses[].id`）を項目として `filter`・`order_by`・`group_by`・`fields` で使用できる。値は要素ごとの値の配列で、配列の項目と同じく要素ごとに比べ、数える。入れ子の配列は `[]` を重ねる（`a[].b[].c`）。`{配列のキー}.{キー}`（`uses.id`）は項目にしない
-    notes: 項目のパスの解釈は `write_docs`・`metadata` の列名の `[]` と同じ
+    constraint: |-
+      種類のスキーマの配列の `items` のキーは、`{配列のキー}[].{キー}`（`uses[].id`）を項目として `filter`・`order_by`・`group_by`・`fields` で使用できる。
+      値は要素ごとの値の配列で、配列の項目と同じく要素ごとに比べ、数える。
+      入れ子の配列は `[]` を重ねる（`a[].b[].c`）。
+      `{配列のキー}.{キー}`（`uses.id`）は項目にしない。
+      項目のパスの解釈は `write_docs`・`metadata` の列名の `[]` と同じ。
   - item: スキーマの合成と循環する参照の先のキー
-    constraint: 種類のスキーマの `allOf`・`anyOf`・`oneOf` の各要素が定義したキーは、それらを持つスキーマと同じパスの項目として `filter`・`order_by`・`group_by`・`fields` で使用できる（最上位の `allOf` の要素の `top` は `top`、`a.allOf` の要素の `x` は `a.x`）。循環して最上位の `$defs` を指して残った `$ref`（`#/$defs/...`。別のファイルの中で循環し、最上位の `$defs` へ加えた定義を指す参照も含む）は参照先の定義のキーを項目にし、同じ定義へ戻った時点でそれより深いキーを項目にしない（`tree.children[].name` は項目にし、`tree.children[].children[].name` は項目にしない）。同じパスで型が食い違う項目は `string` にする
-    notes: 解決できずに残った `$ref` の先は項目にしない。循環しない `$ref` は参照先の中身に置き換えてから項目にする（スキーマの参照の解決）。`$ref` と同じ階層で定義したキーと参照先で定義したキーは、どちらも同じパスの項目にする
+    constraint: |-
+      種類のスキーマの `allOf`・`anyOf`・`oneOf` の各要素が定義したキーは、それらを持つスキーマと同じパスの項目として `filter`・
+      `order_by`・`group_by`・`fields` で使用できる（最上位の `allOf` の要素の `top` は `top`、`a.allOf` の要素の `x` は `a.x`）。
+      循環して最上位の `$defs` を指して残った `$ref`（`#/$defs/...`。別のファイルの中で循環し、最上位の `$defs` へ加えた定義を指す参照も含む）は参照先の定義のキーを項目にし、
+      同じ定義へ戻った時点でそれより深いキーを項目にしない（`tree.children[].name` は項目にし、`tree.children[].children[].name` は項目にしない）。
+      同じパスで型が食い違う項目は `string` にする。
+      解決できずに残った `$ref` の先は項目にしない。循環しない `$ref` は参照先の中身に置き換えてから項目にする（スキーマの参照の解決）。`$ref` と同じ階層で定義したキーと参照先で定義したキーは、どちらも同じパスの項目にする。
   - item: 要求の中でたどるキャッシュ
-    constraint: ワークツリーの読み込みで、消えたファイル・書き込んだファイルのキャッシュを捨てるときは、そのワークツリー・そのファイルのキャッシュだけをたどる。要求の中でたどるファイルのキャッシュの件数は、ほかに読み込んだワークツリーの数によらない
-    notes: '全てのワークツリーのキャッシュをたどると、使ったワークツリーの数に比例して呼び出しが遅くなる（PR #236 の PoC 結果の No.2）'
+    constraint: |-
+      ワークツリーの読み込みで、消えたファイル・書き込んだファイルのキャッシュを捨てるときは、そのワークツリー・そのファイルのキャッシュだけをたどる。要求の中でたどるファイルのキャッシュの件数は、ほかに読み込んだワークツリーの数によらない。
+      全てのワークツリーのキャッシュをたどると、使ったワークツリーの数に比例して呼び出しが遅くなる（PR #236 の PoC 結果の No.2）。
   - item: 既定の検索から除く文書
-    constraint: '`include_excluded: false` のとき、`filter`・`term` に該当した文書のうち、文書の行の `search_exclude` の条件に該当する文書を `items`・`total_count`・`view: count`・`group_by` の件数・`next_cursor` から除き、除いた件数を `excluded_count` にする。条件は `filter` と同じ照合（正規化・`match`・`case_sensitive`）で、文書のメタデータと種類の項目に適用する。`records` の行は要素ごとに適用する'
-    notes: '`search_exclude` を持たない行の文書は除かない。複数の配信元を指したときは配信元ごとの設定で除く'
+    constraint: |-
+      `include_excluded: false` のとき、`filter`・`term` に該当した文書のうち、文書の行の `search_exclude` の条件に該当する文書を `items`・
+      `total_count`・`view: count`・`group_by` の件数・`next_cursor` から除き、除いた件数を `excluded_count` にする。
+      条件は `filter` と同じ照合（正規化・`match`・`case_sensitive`）で、文書のメタデータと種類の項目に適用する。
+      `records` の行は要素ごとに適用する。
+      `search_exclude` を持たない行の文書は除かない。複数の配信元を指したときは配信元ごとの設定で除く。
   - item: SQLite の表の行
-    constraint: '`documents[].sqlite` を持つ行は、配信元のフォルダ（Git の配信元はクローン本体）の `sqlite.file` を読み取り専用（`mode=ro` の URI）で開き、`where`・`order_by`・`limit` で行を読む。`worktree`・`cwd` がワークツリーを指しても同じファイルを開く。文書の ID は共通のキー `id` に対応する列の値を文字列にしたもの（整数の列は `str()` の値）。本文は `columns[]` の列をその並びで持つ YAML、`version` は本文のハッシュ'
-    notes: ファイルを開けない行は文書を持たず、`notes` に行の id と理由を付ける
+    constraint: |-
+      `documents[].sqlite` を持つ行は、配信元のフォルダ（Git の配信元はクローン本体）の `sqlite.file` を読み取り専用（`mode=ro` の URI）で開き、
+      `where`・`order_by`・`limit` で行を読む。
+      `worktree`・`cwd` がワークツリーを指しても同じファイルを開く。
+      文書の ID は共通のキー `id` に対応する列の値を文字列にしたもの（整数の列は `str()` の値）。
+      本文は `columns[]` の列をその並びで持つ YAML、`version` は本文のハッシュ。
+      ファイルを開けない行は文書を持たず、`notes` に行の id と理由を付ける。
   - item: JSON 列内のキー
-    constraint: '`documents[].sqlite.columns[]` の `json.schema` で宣言した構造のキーは、列名から始まるパス（`stats.count`・`actions[].issue.number`）の項目として、`filter`・`order_by`・`group_by`・`fields` で使用できる。パスと型は、制約「配列の中のオブジェクトのキー」「スキーマの合成と循環する参照の先のキー」と同じ規則で決定し、`$defs` の定義は宣言した列の中でのみ参照する。構造を宣言していない JSON 列は、列全体の値のみを項目にする'
-    notes: 行の値は宣言で検査しない。`gt`・`gte`・`lt`・`lte` は、ほかの種類の項目と同じく値を項目の型へ変換して比較し（数値の項目の文字列 `"12"` は 12 として比較する）、変換できない値（数値の項目の `many` など）は該当しない。並べ替えでは、文字列の値は昇順で数値の後、降順で数値の前に並ぶ。宣言したキーを持たない行は値が無い項目として扱う。行のデータはアプリが管理し、`integer` などの列の型も値を検査しないため、違反・警告にしない
+    constraint: |-
+      `documents[].sqlite.columns[]` の `json.schema` で宣言した構造のキーは、列名から始まるパス（`stats.count`・`actions[].issue.number`）の項目として、
+      `filter`・`order_by`・`group_by`・`fields` で使用できる。
+      パスと型は、制約「配列の中のオブジェクトのキー」「スキーマの合成と循環する参照の先のキー」と同じ規則で決定し、`$defs` の定義は宣言した列の中でのみ参照する。
+      構造を宣言していない JSON 列は、列全体の値のみを項目にする。
+      行の値は宣言で検査しない。
+      `gt`・`gte`・`lt`・`lte` は、ほかの種類の項目と同じく値を項目の型へ変換して比較し（数値の項目の文字列 `"12"` は 12 として比較する）、変換できない値（数値の項目の `many` など）は該当しない。
+      並べ替えでは、文字列の値は昇順で数値の後、降順で数値の前に並ぶ。
+      宣言したキーを持たない行は値が無い項目として扱う。
+      行のデータはアプリが管理し、`integer` などの列の型も値を検査しないため、違反・警告にしない。
   - item: SQLite の表の読み込みの時機
     constraint: 呼び出しごとに、`sqlite.file` と `{file}-wal` の更新日時（ナノ秒）とサイズを前回読んだ時点と比べ、変わったときだけ行を読み直す。変わっていなければ読んだ行を使い回す
   - item: SQLite の行のリビジョン
-    constraint: '`ref` を指定しても、SQLite の行の文書は今の `sqlite.file` の行を返却し、`notes` にその旨を付ける。行の定義（`documents[]`）はそのリビジョンの配信元の設定から読む'
-    notes: SQLite のファイルは Git で追跡しない前提で、過去の行を持たない
+    constraint: |-
+      `ref` を指定しても、SQLite の行の文書は今の `sqlite.file` の行を返却し、`notes` にその旨を付ける。行の定義（`documents[]`）はそのリビジョンの配信元の設定から読む。
+      SQLite のファイルは Git で追跡しない前提で、過去の行を持たない。
   - item: 無作為の並び
-    constraint: '`order_by: [{field: @random}]` は、条件と `search_exclude`・返却済みの除外を適用した後の文書を、文書ごとに `{seed の 10 進数}\n{配信元の ID}\n{文書の ID}`（区切りは改行 LF）を UTF-8 にした SHA-256 の 16 進数の文字列を求め、その昇順（同じ値は配信元の ID・文書の ID の昇順）に並べてから `skip`・`cursor`・`limit` を適用する。`direction` は使用しない。件数・`group_by` は並びを指定しない呼び出しと同じ'
-    notes: 種を `next_cursor` に入れ、引数の照合に含める。種を省いた呼び出しの続きは `next_cursor` の種で並べる
+    constraint: |-
+      `order_by: [{field: @random}]` は、次の順に文書を並べる。
+
+      1. 条件と、`search_exclude`・返却済みの除外を適用する
+      2. 文書ごとに、`{seed の 10 進数}\n{配信元の ID}\n{文書の ID}`（区切りは改行 LF）を UTF-8 にした SHA-256 の 16 進数の文字列を求める
+      3. 文字列の昇順（同じ値は配信元の ID・文書の ID の昇順）に並べる
+      4. `skip`・`cursor`・`limit` を適用する
+
+      `direction` は使用しない。
+      件数・`group_by` は並びを指定しない呼び出しと同じ。
+      種を `next_cursor` に入れ、引数の照合に含める。種を省いた呼び出しの続きは `next_cursor` の種で並べる。
   - item: 返却済みの除外
-    constraint: '`exclude_seen: true` は、会話キーの返却済みの記録（制約の「返却済みの記録」）のうち、文書の今のバージョンと同じ記録を持つ文書を、並べる前に除く。1 ページ目は、記録を参照する前に取った時刻 T0 と、除いた文書（配信元の ID・文書の ID）の集まりのハッシュを `next_cursor` に入れる。`cursor` を指定した呼び出しは、返却した時刻（`at`）が T0 より前（`at < T0`）の記録だけで除き、除いた集まりのハッシュが 1 ページ目と違えば `InvalidArgumentError` を返却する'
-    notes: '前のページで本文を返却した文書も一覧の位置に残り、続きの文書が飛ばされない。続きの取得までに除いた文書をもう一度返却すると（`repeat_seen: true` など）、記録の `at` が上書きされて集まりが変わるため、一覧が変わった続きを返却しない。`fix` に `cursor` を省いて 1 ページ目から再取得することを添える'
+    constraint: |-
+      `exclude_seen: true` は、会話キーの返却済みの記録（制約の「返却済みの記録」）のうち、文書の今のバージョンと同じ記録を持つ文書を、並べる前に除く。
+      1 ページ目は、記録を参照する前に取った時刻 T0 と、除いた文書（配信元の ID・文書の ID）の集まりのハッシュを `next_cursor` に入れる。
+      `cursor` を指定した呼び出しは、返却した時刻（`at`）が T0 より前（`at < T0`）の記録だけで除き、除いた集まりのハッシュが 1 ページ目と違えば `InvalidArgumentError` を返却する。
+      前のページで本文を返却した文書も一覧の位置に残り、続きの文書が飛ばされない。
+      続きの取得までに除いた文書をもう一度返却すると（`repeat_seen: true` など）、記録の `at` が上書きされて集まりが変わるため、一覧が変わった続きを返却しない。
+      `fix` に `cursor` を省いて 1 ページ目から再取得することを添える。
   - item: 除外した行の種類
-    constraint: '`filter` の `kind` の条件が、[起動](id:IF-15) の制約「行に閉じる違反」で除外した行の種類を値に持つときは、その種類の文書を返却せず、`notes` に配信元・種類・違反したキーのパスと理由を種類ごとに 1 行で出す。`isError` にしない'
-    notes: ほかの種類の文書と同じ結果に並べるため、「読めなかったファイルの知らせ」と同じく `notes` で知らせる
+    constraint: |-
+      `filter` の `kind` の条件が、[起動](id:IF-15) の制約「行に閉じる違反」で除外した行の種類を値に持つときは、
+      その種類の文書を返却せず、`notes` に配信元・種類・違反したキーのパスと理由を種類ごとに 1 行で出す。
+      `isError` にしない。
+      ほかの種類の文書と同じ結果に並べるため、「読めなかったファイルの知らせ」と同じく `notes` で知らせる。
   - item: 関連の縮め方
-    constraint: '`view: summary`・`view: full`（`snippets`・`sections`・`lines` を含む）の `related` は、要素の `to` を出現順に重複を除いて並べた配列と、要素の数（`related_count`）にする。`fields` に `related` を指定した場合のみ要素をそのまま返却する。`exclude_fields` に `related` を指定すると返却しない。`format: markdown` は `{ID}, {ID}（{要素の数} 件）` の 1 つの値にする。縮めた `related` を 1 件以上返却した結果は、`notes` に `related は参照先の ID と件数のみを返却しました。type・when・item は fields: ["related"] か trace_related で取得できます` を 1 行出す'
-    notes: '`max_chars`・`max_chars_per_field` は縮めた後の値で数える。`filter`・`order_by`・`group_by` の `related` は縮めない値で比べる'
+    constraint: |-
+      `view: summary`・`view: full`（`snippets`・`sections`・`lines` を含む）の `related` は、
+      要素の `to` を出現順に重複を除いて並べた配列と、要素の数（`related_count`）にする。
+      `fields` に `related` を指定した場合のみ要素をそのまま返却する。
+      `exclude_fields` に `related` を指定すると返却しない。
+      `format: markdown` は `{ID}, {ID}（{要素の数} 件）` の 1 つの値にする。
+      縮めた `related` を 1 件以上返却した結果は、
+      `notes` に `related は参照先の ID と件数のみを返却しました。type・when・item は fields: ["related"] か trace_related で取得できます` を 1 行出す。
+      `max_chars`・`max_chars_per_field` は縮めた後の値で数える。`filter`・`order_by`・`group_by` の `related` は縮めない値で比べる。
   - item: 解析結果の再利用
-    constraint: 文書の値と本文は、[解析結果の保存先](id:DATA-422-1) に同じ内容のものがあれば、配信元のファイルを解析せずに使用する。無い場合は配信元のファイルから解析し、保存先へ保存する。1 回の読み込みで保存先のロックを待つ時間は、合計で決定値までとする。超えた場合は残りを保存せずに応答し、稼働中の記録の間隔ごとに裏で保存する。保存先の有無と、保存先から取得したかどうかで、応答の内容と並び順を変えない。commit していない変更・直接編集した内容・書き込みの直後の内容は、次の呼び出しから返却する
-    notes: '`trace_related`・`list_changes`・`list_match_words`・`write_docs`・`delete_docs` も同じ読み込みを使用する'
+    constraint: |-
+      文書の値と本文は、[解析結果の保存先](id:DATA-422-1) に同じ内容のものがあれば、配信元のファイルを解析せずに使用する。
+      無い場合は配信元のファイルから解析し、保存先へ保存する。
+      1 回の読み込みで保存先のロックを待つ時間は、合計で決定値までとする。
+      超えた場合は残りを保存せずに応答し、稼働中の記録の間隔ごとに裏で保存する。
+      保存先の有無と、保存先から取得したかどうかで、応答の内容と並び順を変えない。
+      commit していない変更・直接編集した内容・書き込みの直後の内容は、次の呼び出しから返却する。
+      `trace_related`・`list_changes`・`list_match_words`・`write_docs`・`delete_docs` も同じ読み込みを使用する。
     decided_by: NFR-1#requirements[解析結果の登録を待つ上限]
   - item: 候補の絞り込み
-    constraint: '`filter` の条件のうち、項目が `body` か `*`、演算子が `contains`・`eq`・`prefix`・`suffix`、`case_sensitive` が `false` の条件は、保存先の照合用の文字列で候補を絞ってから照合する。正規表現・否定・`glob`・大小の比較・`exists`・`not_exists`・`case_sensitive: true` の条件は絞り込まない。`and` は絞り込める子の共通部分、`or` は全ての子を絞り込める場合のみ和集合で絞り、`not` は絞り込みに使用しない。絞り込んだ候補も、該当するかは文書の値と本文で照合して決める'
-    notes: 保存先に無い文書は候補に残す。ID の重なりは、絞り込みの前に全ての文書で解決する
+    constraint: |-
+      `filter` の条件のうち、項目が `body` か `*`、演算子が `contains`・`eq`・`prefix`・`suffix`、`case_sensitive` が `false` の条件は、
+      保存先の照合用の文字列で候補を絞ってから照合する。
+      正規表現・否定・`glob`・大小の比較・`exists`・`not_exists`・`case_sensitive: true` の条件は絞り込まない。
+      `and` は絞り込める子の共通部分、`or` は全ての子を絞り込める場合のみ和集合で絞り、`not` は絞り込みに使用しない。
+      絞り込んだ候補も、該当するかは文書の値と本文で照合して決める。
+      保存先に無い文書は候補に残す。ID の重なりは、絞り込みの前に全ての文書で解決する。
   - item: 文書の日時
     constraint: 文書の作成日時・更新日時は、返却する時点の commit の履歴から付ける。ファイルの内容が変わらずに commit が進んだ場合も、次の呼び出しから新しい日時を返却する。ほかの配信元の変更による破棄に依存しない
   - item: ほかの配信元が変わった場合の保持
@@ -2569,8 +2762,10 @@ constraints:
   - item: ワークツリーのスキーマの反映
     constraint: ワークツリーで、種類のスキーマの `$ref` の参照先のファイルのみを変更した場合も、次の呼び出しで変更後のスキーマを使用する。ほかの配信元の変更による破棄に依存しない
   - item: 作成日時と更新日時
-    constraint: メタデータの `created`・`updated` は、Git の配信元ではそのファイルの最初と最後のコミットの日時、コミットの日時が無ければ文書の `created`・`updated` の値の順に決める。どちらも無ければ空にし、並べ替えでは末尾に並べる
-    notes: 'Git 管理外の配信元と `storage.type: disk` の配信元の値は、[文書の書き込み](id:IF-6) の制約「日時の付与」で付ける'
+    constraint: |-
+      メタデータの `created`・`updated` は、Git の配信元ではそのファイルの最初と最後のコミットの日時、コミットの日時が無ければ文書の `created`・`updated` の値の順に決める。
+      どちらも無ければ空にし、並べ替えでは末尾に並べる。
+      Git 管理外の配信元と `storage.type: disk` の配信元の値は、[文書の書き込み](id:IF-6) の制約「日時の付与」で付ける。
 refs:
   - to: SC-6
     item: scenarios[正常シナリオ]

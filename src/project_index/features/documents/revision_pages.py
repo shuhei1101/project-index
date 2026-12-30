@@ -53,6 +53,7 @@ def find_revision_page(
         documents.extend(found)
         counts.add(loaded)
     log_load("revision", source.id, commit, counts, time.monotonic() - started, first=False)
+    # 候補のファイルのみを読み込むため、全文書の読み込みが ID の重複で除外する文書も返却する場合がある
     return find_page(documents, page, doc_id=doc_id)
 
 

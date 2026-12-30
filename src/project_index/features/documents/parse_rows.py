@@ -216,6 +216,8 @@ def select_unmatched(
     generation: int,
 ) -> set[RowRef]:
     """世代が同じ行のうち、照合用の文字列に単語を含まない行を取得する。"""
+    # 保存先の行は、メモリの文書より先に削除される場合がある。含む行を取得すると、削除された行の文書を候補から失うため、
+    # 含まないと確認した行を取得し、呼び出し元が候補から除外する
     selected: list[tuple[int]] = connection.execute(
         f"SELECT id FROM {table} WHERE id IN (SELECT value FROM json_each(?))"  # noqa: S608
         " AND instr(match_text, ?) = 0",

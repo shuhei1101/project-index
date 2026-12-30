@@ -39,7 +39,7 @@ items:
   - page: IF-19.yaml
     summary: セッション開始のフック（Claude Code の SessionStart（startup・resume・clear・compact・fork））
   - page: IF-20.yaml
-    summary: ツール実行前のフック（Claude Code の PreToolUse（matcher mcp__plugin_project-index_project-index__.*））
+    summary: ツール実行前のフック（Claude Code の PreToolUse。matcher は project-index の MCP のツール）
   - page: IF-21.yaml
     summary: セッションの開始（POST /_admin/session-start）
   - page: IF-22.yaml

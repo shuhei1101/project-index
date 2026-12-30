@@ -1,0 +1,16 @@
+ルール索引の切り替え:
+  説明: knowledge の develop の `rules.yaml` で、設計書のスキーマと規約『V字モデル』の案内を、project-index のみ変更後の文書（design-schemas/v17.0.0 以降）へ切り替える。変更前の文書を案内する 40 エントリから project-index を除外し、変更後の文書を案内するエントリの適用先に project-index を追加して、コミット・プッシュし、端末の knowledge の develop の worktree へ取り込む。稼働中の全セッションの rule-inject が参照する索引を変更する。索引はほかのリポジトリの移行でも更新されるため、project-index の条件がそろっていることのみを必須とし、ほかのリポジトリの条件の追加は許容する。変更する本物の対象は、origin の knowledge の develop の `rules.yaml` と、端末の `/home/shuhei2441/repo/knowledge/.claude/worktrees/develop`。照合は、変更前のエントリの全ての条件から作成した 258 件の操作（project-index・移行済みの rule-inject・索引に記載の無いリポジトリ）で行う。knowledge#819 が、モジュール構成の案内を、変更後の文書を案内するエントリから削除するため、project-index と rule-inject のモジュール構成の操作は、変更前の文書が案内されないことのみを必須とし、変更後の文書の案内は有無の両方を許容する。このため、knowledge#819 の前後のどちらでも実行できる。Git の履歴から戻せるため、バックアップは取得しない
+  タグ: [ルール索引, 他のリポジトリ]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  可逆: true
+  疎通確認: ルール索引の切り替え/疎通確認.py
+  実行: ルール索引の切り替え/実行.py
+  確認: ルール索引の切り替え/確認.py
+  切り戻し: ルール索引の切り替え/切り戻し.py
+  失敗時: 原因を確認して 1 回だけ再実行し、2 回連続で失敗した場合は切り戻して依頼元へ返却する
+  確認方法: origin の develop の `rules.yaml` を rule-inject の照合で評価すると、project-index の設計書のパスと、`source` が project-index の `write_docs` には変更後の文書のみが（モジュール構成の操作は、変更後の文書か、案内なしが）、未移行のリポジトリの同じ操作には `design-schemas/v16.0.2` の文書のみが案内される。端末の worktree の `rules.yaml` が origin と一致する
+  事前の実行: 対象外
+  確認の範囲: 目的の全て
+  状態: skipped

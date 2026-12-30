@@ -1,13 +1,20 @@
 id: IF-38
 title: 画面のサーバーからの直コミットの書き込み
-lead: 画面のサーバーが溜めた文書の書き込みと削除を 1 回で受け、`write_docs`・`delete_docs` と同じ検査に合格させてから 1 つのコミットにまとめてプッシュする書き込みの API の入出力を定め、書き込みの API を修正するときに参照する。
+lead: 文書の書き込みと削除を 1 回で受け、検査の合格後に 1 つのコミットでプッシュする書き込みの API の入出力を定め、書き込みの API を修正するときに参照する。
 entry:
   kind: endpoint
   value: POST `/sources/{source}/commits`
 identifier: commit_documents
-permissions: '`Origin` を持たない要求（サーバーの側からの呼び出し）か、project-index と同じオリジンからの要求だけ。書き換わる全ての文書の種類が、端末の設定の `sources[].direct_commit.write_api_kinds` と配信元の設定の `direct_commit.kinds[]` の両方にあること。`sourceConfig` を送ったときは、端末の設定の `sources[].direct_commit.write_api_config` と配信元の設定の `direct_commit.config` が両方とも `true` であること'
+permissions: |-
+  `Origin` を持たない要求（サーバーの側からの呼び出し）か、project-index と同じオリジンからの要求だけ。
+  書き換わる全ての文書の種類が、端末の設定の `sources[].direct_commit.write_api_kinds` と配信元の設定の `direct_commit.kinds[]` の両方にあること。
+  `sourceConfig` を送ったときは、
+  端末の設定の `sources[].direct_commit.write_api_config` と配信元の設定の `direct_commit.config` が両方とも `true` であること。
 idempotent: false
-side_effects: 'コミットするブランチのワークツリーへ書き込み、1 つのコミットにしてリモートへプッシュする。書き換えたファイルの解析結果を、状態のフォルダの解析結果の保存先へ登録する。`sourceConfig` を送ったときは、プッシュした後にその配信元を再読み込みする（`dryRun: true` のときは何も変えない）'
+side_effects: |-
+  コミットするブランチのワークツリーへ書き込み、1 つのコミットにしてリモートへプッシュする。
+  書き換えたファイルの解析結果を、状態のフォルダの解析結果の保存先へ登録する。
+  `sourceConfig` を送ったときは、プッシュした後にその配信元を再読み込みする（`dryRun: true` のときは何も変えない）
 callers:
 - SC-17#scenarios[正常シナリオ]
 - SC-17#scenarios[正常シナリオ（試しに書く）]
@@ -35,7 +42,10 @@ callers:
 - SC-17#scenarios[正常シナリオ（1,000 件の文書をまとめて作成し、置き換える）]
 - SC-17#scenarios[異常シナリオ（1,000 件のうち 1 件が検査に合格しない）]
 - SC-17#scenarios[正常シナリオ（1 つの管理用の YAML へ 1,000 件の要素をまとめて追加する）]
-exclusivity: '[文書の書き込み](id:IF-6) の制約「直コミットの排他」と同じ排他で、直コミットどうしを 1 つずつ進める。配信元ごとの排他は、[文書の書き込み](id:IF-6) の制約「配信元ごとの排他の待ち」と同じく書き込みの API の書き込みの期限まで待つ。待つ間に期限を過ぎた要求の扱いは制約「ほかの書き込みの待ち」'
+exclusivity: |-
+  [文書の書き込み](id:IF-6) の制約「直コミットの排他」と同じ排他で、直コミットどうしを 1 つずつ進める。
+  配信元ごとの排他は、[文書の書き込み](id:IF-6) の制約「配信元ごとの排他の待ち」と同じく書き込みの API の書き込みの期限まで待つ。
+  待つ間に期限を過ぎた要求の扱いは制約「ほかの書き込みの待ち」。
 request:
 - name: source
   location: path
@@ -66,7 +76,11 @@ request:
   location: body
   type: str | None
   required: false
-  description: コミットするブランチ。`write_docs` の `commit.branch` と同じく、配信元の設定の `direct_commit.branches[]` に該当するときだけ上書きする。省くと `direct_commit.branch`
+  description: コミットするブランチ
+  constraints: |-
+    コミットするブランチ。
+    `write_docs` の `commit.branch` と同じく、配信元の設定の `direct_commit.branches[]` に該当するときだけ上書きする。
+    省くと `direct_commit.branch`。
 - name: dryRun
   location: body
   type: bool
@@ -76,7 +90,8 @@ request:
   location: body
   type: str | None
   required: false
-  description: 画面が編集を始めたときのコミットするブランチのコミットの SHA（7〜40 桁）。添えた要求は、衝突したときに修正をこのコミットからのブランチに残す。省くと衝突したときも今と同じに断る
+  description: 画面が編集を始めた時点のコミットの SHA
+  constraints: 画面が編集を始めたときのコミットするブランチのコミットの SHA（7〜40 桁）。添えた要求は、衝突したときに修正をこのコミットからのブランチに残す。省くと衝突したときも今と同じに断る
 - name: sourceConfig
   location: body
   type: SourceConfigWrite | None
@@ -87,14 +102,16 @@ request:
   location: body
   type: str
   required: true
-  description: 書き換えた後の `project-index.yaml` の内容の全体。[配信元の設定の原本の取得](id:IF-39) が返した `content` を書き換えたもの
-  notes: '`sourceConfig` を送るときに必須'
+  description: 書き換えた後の `project-index.yaml` の全体
+  constraints: |-
+    書き換えた後の `project-index.yaml` の内容の全体。[配信元の設定の原本の取得](id:IF-39) が返した `content` を書き換えたもの。
+    `sourceConfig` を送るときに必須。
 - name: sourceConfig.expectedVersion
   location: body
   type: str
   required: true
   description: '[配信元の設定の原本の取得](id:IF-39) が返した `version`'
-  notes: '`sourceConfig` を送るときに必須'
+  constraints: '`sourceConfig` を送るときに必須'
 request_example: |-
   ```json
   {"writes": [{"op": "update", "id": "n1", "expected_version": "a1b2c3", "set": {"description": "新しい説明"}}], "deletes": [{"id": "n2", "expectedVersion": "d4e5f6"}], "message": "用語を更新する"}
@@ -178,7 +195,7 @@ response:
 - name: sourceConfig.reloaded
   type: bool
   description: 'プッシュした後に配信元を再読み込みしたか（`dryRun: true` と衝突してブランチに残したときは `false`）'
-  notes: 再読み込みに失敗したときもコミットとプッシュは戻さず、`false` で 200 を返却する。配信元の状態は [配信元の一覧と状態](id:IF-22) で参照する
+  constraints: 再読み込みに失敗したときもコミットとプッシュは戻さず、`false` で 200 を返却する。配信元の状態は [配信元の一覧と状態](id:IF-22) で参照する
 response_example: |-
   ```json
   {"applied": true, "results": [{"kind": "write", "index": 0, "id": "n1", "status": "updated", "version": "b2c3d4", "diff": "..."}, {"kind": "delete", "index": 0, "id": "n2", "status": "deleted", "version": null, "diff": "..."}], "unlinked": [], "commit": {"sha": "0a1b2c3", "branch": "develop", "retried": false}}
@@ -187,30 +204,106 @@ status_codes:
 - code: '200'
   condition: '書き込み・コミット・プッシュをした、`dryRun: true` で検査に合格した、または衝突して修正をブランチに残した（`conflict` を入れる）'
 - code: '400'
-  condition: 要求の型の検証に失敗した（`message` が無い・`writes`・`deletes` が両方とも空で `sourceConfig` も無い・`writes` と `deletes` の合計が書き込みの API の件数の上限を超える・`writes[]` の `replace` の `content` の指定が [文書の書き込み](id:IF-6) の制約「本文の文字列の置き換え」に合わない。`InvalidArgumentError`）
-  notes: 起動の『例外の変換の登録』が problem+json にし、`errors[]` にキーのパスと理由を並べる
+  condition: |-
+    要求の型の検証に失敗した（`InvalidArgumentError`）。
+
+    - `message` が無い
+    - `writes`・`deletes` が両方とも空で `sourceConfig` も無い
+    - `writes` と `deletes` の合計が書き込みの API の件数の上限を超える
+    - `writes[]` の `replace` の `content` の指定が [文書の書き込み](id:IF-6) の制約「本文の文字列の置き換え」に合わない
+
+    起動の『例外の変換の登録』が problem+json にし、`errors[]` にキーのパスと理由を並べる。
 - code: '403'
-  condition: 別のオリジンの要求（`CrossOriginError`）、書き換わる文書の種類が配信元の設定の `direct_commit.kinds[]` にはあるが端末の設定の `write_api_kinds` に無いか、書き込みの API から直コミットできる種類が 1 つも無い（`DirectCommitNotPermittedError`）、`sourceConfig` を送ったが端末の設定の `write_api_config` か配信元の設定の `direct_commit.config` が `true` でない（`SourceConfigNotPermittedError`）、上書きできないブランチを指定した（`BranchNotAllowedError`）、書き換わる文書に SQLite の表の行の種類がある（`ReadOnlyKindError`）
-  notes: '`DirectCommitNotPermittedError` は `kinds` に許可していない種類を入れ、`next_steps` で許可を記載する端末の設定のキー `sources[].direct_commit.write_api_kinds` を示す'
+  condition: |-
+    - 別のオリジンの要求（`CrossOriginError`）
+    - 書き換わる文書の種類が、配信元の設定の `direct_commit.kinds[]` にはあるが端末の設定の `write_api_kinds` に無い
+      （`DirectCommitNotPermittedError`）
+    - 書き込みの API から直コミットできる種類が 1 つも無い（`DirectCommitNotPermittedError`）
+    - `sourceConfig` を送ったが、端末の設定の `write_api_config` か配信元の設定の `direct_commit.config` が `true` でない
+      （`SourceConfigNotPermittedError`）
+    - 上書きできないブランチを指定した（`BranchNotAllowedError`）
+    - 書き換わる文書に SQLite の表の行の種類がある（`ReadOnlyKindError`）
+
+    `DirectCommitNotPermittedError` は `kinds` に許可していない種類を入れ、
+    `next_steps` で許可を記載する端末の設定のキー `sources[].direct_commit.write_api_kinds` を示す。
 - code: '404'
   condition: 無い配信元（`UnknownSourceError`）・配信していない配信元（`SourceNotServedError`）・更新や削除する文書が無い（`DocumentNotFoundError`）
 - code: '409'
-  condition: 文書か配信元の設定のバージョンが取り込んだ後の今のバージョンと違う（`VersionMismatchError`）、直コミットを使用できない配信元（`DirectCommitNotConfiguredError`）、`sourceConfig` を送った配信元の端末の設定の `config` が `project-index.yaml` 1 つでない（`SourceConfigSplitError`）、コミットするブランチのワークツリーが無い（`CommitWorktreeNotFoundError`）、ワークツリーに未プッシュのコミット（`UnpushedCommitsError`）・書き込むファイルに未コミットの変更（`UncommittedChangesError`）がある、削除する文書が参照されている（`DocumentReferencedError`）、プッシュが 2 回断られたか、1 回目に断られて取り消した時点で書き込みの期限を過ぎていた（`PushRejectedError`）、`baseCommit` がクローンに無いかコミットするブランチの祖先でない（`BaseCommitUnusableError`）
+  condition: |-
+    - 文書か配信元の設定のバージョンが取り込んだ後の今のバージョンと違う（`VersionMismatchError`）
+    - 直コミットを使用できない配信元（`DirectCommitNotConfiguredError`）
+    - `sourceConfig` を送った配信元の端末の設定の `config` が `project-index.yaml` 1 つでない（`SourceConfigSplitError`）
+    - コミットするブランチのワークツリーが無い（`CommitWorktreeNotFoundError`）
+    - ワークツリーに未プッシュのコミット（`UnpushedCommitsError`）・書き込むファイルに未コミットの変更（`UncommittedChangesError`）がある
+    - 削除する文書が参照されている（`DocumentReferencedError`）
+    - プッシュが 2 回断られたか、1 回目に断られて取り消した時点で書き込みの期限を過ぎていた（`PushRejectedError`）
+    - `baseCommit` がクローンに無いかコミットするブランチの祖先でない（`BaseCommitUnusableError`）
 - code: '422'
-  condition: '検査に合格しない（`ValidationFailedError`。配信元の設定の `direct_commit.kinds[]` に無い種類の文書が書き換わる・`body: false` の種類の本文のファイルが書き換わる・作られる・移る・削除される・秘密の値を含む・配信元の設定の書き換えられないキーが変わる・書き換えた後の配信元の設定がスキーマか起動の検証に合格しない・`writes[]` の `replace` の `content` を YAML として読み込めないも同じ）'
-  notes: '`errors[]` に、`writes`・`deletes` の別と添字・項目のパス・決まり・直し方を全て並べる'
+  condition: |-
+    検査に合格しない（`ValidationFailedError`）。次の場合も同じ。
+
+    - 配信元の設定の `direct_commit.kinds[]` に無い種類の文書が書き換わる
+    - `body: false` の種類の本文のファイルが書き換わる・作られる・移る・削除される
+    - 秘密の値を含む
+    - 配信元の設定の書き換えられないキーが変わる
+    - 書き換えた後の配信元の設定が、スキーマか起動の検証に合格しない
+    - `writes[]` の `replace` の `content` を YAML として読み込めない
+
+    `errors[]` に、`writes`・`deletes` の別と添字・項目のパス・決まり・直し方を全て並べる。
 - code: '500'
-  condition: '`generators[]` が失敗した（`DirectCommitGeneratorError`）'
-  notes: 書き込んだファイルと生成物を戻した後に返却する
+  condition: |-
+    `generators[]` が失敗した（`DirectCommitGeneratorError`）。
+    書き込んだファイルと生成物を戻した後に返却する。
 - code: '502'
-  condition: リモートからの取得に失敗した（`FetchFailedError`）か、プッシュに失敗した・結果が不明（`PushFailedError`）
-  notes: 書き込んだファイルと生成物を戻した後に返却する
+  condition: |-
+    リモートからの取得に失敗した（`FetchFailedError`）か、プッシュに失敗した・結果が不明（`PushFailedError`）。
+    書き込んだファイルと生成物を戻した後に返却する。
 - code: '504'
   condition: 書き込みの期限を過ぎた（`WriteDeadlineExceededError`。リモートからの取得を期限で止めた場合を含む）
 - code: '503'
-  condition: 配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）
-  notes: 何も書き込まない。[起動](id:IF-15) の制約「配信元の読み込みを待つ上限」
-error_format: RFC 9457 の `application/problem+json`。拡張メンバーは camelCase（`nextSteps`・`errors[]`・`current`・`kinds`・`reason` など）。応答のスキーマは制約「problem+json のスキーマ」、例外ごとの拡張メンバーと型は補足「problem+json の拡張メンバー」
+  condition: |-
+    配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）。
+    何も書き込まない。[起動](id:IF-15) の制約「配信元の読み込みを待つ上限」。
+error_format: |-
+  RFC 9457 の `application/problem+json`。
+  拡張メンバーは camelCase（`nextSteps`・`errors[]`・`current`・`kinds`・`reason` など）。
+  応答のスキーマは制約「problem+json のスキーマ」、例外ごとの拡張メンバーと型は次のとおり。
+
+  例外ごとの拡張メンバー（`type`・`title`・`status`・`detail`・`nextSteps` 以外）と型。
+  `errors[]` は `violations` を項目か property で持つ例外だけが持ち、`violations` の要素を `path`・`reason`・`fix` にしたもの。
+
+  <!-- table: {"kind": "data"} -->
+
+  | 例外 | ステータス | 拡張メンバーと型 |
+  | --- | --- | --- |
+  | `InvalidArgumentError` | 400 | `violations: list[Violation]`・`errors: list[ProblemFieldError]` |
+  | `CrossOriginError` | 403 | なし |
+  | `DirectCommitNotPermittedError` | 403 | `sourceId: str`・`kinds: list[str]` |
+  | `SourceConfigNotPermittedError` | 403 | `sourceId: str`・`missing: list[Literal["write_api_config", "direct_commit.config"]]` |
+  | `BranchNotAllowedError` | 403 | `branch: str`・`allowed: list[str]` |
+  | `ReadOnlyKindError` | 403 | `kind: str`・`positions: list[str]`・`errors: list[ProblemFieldError]` |
+  | `UnknownSourceError` | 404 | `sourceId: str` |
+  | `SourceNotServedError` | 404 | `violations: list[Violation]`・`errors: list[ProblemFieldError]`・`disabled: bool` |
+  | `DocumentNotFoundError` | 404 | `missing: list[str]`・`candidates: dict[str, list[str]]` |
+  | `VersionMismatchError` | 409 | `docId: str`・`current: str`・`diff: str`・`violations: list[Violation]`・`errors: list[ProblemFieldError]` |
+  | `DirectCommitNotConfiguredError` | 409 | `sourceId: str`・`reason: str` |
+  | `SourceConfigSplitError` | 409 | `sourceId: str`・`files: list[str]` |
+  | `CommitWorktreeNotFoundError` | 409 | `branch: str` |
+  | `UnpushedCommitsError` | 409 | `worktree: str`・`ahead: int`・`behind: int` |
+  | `UncommittedChangesError` | 409 | `paths: list[str]` |
+  | `DocumentReferencedError` | 409 | `docId: str`・`referrers: list[str]` |
+  | `PushRejectedError` | 409 | `reason: str` |
+  | `BaseCommitUnusableError` | 409 | `baseCommit: str`・`reason: Literal["not_found", "not_ancestor"]` |
+  | `ValidationFailedError` | 422 | `violations: list[Violation]`・`errors: list[ProblemFieldError]` |
+  | `DirectCommitGeneratorError` | 500 | `script: str`・`reason: str` |
+  | `FetchFailedError` | 502 | `stderr: str` |
+  | `PushFailedError` | 502 | `stderr: str`・`unknown: bool`・`commit: str` |
+  | `WriteDeadlineExceededError` | 504 | `deadlineSec: float`・`elapsedSec: float` |
+
+  <!-- /table -->
+
+  `Violation` は `path: str`・`rule: str`・`fix: str`・`index: int | None`・`doc: str | None`、
+  `ProblemFieldError` は `path: str`・`reason: str`・`fix: str | None`。
 constraints:
 - item: オリジンの確認
   constraint: 端末の設定の API と同じ `require_same_origin` で確かめる
@@ -218,85 +311,174 @@ constraints:
   constraint: 制限なし（`127.0.0.1` でだけ待ち受ける）。作業場所（`cwd`）は受け取らず、`scope.write` と `sources[].direct_commit.scope`・`kinds` では判定しない
   decided_by: NFR-1#requirements[通信]
 - item: 書き込みの API の直コミットの権限
-  constraint: '制約「直コミットを許可する種類」の後に、変更を適用した後に書き換わる全ての文書（`rename` の参照元・`replace_text` で置換した文書・`onReferenced: unlink` で参照を除く文書を含む）の種類が、端末の設定の `sources[].direct_commit.write_api_kinds` にあることを確認する。配信元の設定の `direct_commit.kinds[]` にあって `write_api_kinds` に無い種類があれば `DirectCommitNotPermittedError` で断る'
+  constraint: |-
+    制約「直コミットを許可する種類」の後に、変更を適用した後に書き換わる全ての文書（`rename` の参照元・`replace_text` で置換した文書・`onReferenced: unlink` で参照を除く文書を含む）の種類が、
+    端末の設定の `sources[].direct_commit.write_api_kinds` にあることを確認する。
+    配信元の設定の `direct_commit.kinds[]` にあって `write_api_kinds` に無い種類があれば `DirectCommitNotPermittedError` で断る。
 - item: 直コミットを許可する種類
-  constraint: '[文書の書き込み](id:IF-6) の制約「直コミットを許可する種類」と同じで、制約「書き込みの API の直コミットの権限」より先に判定する。ただし、書き込みの API から直コミットできる種類（`write_api_kinds` のうち配信元の設定の `direct_commit.kinds[]` にある種類）が 1 つも無い配信元は、取得の前に操作の種類に関わらず `DirectCommitNotPermittedError` で断る。書き換わる文書に配信元の設定の `direct_commit.kinds[]` に無い種類があれば、`write_api_kinds` に関わらず `ValidationFailedError` で返却する。`write_api_kinds` にあっても配信元の設定の `direct_commit.kinds[]` に無い種類は、起動の検証で警告にして使用しない'
+  constraint: |-
+    [文書の書き込み](id:IF-6) の制約「直コミットを許可する種類」と同じで、制約「書き込みの API の直コミットの権限」より先に判定する。
+    ただし、書き込みの API から直コミットできる種類（`write_api_kinds` のうち配信元の設定の `direct_commit.kinds[]` にある種類）が 1 つも無い配信元は、
+    取得の前に操作の種類に関わらず `DirectCommitNotPermittedError` で断る。
+    書き換わる文書に配信元の設定の `direct_commit.kinds[]` に無い種類があれば、`write_api_kinds` に関わらず `ValidationFailedError` で返却する。
+    `write_api_kinds` にあっても配信元の設定の `direct_commit.kinds[]` に無い種類は、起動の検証で警告にして使用しない。
 - item: 書き込みと削除の 1 つのコミット
-  constraint: '`writes` を並び順に適用し、続けて `deletes` を適用した後の文書を検査する。全ての操作が合格したときだけ書き込み、書き込んだ・削除したファイルと生成物を 1 つのコミットにする。`atomic: false` は受け付けない'
+  constraint: |-
+    `writes` を並び順に適用し、続けて `deletes` を適用した後の文書を検査する。
+    全ての操作が合格したときだけ書き込み、書き込んだ・削除したファイルと生成物を 1 つのコミットにする。
+    `atomic: false` は受け付けない。
 - item: 直コミットの流れ
-  constraint: '[文書の書き込み](id:IF-6) の制約「直コミットの書き込む先」「直コミットの流れ」「秘密の値の検査」「直コミットのプッシュの再試行」「直コミットの取り込み・生成・プッシュの制限時間」「直コミットの生成の失敗」「直コミットのプッシュの結果の照合」「解析結果の登録」と同じ'
+  constraint: |-
+    [文書の書き込み](id:IF-6) の次の制約と同じ。
+
+    - 「直コミットの書き込む先」「直コミットの流れ」「秘密の値の検査」「直コミットのプッシュの再試行」
+    - 「直コミットの取り込み・生成・プッシュの制限時間」「直コミットの生成の失敗」
+    - 「直コミットのプッシュの結果の照合」「解析結果の登録」
 - item: バージョンの照合
   constraint: 取得と取り込みの後のワークツリーの文書のバージョンと、`writes[].expected_version`・`deletes[].expectedVersion` を照合する
 - item: 書き込みの期限
-  constraint: '要求を受けてから書き込みの API の書き込みの期限（端末の設定の `timeouts.write_api_write_deadline_sec`）までに、検査とファイルの置き換えの開始を終える。衝突したときの一時のワークツリーでの検査のやり直しと書き込みの開始もこの期限の中に収める。過ぎたときの扱いは [文書の書き込み](id:IF-6) の制約「書き込みの期限」と同じ'
+  constraint: |-
+    要求を受けてから書き込みの API の書き込みの期限（端末の設定の `timeouts.write_api_write_deadline_sec`）までに、検査とファイルの置き換えの開始を終える。
+    衝突したときの一時のワークツリーでの検査のやり直しと書き込みの開始もこの期限の中に収める。
+    過ぎたときの扱いは [文書の書き込み](id:IF-6) の制約「書き込みの期限」と同じ。
   decided_by: NFR-1#requirements[書き込みの API の書き込みの期限]
 - item: JSON のキー
   constraint: 要求と応答のキーは camelCase。`writes[]` の操作のキーは `write_docs` の `operations[]` のキーのまま
 - item: 衝突の判定
-  constraint: '`baseCommit` を添えた要求が、今のブランチで `VersionMismatchError`・`DocumentNotFoundError`・`DocumentReferencedError`・`ValidationFailedError` のどれかで断られたときを衝突とし、`baseCommit` の一時のワークツリーで同じ許可と検査をやり直す。許可（配信元の設定の `direct_commit.kinds[]`・端末の設定の `write_api_kinds`・読み取り専用の種類・秘密の値の検査）は今の `origin/{コミットするブランチ}` の配信元の設定で判定し、スキーマ・`validators[]`・`generators[]` と文書の値は `baseCommit` の一時のワークツリーのものを使用する。オリジン・直コミットの権限・ブランチ・読み取り専用の種類・ワークツリーの状態・取得・プッシュ・期限のエラーは衝突にせず、今と同じに断る'
+  constraint: |-
+    `baseCommit` を添えた要求が、今のブランチで `VersionMismatchError`・`DocumentNotFoundError`・
+    `DocumentReferencedError`・`ValidationFailedError` のどれかで断られたときを衝突とし、`baseCommit` の一時のワークツリーで同じ許可と検査をやり直す。
+    許可（配信元の設定の `direct_commit.kinds[]`・端末の設定の `write_api_kinds`・読み取り専用の種類・秘密の値の検査）は今の `origin/{コミットするブランチ}` の配信元の設定で判定し、
+    スキーマ・`validators[]`・`generators[]` と文書の値は `baseCommit` の一時のワークツリーのものを使用する。
+    オリジン・直コミットの権限・ブランチ・読み取り専用の種類・ワークツリーの状態・取得・プッシュ・期限のエラーは衝突にせず、今と同じに断る。
 - item: 編集を始めたときのコミット
-  constraint: '取得と取り込みの後に、`baseCommit` がクローンにあり、`origin/{コミットするブランチ}` の祖先であることを確認する。クローンに無ければ `reason: not_found`、祖先でなければ `reason: not_ancestor` の `BaseCommitUnusableError`（409）で、検査の前に断る'
+  constraint: |-
+    取得と取り込みの後に、`baseCommit` がクローンにあり、`origin/{コミットするブランチ}` の祖先であることを確認する。
+    クローンに無ければ `reason: not_found`、祖先でなければ `reason: not_ancestor` の `BaseCommitUnusableError`（409）で、検査の前に断る。
 - item: 衝突したときのブランチ
-  constraint: '`baseCommit` でブランチを付けない一時のワークツリーを状態のフォルダの下に作り、`writes`・`deletes` と `generators[]` の結果を 1 つのコミット（説明は `message`）にしてから、そのコミットに `project-index/conflict/{YYYYMMDD-HHMMSS}-{コミットの 7 桁}`（時刻は UTC）のブランチを作る。ブランチはクローンにだけ作り、プッシュしない。一時のワークツリーは成功しても失敗しても削除する'
+  constraint: |-
+    `baseCommit` でブランチを付けない一時のワークツリーを状態のフォルダの下に作り、`writes`・`deletes` と `generators[]` の結果を 1 つのコミット（説明は `message`）にしてから、
+    そのコミットに `project-index/conflict/{YYYYMMDD-HHMMSS}-{コミットの 7 桁}`（時刻は UTC）のブランチを作る。
+    ブランチはクローンにだけ作り、プッシュしない。
+    一時のワークツリーは成功しても失敗しても削除する。
 - item: 衝突したときの断る理由
   constraint: '`baseCommit` の一時のワークツリーでも合格しない要求は、今のブランチで断ったエラーと `errors[]` で断る（一時のワークツリーの違反は返却しない）'
 - item: 衝突したときのスクリプト
-  constraint: 端末の設定の `sources[].direct_commit.on_conflict.command` を、ブランチを作って排他を放した後に、シェルを経由せずクローン本体を作業ディレクトリにして実行する。環境変数 `PROJECT_INDEX_SOURCE`（配信元の ID）・`PROJECT_INDEX_CONFLICT_BRANCH`・`PROJECT_INDEX_CONFLICT_COMMIT`・`PROJECT_INDEX_BASE_COMMIT`・`PROJECT_INDEX_TARGET_BRANCH`（コミットするブランチ）・`PROJECT_INDEX_COMMIT_MESSAGE`・`PROJECT_INDEX_SCRIPT_TIMEOUT_SEC`（スクリプトを止めるまでの秒数。次の文の制限時間と同じ値で、小数を含む）を加え、ほかはサーバーのプロセスの環境変数を引き継ぐ。制限時間は、要求を受けてから書き込みの API の応答の上限（端末の設定の `timeouts.write_api_response_sec`）までの残りの時間と、端末の設定の `timeouts.script_sec` の短い方にする。終了コードが 0 以外でも、制限時間で止めても、ブランチは削除せずに 200 で結果を返却する
+  constraint: |-
+    端末の設定の `sources[].direct_commit.on_conflict.command` を、ブランチを作って排他を放した後に、シェルを経由せずクローン本体を作業ディレクトリにして実行する。
+    次の環境変数を加え、ほかはサーバーのプロセスの環境変数を引き継ぐ。
+
+    - `PROJECT_INDEX_SOURCE`: 配信元の ID
+    - `PROJECT_INDEX_CONFLICT_BRANCH`・`PROJECT_INDEX_CONFLICT_COMMIT`・`PROJECT_INDEX_BASE_COMMIT`
+    - `PROJECT_INDEX_TARGET_BRANCH`: コミットするブランチ
+    - `PROJECT_INDEX_COMMIT_MESSAGE`
+    - `PROJECT_INDEX_SCRIPT_TIMEOUT_SEC`: スクリプトを止めるまでの秒数（制限時間と同じ値で、小数を含む）
+
+    制限時間は、要求を受けてから書き込みの API の応答の上限（端末の設定の `timeouts.write_api_response_sec`）までの残りの時間と、端末の設定の `timeouts.script_sec` の短い方にする。
+    終了コードが 0 以外でも、制限時間で止めても、ブランチは削除せずに 200 で結果を返却する。
   decided_by: NFR-1#requirements[書き込みの API の応答の上限]
 - item: 試しに書くときの衝突
-  constraint: '`dryRun: true` で衝突したときも一時のワークツリーで許可と検査をやり直し、合格すれば `conflict` を `branch`・`commit`・`script` が `null` で返却する。ブランチを作らず、スクリプトを実行しない'
+  constraint: |-
+    `dryRun: true` で衝突したときも一時のワークツリーで許可と検査をやり直し、合格すれば `conflict` を `branch`・`commit`・`script` が `null` で返却する。
+    ブランチを作らず、スクリプトを実行しない。
 - item: 本文の直コミットを断る種類
-  constraint: '[文書の書き込み](id:IF-6) の制約「本文の直コミットを断る種類」と同じで、`writes` と `deletes` の両方に適用する（`deletes` は [文書の削除](id:IF-7) の制約「直コミット」と同じ）。1 つでも違反があれば、要求全体を `ValidationFailedError` で断る'
+  constraint: |-
+    [文書の書き込み](id:IF-6) の制約「本文の直コミットを断る種類」と同じで、`writes` と `deletes` の両方に適用する（`deletes` は [文書の削除](id:IF-7) の制約「直コミット」と同じ）。
+    1 つでも違反があれば、要求全体を `ValidationFailedError` で断る。
 - item: 配信元の設定の直コミットの権限
-  constraint: '`sourceConfig` を送った要求は、取得の前に、端末の設定の `sources[].direct_commit.write_api_config` と、書き換える前の配信元の設定の `direct_commit.config` が両方とも `true` であることを確認する。どちらかが `true` でなければ `SourceConfigNotPermittedError`（403）で断り、`nextSteps` で許可を記載するキーを示す。`writes`・`deletes` が空の要求は、制約「直コミットを許可する種類」の「書き込みの API から直コミットできる種類が 1 つも無い配信元を断る」判定をしない'
+  constraint: |-
+    `sourceConfig` を送った要求は、取得の前に、
+    端末の設定の `sources[].direct_commit.write_api_config` と、書き換える前の配信元の設定の `direct_commit.config` が両方とも `true` であることを確認する。
+    どちらかが `true` でなければ `SourceConfigNotPermittedError`（403）で断り、`nextSteps` で許可を記載するキーを示す。
+    `writes`・`deletes` が空の要求は、制約「直コミットを許可する種類」の「書き込みの API から直コミットできる種類が 1 つも無い配信元を断る」判定をしない。
 - item: 配信元の設定のファイル
-  constraint: 書き換えるのは、コミットするブランチのワークツリーの、配信元のフォルダからの相対パスが `project-index.yaml` のファイル。端末の設定の `sources[].config` が配列で 2 つ以上のファイルを指すか、配信元のフォルダの `project-index.yaml` 以外を指す配信元は、取得の前に `SourceConfigSplitError`（409）で断る
+  constraint: |-
+    書き換えるのは、コミットするブランチのワークツリーの、配信元のフォルダからの相対パスが `project-index.yaml` のファイル。
+    端末の設定の `sources[].config` が配列で 2 つ以上のファイルを指すか、配信元のフォルダの `project-index.yaml` 以外を指す配信元は、
+    取得の前に `SourceConfigSplitError`（409）で断る。
 - item: 配信元の設定のバージョンの照合
-  constraint: 取得と取り込みの後のワークツリーの `project-index.yaml` のバージョンを `sourceConfig.expectedVersion` と照合し、違えば `VersionMismatchError`（409。`errors[]` のパスは `sourceConfig`）で断る。バージョンは [配信元の設定の原本の取得](id:IF-39) の制約「バージョン」と同じ求め方
+  constraint: |-
+    取得と取り込みの後のワークツリーの `project-index.yaml` のバージョンを `sourceConfig.expectedVersion` と照合し、
+    違えば `VersionMismatchError`（409。`errors[]` のパスは `sourceConfig`）で断る。
+    バージョンは [配信元の設定の原本の取得](id:IF-39) の制約「バージョン」と同じ求め方。
 - item: 書き換えられないキー
-  constraint: '`sourceConfig.content` を YAML として読み、トップレベルの `validators`・`converters`・`generators`・`direct_commit`・`worktrees` の値を、取り込みの後のワークツリーの `project-index.yaml` の値と比べる（キーが無いことも値として比べ、コメントと書き方の違いは比べない）。違うキーがあれば `ValidationFailedError`（422。決まりは `protected_key`、パスは `sourceConfig.{キー}`）で断る。`documents[]` の `validators`・`converter`・`after_write` はトップレベルで定義したスクリプトの `id` を指すだけなので対象にしない'
+  constraint: |-
+    `sourceConfig.content` を YAML として読み、トップレベルの `validators`・`converters`・`generators`・`direct_commit`・`worktrees` の値を、
+    取り込みの後のワークツリーの `project-index.yaml` の値と比べる（キーが無いことも値として比べ、コメントと書き方の違いは比べない）。
+    違うキーがあれば `ValidationFailedError`（422。決まりは `protected_key`、パスは `sourceConfig.{キー}`）で断る。
+    `documents[]` の `validators`・`converter`・`after_write` はトップレベルで定義したスクリプトの `id` を指すだけなので対象にしない。
 - item: 配信元の設定の検査
-  constraint: 書き換えた後の配信元の設定を、配信元の設定のスキーマと、[起動](id:IF-15) の配信元の検証（`reload` と同じ判定）にかける。配信元を配信しなくなる違反があれば `ValidationFailedError`（422。パスは `sourceConfig.{キーのパス}`）で断る。配信を続ける警告は断らず、秘密の値の検査は文書と同じくかける
+  constraint: |-
+    書き換えた後の配信元の設定を、配信元の設定のスキーマと、[起動](id:IF-15) の配信元の検証（`reload` と同じ判定）にかける。
+    配信元を配信しなくなる違反があれば `ValidationFailedError`（422。パスは `sourceConfig.{キーのパス}`）で断る。
+    配信を続ける警告は断らず、秘密の値の検査は文書と同じくかける。
 - item: 書き換えた後の設定での文書の検査
-  constraint: '`sourceConfig` と `writes`・`deletes` を一緒に送った要求は、`writes`・`deletes` のスキーマを書き換えた後の配信元の設定で判定する。許可（`direct_commit.kinds[]`）は制約「書き換えられないキー」で変わらないため、書き換える前と同じになる'
+  constraint: |-
+    `sourceConfig` と `writes`・`deletes` を一緒に送った要求は、`writes`・`deletes` のスキーマを書き換えた後の配信元の設定で判定する。
+    許可（`direct_commit.kinds[]`）は制約「書き換えられないキー」で変わらないため、書き換える前と同じになる。
 - item: 配信元の設定の再読み込み
-  constraint: '`sourceConfig` を含むコミットをプッシュして排他を放した後に、その配信元を管理の MCP の `reload` と同じ処理で再読み込みしてから応答する。`default_ref` がコミットするブランチと違う配信元は、再読み込みしても `default_ref` の設定で配信する（配信に入るのは `default_ref` に取り込まれたとき）'
+  constraint: |-
+    `sourceConfig` を含むコミットをプッシュして排他を放した後に、その配信元を管理の MCP の `reload` と同じ処理で再読み込みしてから応答する。
+    `default_ref` がコミットするブランチと違う配信元は、再読み込みしても `default_ref` の設定で配信する（配信に入るのは `default_ref` に取り込まれたとき）
 - item: 衝突したときの配信元の設定
-  constraint: '`baseCommit` を添えた要求が、配信元の設定の `VersionMismatchError` か検査の `ValidationFailedError` で断られたときも制約「衝突の判定」の衝突にする。制約「書き換えられないキー」は、今の `origin/{コミットするブランチ}` の `project-index.yaml` と比べ、違えば衝突にせず断る'
+  constraint: |-
+    `baseCommit` を添えた要求が、配信元の設定の `VersionMismatchError` か検査の `ValidationFailedError` で断られたときも制約「衝突の判定」の衝突にする。
+    制約「書き換えられないキー」は、今の `origin/{コミットするブランチ}` の `project-index.yaml` と比べ、違えば衝突にせず断る。
 - item: OpenAPI
-  constraint: 要求のスキーマは `schemas/openapi.json` の `components.schemas.CommitDocumentsBody`、応答のスキーマは `components.schemas.CommitDocumentsResponse`
+  constraint: |-
+    要求のスキーマは `schemas/openapi.json` の `components.schemas.CommitDocumentsBody`、
+    応答のスキーマは `components.schemas.CommitDocumentsResponse`
 - item: problem+json のスキーマ
-  constraint: OpenAPI の 4XX・5XX の応答のスキーマは、例外ごとの problem+json のスキーマを `type`（`urn:project-index:error:{例外名}`）で判別する `oneOf` にする。例外ごとのスキーマは、共通のキー（`type`・`title`・`status`・`detail`・`nextSteps`）と、その例外が返却する拡張メンバーだけを型つきで持つ。同じ名前のキーも例外ごとの型で宣言する（`reason` は `BaseCommitUnusableError` だけ `Literal["not_found", "not_ancestor"]`、ほかは `str`）
-  notes: 書き込みの API の例外は補足「problem+json の拡張メンバー」の表のとおり。読み取り API・端末の設定の API が返却する例外も同じ `oneOf` に含め、例外のフィールドをそのまま拡張メンバーの型にする
+  constraint: |-
+    OpenAPI の 4XX・5XX の応答のスキーマは、例外ごとの problem+json のスキーマを `type`（`urn:project-index:error:{例外名}`）で判別する `oneOf` にする。
+    例外ごとのスキーマは、共通のキー（`type`・`title`・`status`・`detail`・`nextSteps`）と、その例外が返却する拡張メンバーだけを型つきで持つ。
+    同じ名前のキーも例外ごとの型で宣言する（`reason` は `BaseCommitUnusableError` だけ `Literal["not_found", "not_ancestor"]`、ほかは `str`）。
+    書き込みの API の例外は「エラーの形式」の表のとおり。読み取り API・端末の設定の API が返却する例外も同じ `oneOf` に含め、例外のフィールドをそのまま拡張メンバーの型にする。
 - item: 件数の上限
-  constraint: '`writes` と `deletes` の合計は、書き込みの API の 1 回の操作の件数の上限まで。超えた要求は、取得の前に `InvalidArgumentError`（400。`errors[]` のパスは `writes`）で断り、上限と送信された件数を返却する。`write_docs`・`delete_docs` の件数の上限は適用しない'
+  constraint: |-
+    `writes` と `deletes` の合計は、書き込みの API の 1 回の操作の件数の上限まで。
+    超えた要求は、取得の前に `InvalidArgumentError`（400。`errors[]` のパスは `writes`）で断り、上限と送信された件数を返却する。
+    `write_docs`・`delete_docs` の件数の上限は適用しない。
   decided_by: NFR-1#requirements[書き込みの API の 1 回の操作の件数の上限]
 - item: 期限に収まる件数
-  constraint: 件数の上限までの要求が書き込みの期限と応答の上限に収まることを保証するのは、衝突せず、プッシュを断られない要求の、1 ファイル 1 文書の種類の `create` と `replace`（`content`）、`records` の種類の `create`（本文のファイルを作成する場合を含む）のみ。`records` の種類の `create` は、追加先の管理用の YAML が既に持つ要素が、上限の値を決定した計測の件数までの場合に限る。`records` の種類の `replace`（`data`）・`update`・`rename`・`replace_text`・削除も件数の上限まで受け付け、期限を過ぎたら制約「書き込みの期限」のとおりに断る。保証は、上限の値を決定した計測の条件までの端末の負荷を前提にし、これを超える負荷で期限を過ぎた要求は、何も書き込まずに断る
+  constraint: |-
+    件数の上限までの要求が書き込みの期限と応答の上限に収まることを保証するのは、衝突せず、
+    プッシュを断られない要求の、1 ファイル 1 文書の種類の `create` と `replace`（`content`）、`records` の種類の `create`（本文のファイルを作成する場合を含む）のみ。
+    `records` の種類の `create` は、追加先の管理用の YAML が既に持つ要素が、上限の値を決定した計測の件数までの場合に限る。
+    `records` の種類の `replace`（`data`）・`update`・`rename`・`replace_text`・削除も件数の上限まで受け付け、期限を過ぎたら制約「書き込みの期限」のとおりに断る。
+    保証は、上限の値を決定した計測の条件までの端末の負荷を前提にし、これを超える負荷で期限を過ぎた要求は、何も書き込まずに断る。
+    `records` の種類の `create` の時間はファイル全体の読み込みと書き出しのもので、1 回の要求の件数を減らしてもほとんど短くならない。
+    期限を過ぎる場合は、負荷の低いときに再実行するか、管理用の YAML を分ける。
+    `records` の種類の `update`・`replace`・削除は 1 件ごとにファイル全体を読み書きするため、呼び出し側は 1 回の要求を 50 件以下に分ける。
+    呼び出し側の待ち時間は、書き込みの API の応答の上限に接続と送受信の余裕を加えた値以上にする。
   decided_by: NFR-1#requirements[書き込みの API の 1 回の操作の件数の上限]
-  notes: '`records` の種類の `create` の時間はファイル全体の読み込みと書き出しのもので、1 回の要求の件数を減らしてもほとんど短くならない。期限を過ぎる場合は、負荷の低いときに再実行するか、管理用の YAML を分ける。`records` の種類の `update`・`replace`・削除は 1 件ごとにファイル全体を読み書きするため、呼び出し側は 1 回の要求を 50 件以下に分ける。呼び出し側の待ち時間は、書き込みの API の応答の上限に接続と送受信の余裕を加えた値以上にする'
 - item: プッシュが断られた後のやり直しと期限
   constraint: 期限を過ぎた場合の扱いは、[文書の書き込み](id:IF-6) の制約「直コミットのプッシュの再試行」と同じ。件数の多い要求は、1 回目の処理で期限の大半を使用するため、やり直しが期限に収まらない場合がある
 - item: 取り消しの所要時間
   constraint: 件数の上限までのファイルの取り消しと応答の組み立てを、余裕の内訳「戻しと応答の組み立て」の秒数に収める。新規のファイルの削除と、既存のファイルを戻す場合の両方を対象にする
   decided_by: NFR-1#requirements[直コミットの取り込みとプッシュの所要時間の余裕]
 - item: ほかの書き込みの待ち
-  constraint: 件数の多い要求の処理中も排他を途中で放さず、同じ配信元へのほかの書き込みは、それぞれの書き込みの期限まで待つ。待つ間か、待った後の処理で期限を過ぎた書き込みは、何も書き込まずに `WriteDeadlineExceededError` を返却し、`nextSteps` で再実行を案内する
+  constraint: |-
+    件数の多い要求の処理中も排他を途中で放さず、同じ配信元へのほかの書き込みは、それぞれの書き込みの期限まで待つ。
+    待つ間か、待った後の処理で期限を過ぎた書き込みは、何も書き込まずに `WriteDeadlineExceededError` を返却し、`nextSteps` で再実行を案内する。
 - item: ID の列を持たない要素の作成の ID
-  constraint: '`writes` の `create` が追加した要素の ID は、[文書の書き込み](id:IF-6) の制約「作成の ID」で決める。`results[].id` はその操作を適用した時点の ID にする'
-  notes: 同じ要求の `deletes` が同じ管理用の YAML の前の要素を削除すると、要素の番号が削除した数だけ小さくなるため、次の読み込みの ID は `results[].id` と違う
+  constraint: |-
+    `writes` の `create` が追加した要素の ID は、[文書の書き込み](id:IF-6) の制約「作成の ID」で決める。`results[].id` はその操作を適用した時点の ID にする。
+    同じ要求の `deletes` が同じ管理用の YAML の前の要素を削除すると、要素の番号が削除した数だけ小さくなるため、次の読み込みの ID は `results[].id` と違う。
 - item: 改名前の ID の指定
-  constraint: '`writes` に `rename` を含む要求の `input: documents` の `validators[]` の行には、[文書の書き込み](id:IF-6) の制約「改名前の ID の指定」と同じ環境変数を指定する。衝突して `baseCommit` の一時のワークツリーで検査をやり直す場合は、その適用の結果から再度求める'
+  constraint: |-
+    `writes` に `rename` を含む要求の `input: documents` の `validators[]` の行には、[文書の書き込み](id:IF-6) の制約「改名前の ID の指定」と同じ環境変数を指定する。
+    衝突して `baseCommit` の一時のワークツリーで検査をやり直す場合は、その適用の結果から再度求める。
 flows:
 - name: 正常系
   summary: 書き込みと削除を 1 つのコミットにまとめてプッシュする
   setup:
   - &id001
     name: Mock
-    description: なし（一時フォルダに git の配信元とベアリポジトリのリモートと端末の設定を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
+    description: なし（git の配信元とベアリポジトリを一時フォルダに作り、HTTP のテストのクライアントで呼ぶ）
   - &id002
     name: 配信元
-    description: '種類 `note`（直コミットを許可する）と種類 `rule`（許可しない）を持つ git の配信元 sample と、`develop` を指すワークツリー。配信元の設定の `direct_commit` は `branch: develop`・`kinds: [note]`'
+    description: '`note` のみ直コミットを許可する sample と、`develop` を指すワークツリー'
     notes: '端末の設定の sample の行は `direct_commit.write_api_kinds: [note]`'
   - &id003
     name: 文書
@@ -361,7 +543,7 @@ flows:
   setup:
   - *id001
   - name: 配信元
-    description: '種類 `note`（直コミットを許可する）と種類 `rule`（許可しない）を持つ git の配信元 sample と、`develop` を指すワークツリー。配信元の設定の `direct_commit` は `branch: develop`・`kinds: [note]`'
+    description: '`note` のみ直コミットを許可する sample と、`develop` を指すワークツリー'
     notes: 端末の設定の sample の行に `write_api_kinds` が無い
   - *id003
   flow: |-
@@ -528,7 +710,7 @@ flows:
     description: なし（テストのコードが書き込みの API を HTTP で呼ぶ）
   - name: サンプルの配信元
     description: 直コミットを許可した sample に、行 `notes_db` と `data/notes.db` を加えたもの
-    notes: 配信元の設定の `direct_commit.kinds[]` と端末の設定の `write_api_kinds` の両方に `note` と `notes_db`
+    notes: 配信元の設定と端末の設定の両方で、`note` と `notes_db` を許可する
   - name: 要求
     description: '`writes` に種類 `note` の文書 1 の部分更新と `n1` の部分更新'
   flow: |-
@@ -554,11 +736,11 @@ flows:
   summary: 今のブランチで断られ、編集を始めたときのコミットで合格する要求を、ブランチの 1 つのコミットに残してスクリプトを実行する
   setup:
   - name: Mock
-    description: なし（一時フォルダに git の配信元とベアリポジトリのリモートと端末の設定を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
+    description: なし（git の配信元とベアリポジトリを一時フォルダに作り、HTTP のテストのクライアントで呼ぶ）
   - name: 配信元
-    description: 正常系と同じ sample。端末の設定の sample の行に `direct_commit.on_conflict.command` で、受け取った環境変数を一時フォルダのファイルへ書き出して終了コード 0 で終わるテスト用のスクリプトを指定する
+    description: 端末の設定に、環境変数を書き出して終了コード 0 で終わる `on_conflict` のスクリプトを指定する
   - name: 文書
-    description: '`develop` にコミット済みの種類 `note` の文書 n1・n2 と、そのバージョンと、そのときの `develop` のコミット（編集を始めたときのコミット）'
+    description: '`develop` の文書 n1・n2 と、そのバージョン・編集を始めた時点のコミット'
   - name: 先の書き換え
     description: バージョンを取得した後に、リモートの `develop` で n1 の同じ項目を書き換える
   - name: 入力
@@ -590,24 +772,28 @@ flows:
 
     <!-- /map -->
   expected:
-  - 200 で `applied` が `false`、`commit` が `null`、`conflict.branch` が `project-index/conflict/` で始まり、`conflict.commit` がそのブランチの先頭の SHA
+  - |-
+    200 で `applied` が `false`、`commit` が `null`、`conflict.branch` が `project-index/conflict/` で始まり、
+    `conflict.commit` がそのブランチの先頭の SHA
   - '`conflict.errors[]` に、今の develop で断った n1 のバージョンの不一致がある'
   - '`conflict.script.exitCode` が `0` で、`stdout` にスクリプトの出力がある'
   - ブランチの先頭のコミットの親が `baseCommit`、説明が `message`、変更は n1・n2 のファイルと生成物だけ
   - リモートの `develop` は先の書き換えのコミットのままで、リモートにブランチは無い。develop のワークツリーは変わらない
   - '`git worktree list` に一時のワークツリーが無く、フォルダも無い'
-  - スクリプトが書き出したファイルに `PROJECT_INDEX_SOURCE=sample` と、ブランチの名前・コミットの SHA と、0 より大きく端末の設定の `timeouts.script_sec` 以下の `PROJECT_INDEX_SCRIPT_TIMEOUT_SEC` がある
+  - |-
+    スクリプトが書き出したファイルに `PROJECT_INDEX_SOURCE=sample` と、
+    ブランチの名前・コミットの SHA と、0 より大きく端末の設定の `timeouts.script_sec` 以下の `PROJECT_INDEX_SCRIPT_TIMEOUT_SEC` がある
   test: test_normal_when_conflict_kept_in_branch
 - name: 正常系（衝突してスクリプトの指定が無い）
   summary: '`on_conflict` の無い配信元はブランチを残すだけにする'
   setup:
   - name: Mock
-    description: なし（一時フォルダに git の配信元とベアリポジトリのリモートと端末の設定を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
+    description: なし（git の配信元とベアリポジトリを一時フォルダに作り、HTTP のテストのクライアントで呼ぶ）
   - name: 配信元
     description: 正常系と同じ sample
     notes: 端末の設定の sample の行に `direct_commit.on_conflict` が無い
   - name: 文書
-    description: '`develop` にコミット済みの種類 `note` の文書 n1・n2 と、そのバージョンと、そのときの `develop` のコミット（編集を始めたときのコミット）'
+    description: '`develop` の文書 n1・n2 と、そのバージョン・編集を始めた時点のコミット'
   - name: 先の書き換え
     description: バージョンを取得した後に、リモートの `develop` で n1 の同じ項目を書き換える
   - name: 入力
@@ -635,12 +821,12 @@ flows:
   summary: スクリプトが失敗してもブランチを残し、終了コードと出力を返却する
   setup:
   - name: Mock
-    description: なし（一時フォルダに git の配信元とベアリポジトリのリモートと端末の設定を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
+    description: なし（git の配信元とベアリポジトリを一時フォルダに作り、HTTP のテストのクライアントで呼ぶ）
   - name: 配信元
     description: 正常系と同じ sample
     notes: '`direct_commit.on_conflict.command` は標準エラー出力に 1 行を出して終了コード 1 で終わるテスト用のスクリプト'
   - name: 文書
-    description: '`develop` にコミット済みの種類 `note` の文書 n1・n2 と、そのバージョンと、そのときの `develop` のコミット（編集を始めたときのコミット）'
+    description: '`develop` の文書 n1・n2 と、そのバージョン・編集を始めた時点のコミット'
   - name: 先の書き換え
     description: バージョンを取得した後に、リモートの `develop` で n1 の同じ項目を書き換える
   - name: 入力
@@ -671,7 +857,7 @@ flows:
   summary: 別の項目の変更とは衝突しない
   setup:
   - name: Mock
-    description: なし（一時フォルダに git の配信元とベアリポジトリのリモートと端末の設定を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
+    description: なし（git の配信元とベアリポジトリを一時フォルダに作り、HTTP のテストのクライアントで呼ぶ）
   - name: 配信元
     description: 正常系と同じ sample
   - name: 文書
@@ -705,11 +891,11 @@ flows:
   summary: クローンに無いか、コミットするブランチの祖先でない `baseCommit` は断る
   setup:
   - name: Mock
-    description: なし（一時フォルダに git の配信元とベアリポジトリのリモートと端末の設定を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
+    description: なし（git の配信元とベアリポジトリを一時フォルダに作り、HTTP のテストのクライアントで呼ぶ）
   - name: 配信元
-    description: 正常系と同じ sample。端末の設定の sample の行に `direct_commit.on_conflict.command` で、受け取った環境変数を一時フォルダのファイルへ書き出して終了コード 0 で終わるテスト用のスクリプトを指定する
+    description: 端末の設定に、環境変数を書き出して終了コード 0 で終わる `on_conflict` のスクリプトを指定する
   - name: 文書
-    description: '`develop` にコミット済みの種類 `note` の文書 n1・n2 と、そのバージョンと、そのときの `develop` のコミット（編集を始めたときのコミット）'
+    description: '`develop` の文書 n1・n2 と、そのバージョン・編集を始めた時点のコミット'
   - name: 入力
     description: 1 回目は `baseCommit` にクローンに無い SHA、2 回目は `master` にだけあるコミットの SHA
   flow: |-
@@ -738,11 +924,11 @@ flows:
   summary: どちらでも合格しない要求は、今のブランチで断った理由で断る
   setup:
   - name: Mock
-    description: なし（一時フォルダに git の配信元とベアリポジトリのリモートと端末の設定を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
+    description: なし（git の配信元とベアリポジトリを一時フォルダに作り、HTTP のテストのクライアントで呼ぶ）
   - name: 配信元
-    description: 正常系と同じ sample。端末の設定の sample の行に `direct_commit.on_conflict.command` で、受け取った環境変数を一時フォルダのファイルへ書き出して終了コード 0 で終わるテスト用のスクリプトを指定する
+    description: 端末の設定に、環境変数を書き出して終了コード 0 で終わる `on_conflict` のスクリプトを指定する
   - name: 文書
-    description: '`develop` にコミット済みの種類 `note` の文書 n1・n2 と、そのバージョンと、そのときの `develop` のコミット（編集を始めたときのコミット）'
+    description: '`develop` の文書 n1・n2 と、そのバージョン・編集を始めた時点のコミット'
   - name: 先の書き換え
     description: バージョンを取得した後に、リモートの `develop` で n1 の同じ項目を書き換える
   - name: 入力
@@ -773,14 +959,14 @@ flows:
   summary: '`body: false` の種類の本文のファイルが書き換わる・移る・削除される操作を 1 つでも含む要求を、要求全体で断る'
   setup:
   - name: Mock
-    description: なし（一時フォルダに git の配信元とベアリポジトリのリモートと端末の設定を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
+    description: なし（git の配信元とベアリポジトリを一時フォルダに作り、HTTP のテストのクライアントで呼ぶ）
   - name: 配信元
-    description: '正常系の sample に、管理用の YAML `files.yml` を `records: files`・`body_file: path` で指す種類 `files` を加えたもの。配信元の設定の `direct_commit` は `branch: develop`・`kinds: [note, {id: files, body: false}]`'
+    description: '管理用の YAML の種類 `files` を加え、`kinds` に `{id: files, body: false}` を追加する'
     notes: '端末の設定の sample の行は `direct_commit.write_api_kinds: [note, files]`'
   - name: 文書
-    description: '`develop` にコミット済みの種類 `note` の文書 n1、`path` が `guide.md` の行と本文のファイル `guide.md`（n1 へのリンクを持つ）、それぞれのバージョン'
+    description: '文書 n1 と、n1 へのリンクを持つ本文のファイル `guide.md` の行と、それぞれのバージョン'
   - name: 入力
-    description: 1 回目は `writes` に n1 の `update` と `guide.md` の行の `update`（`set` に `@body`）、2 回目は `writes` に n1 の `rename`（`new_id`）、3 回目は `deletes` に `guide.md` の行
+    description: n1 と `guide.md`（`@body`）の `update`、n1 の `rename`、`guide.md` の削除の 3 回
   flow: |-
     <!-- map: {"title": "異常系（本文の直コミットを断る種類の本文が変わる・422）"} -->
 
@@ -798,17 +984,19 @@ flows:
 
     <!-- /map -->
   expected:
-  - 1〜3 回目のどれも 422 で、`errors[]` に `guide.md` の行を書き換える・削除する操作の位置（2 回目は n1 の操作の位置と、書き換わる `guide.md` の行の ID）と「種類 files は本文の直コミットを断っている」がある
+  - |-
+    1〜3 回目のどれも 422 で、
+    `errors[]` に `guide.md` の行を書き換える・削除する操作の位置（2 回目は n1 の操作の位置と、書き換わる `guide.md` の行の ID）と「種類 files は本文の直コミットを断っている」がある
   - n1 も `guide.md` も `files.yml` も変わらず、リモートとワークツリーは変わらない
   test: test_error_when_body_not_allowed
 - name: 正常系（配信元の設定を書き換える）
   summary: 配信元の設定と文書を 1 つのコミットにしてプッシュし、配信元を再読み込みする
   setup:
   - name: Mock
-    description: なし（一時フォルダに git の配信元とベアリポジトリのリモートと端末の設定を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
+    description: なし（git の配信元とベアリポジトリを一時フォルダに作り、HTTP のテストのクライアントで呼ぶ）
   - name: 配信元
     description: '正常系と同じ sample。配信元の設定の `direct_commit` に `config: true`、`nav` にタブ 1 つ'
-    notes: '端末の設定の sample の行は `config` が sample の `project-index.yaml` 1 つで、`direct_commit.write_api_kinds: [note]`・`write_api_config: true`'
+    notes: 'sample の設定ファイルは 1 つ。`write_api_kinds: [note]`・`write_api_config: true`'
   - name: 文書
     description: '`develop` にコミット済みの種類 `note` の文書 n1 とそのバージョン、配信元の設定の原本の取得で得た内容とバージョン'
   - name: 入力
@@ -837,7 +1025,9 @@ flows:
   expected:
   - 200 で `applied` が `true`、`sourceConfig.reloaded` が `true`、`sourceConfig.version` が書き込んだ後のバージョン
   - リモートの `develop` に 1 コミットだけ増え、変更は `project-index.yaml`・n1 のファイルと生成物だけ
-  - 続けて呼ぶ `GET /sources/sample/config` の `nav` が変えた後のタブのタイトルで、`GET /sources/sample/config/file` の `version` が `sourceConfig.version` と同じ
+  - |-
+    続けて呼ぶ `GET /sources/sample/config` の `nav` が変えた後のタブのタイトルで、
+    `GET /sources/sample/config/file` の `version` が `sourceConfig.version` と同じ
   test: test_normal_when_source_config_written
 - name: 異常系（配信元の設定の直コミットを許可していない・403）
   summary: 端末の設定の `write_api_config` か配信元の設定の `direct_commit.config` が `true` でない配信元は断る
@@ -869,7 +1059,7 @@ flows:
   - リモートとワークツリーは変わらない
   test: test_error_when_source_config_not_allowed
 - name: 異常系（書き換えられないキーを書き換える・422）
-  summary: '`validators`・`converters`・`generators`・`direct_commit`・`worktrees` が書き換える前と違う要求は断る'
+  summary: 'スクリプトの行・`direct_commit`・`worktrees` を変える要求は断る'
   setup:
   - name: Mock
     description: なし（正常系と同じ）
@@ -935,7 +1125,7 @@ flows:
     description: なし（正常系と同じ）
   - name: 配信元
     description: 正常系（配信元の設定を書き換える）と同じ sample
-    notes: 端末の設定の sample の行の `config` は、sample の `project-index.yaml` と一時フォルダの重ねる YAML の 2 つ
+    notes: sample の `config` は、`project-index.yaml` と一時フォルダの重ねる YAML の 2 つ
   - name: 入力
     description: 正常系（配信元の設定を書き換える）と同じ `sourceConfig`
   flow: |-
@@ -960,7 +1150,7 @@ flows:
   summary: '`writes` の `replace` の `content` をそのまま書き込んでコミットする'
   setup:
   - name: Mock
-    description: なし（一時フォルダに git の配信元とベアリポジトリのリモートと端末の設定を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
+    description: なし（git の配信元とベアリポジトリを一時フォルダに作り、HTTP のテストのクライアントで呼ぶ）
   - name: 配信元
     description: 正常系の sample
   - name: 文書
@@ -994,7 +1184,7 @@ flows:
   summary: 読み込めない `content` を、行と列を持つ違反で断る
   setup:
   - name: Mock
-    description: なし（一時フォルダに git の配信元とベアリポジトリのリモートと端末の設定を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
+    description: なし（git の配信元とベアリポジトリを一時フォルダに作り、HTTP のテストのクライアントで呼ぶ）
   - name: 配信元
     description: 正常系の sample
   - name: 文書
@@ -1024,11 +1214,11 @@ flows:
   summary: 件数の上限の文書を、要求ごとに 1 つのコミットにする
   setup:
   - name: Mock
-    description: なし（一時フォルダに git の配信元とベアリポジトリのリモートと端末の設定を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
+    description: なし（git の配信元とベアリポジトリを一時フォルダに作り、HTTP のテストのクライアントで呼ぶ）
   - name: 配信元
     description: 正常系と同じ sample
   - name: 入力
-    description: 1 回目は、sample に無い ID の種類 `note` の文書 1,000 件の `create`。2 回目は、同じ 1,000 件を値の違う `content` で置き換える `replace`
+    description: 1 回目は 1,000 件の `create`、2 回目は同じ 1,000 件の `replace`
     notes: 2 回目の `expected_version` は、1 回目の応答の `results[].version`
   flow: |-
     <!-- map: {"title": "正常系（1,000 件を作成し、本文の文字列で置き換える）"} -->
@@ -1064,7 +1254,7 @@ flows:
   summary: 1 件の違反で 1,000 件の全てを書き込まない
   setup:
   - name: Mock
-    description: なし（一時フォルダに git の配信元とベアリポジトリのリモートと端末の設定を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
+    description: なし（git の配信元とベアリポジトリを一時フォルダに作り、HTTP のテストのクライアントで呼ぶ）
   - name: 配信元
     description: 正常系と同じ sample
   - name: 入力
@@ -1092,7 +1282,7 @@ flows:
   summary: '`writes` と `deletes` の合計で判定する'
   setup:
   - name: Mock
-    description: なし（一時フォルダに git の配信元とベアリポジトリのリモートと端末の設定を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
+    description: なし（git の配信元とベアリポジトリを一時フォルダに作り、HTTP のテストのクライアントで呼ぶ）
   - name: 配信元
     description: 正常系と同じ sample
   - name: 文書
@@ -1122,13 +1312,13 @@ flows:
   summary: 新規のファイルと既存のファイルを、全て書き込みの前の内容に戻す
   setup:
   - name: Mock
-    description: なし（一時フォルダに git の配信元とベアリポジトリのリモートと端末の設定を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
+    description: なし（git の配信元とベアリポジトリを一時フォルダに作り、HTTP のテストのクライアントで呼ぶ）
   - name: 配信元
     description: 正常系と同じ sample。リモートのベアリポジトリは、全てのプッシュを断るフックを持つ
   - name: 文書
     description: '`develop` にコミット済みの種類 `note` の文書 500 件と、そのバージョン'
   - name: 入力
-    description: '`writes` に、コミット済みの 500 件の `replace`（`content`）と、sample に無い ID の文書 500 件の `create`'
+    description: 'コミット済みの 500 件の `replace` と、新規の 500 件の `create` を 1 回で送信する'
   flow: |-
     <!-- map: {"title": "異常系（1,000 件のプッシュが断られる・409）"} -->
 
@@ -1159,10 +1349,10 @@ flows:
   summary: 要素のスキーマが ID の列を持たない `records` の種類の `create` を、ID を指定せずに直コミットする
   setup:
   - name: Mock
-    description: なし（一時フォルダに git の配信元とベアリポジトリのリモートと端末の設定を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
+    description: なし（git の配信元とベアリポジトリを一時フォルダに作り、HTTP のテストのクライアントで呼ぶ）
   - name: 配信元
-    description: '正常系の sample に、`paths: [rules.yaml]`・`records: rules` の種類 `rule_entry` を加えたもの。配信元の設定の `direct_commit` は `branch: develop`・`kinds: [note, rule_entry]`'
-    notes: '要素のスキーマは `id` を定めず、`additionalProperties: false` を持つ。端末の設定の sample の行は `direct_commit.write_api_kinds: [note, rule_entry]`'
+    description: '`records: rules` の種類 `rule_entry` を加え、直コミットを許可する'
+    notes: '要素のスキーマは `id` を持たず、追加のキーを許可しない。書き込みの API も許可する'
   - name: 文書
     description: '`develop` にコミット済みの `rules.yaml`（要素 1 件）'
   - name: 入力
@@ -1194,15 +1384,16 @@ flows:
   summary: 件数の上限の要素を、本文のファイルを持たない種類と持つ種類のそれぞれで、1 つのコミットにする
   setup:
   - name: Mock
-    description: なし（一時フォルダに git の配信元とベアリポジトリのリモートと端末の設定を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
+    description: なし（git の配信元とベアリポジトリを一時フォルダに作り、HTTP のテストのクライアントで呼ぶ）
   - name: 配信元
-    description: '正常系の sample に、`paths: [entries.yaml]`・`records: items` の種類 `entry` と、`paths: [memo/files.yaml]`・`records: files`・`body_file: path` の種類 `memo_file` を加えたもの。配信元の設定の `direct_commit` は `branch: develop`・`kinds: [note, entry, memo_file]`'
-    notes: '要素のスキーマは、`entry` が文字列の `id` を必須にし、`memo_file` が `id` を定めない（文書の ID は本文のファイルのパスになる）。どちらも `name` を文字列に限る。端末の設定の sample の行は `direct_commit.write_api_kinds: [note, entry, memo_file]`'
+    description: '`records` の種類 `entry` と、本文のファイルを持つ種類 `memo_file` を加えて許可する'
+    notes: '`entry` は `id` が必須、`memo_file` は `id` を持たない。どちらも `name` は文字列のみ'
   - name: 文書
     description: '`develop` にコミット済みの `entries.yaml`（要素 2 件）と `memo/files.yaml`（要素 1 件と、その本文のファイル）'
     notes: '`entries.yaml` は、コメントの行と、フロー形式の値（`{title: 導入, note: "2,000 円"}`）を持つ要素を含む'
   - name: 入力
-    description: '1 回目は、sample に無い ID の `kind: entry` の `create` 1,000 件。2 回目は、`kind: memo_file` の `create` 1,000 件（`data` は、無いファイルを指す `path` と `@body`）'
+    description: '1 回目は、sample に無い ID の `kind: entry` の `create` 1,000 件'
+    notes: '2 回目は、`kind: memo_file` の `create` 1,000 件（`data` は、無いファイルを指す `path` と `@body`）'
   flow: |-
     <!-- map: {"title": "正常系（1 つの管理用の YAML へ 1,000 件の要素を追加する）"} -->
 
@@ -1228,7 +1419,9 @@ flows:
     <!-- /map -->
   expected:
   - 2 回とも 200 で、`results` の 1,000 件が全て `created`
-  - リモートの `develop` に要求ごとに 1 コミットのみが増え、`commit.sha` と一致する。変更は、1 回目が `entries.yaml` と生成物のみ、2 回目が `memo/files.yaml`・1,000 件の本文のファイル・生成物のみ
+  - |-
+    リモートの `develop` に要求ごとに 1 コミットのみが増え、`commit.sha` と一致する。
+    変更は、1 回目が `entries.yaml` と生成物のみ、2 回目が `memo/files.yaml`・1,000 件の本文のファイル・生成物のみ。
   - 1 回目の後の `entries.yaml` は、要求の前の内容が先頭からそのまま残り（コメント・字下げ・フロー形式の記載方法を含む）、その後ろに 1,000 件が指定の順で並ぶ
   - 2 回目の後の 1,000 件の本文のファイルが、送信した `@body` と一致する
   - 次の文書の一覧が、結果と同じ ID とバージョンで追加した 2,000 件の文書を返却する
@@ -1237,7 +1430,7 @@ flows:
   summary: 1 件の違反で、同じ管理用の YAML へ追加する 1,000 件の全てを書き込まない
   setup:
   - name: Mock
-    description: なし（一時フォルダに git の配信元とベアリポジトリのリモートと端末の設定を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
+    description: なし（git の配信元とベアリポジトリを一時フォルダに作り、HTTP のテストのクライアントで呼ぶ）
   - name: 配信元
     description: 正常系（1 つの管理用の YAML へ 1,000 件の要素を追加する）と同じ sample
   - name: 入力
@@ -1281,39 +1474,3 @@ refs:
 - to: IF-7
   type: references
   when: 削除と参照の除外の決まりを確認するときに参照する。
-notes:
-  problem+json の拡張メンバー: |-
-    書き込みの API が返却する例外ごとの拡張メンバー（`type`・`title`・`status`・`detail`・`nextSteps` 以外）と型。
-    `errors[]` は `violations` を項目か property で持つ例外だけが持ち、`violations` の要素を `path`・`reason`・`fix` にしたもの。
-
-    <!-- table: {"kind": "data"} -->
-
-    | 例外 | ステータス | 拡張メンバーと型 |
-    | --- | --- | --- |
-    | `InvalidArgumentError` | 400 | `violations: list[Violation]`・`errors: list[ProblemFieldError]` |
-    | `CrossOriginError` | 403 | なし |
-    | `DirectCommitNotPermittedError` | 403 | `sourceId: str`・`kinds: list[str]` |
-    | `SourceConfigNotPermittedError` | 403 | `sourceId: str`・`missing: list[Literal["write_api_config", "direct_commit.config"]]` |
-    | `BranchNotAllowedError` | 403 | `branch: str`・`allowed: list[str]` |
-    | `ReadOnlyKindError` | 403 | `kind: str`・`positions: list[str]`・`errors: list[ProblemFieldError]` |
-    | `UnknownSourceError` | 404 | `sourceId: str` |
-    | `SourceNotServedError` | 404 | `violations: list[Violation]`・`errors: list[ProblemFieldError]`・`disabled: bool` |
-    | `DocumentNotFoundError` | 404 | `missing: list[str]`・`candidates: dict[str, list[str]]` |
-    | `VersionMismatchError` | 409 | `docId: str`・`current: str`・`diff: str`・`violations: list[Violation]`・`errors: list[ProblemFieldError]` |
-    | `DirectCommitNotConfiguredError` | 409 | `sourceId: str`・`reason: str` |
-    | `SourceConfigSplitError` | 409 | `sourceId: str`・`files: list[str]` |
-    | `CommitWorktreeNotFoundError` | 409 | `branch: str` |
-    | `UnpushedCommitsError` | 409 | `worktree: str`・`ahead: int`・`behind: int` |
-    | `UncommittedChangesError` | 409 | `paths: list[str]` |
-    | `DocumentReferencedError` | 409 | `docId: str`・`referrers: list[str]` |
-    | `PushRejectedError` | 409 | `reason: str` |
-    | `BaseCommitUnusableError` | 409 | `baseCommit: str`・`reason: Literal["not_found", "not_ancestor"]` |
-    | `ValidationFailedError` | 422 | `violations: list[Violation]`・`errors: list[ProblemFieldError]` |
-    | `DirectCommitGeneratorError` | 500 | `script: str`・`reason: str` |
-    | `FetchFailedError` | 502 | `stderr: str` |
-    | `PushFailedError` | 502 | `stderr: str`・`unknown: bool`・`commit: str` |
-    | `WriteDeadlineExceededError` | 504 | `deadlineSec: float`・`elapsedSec: float` |
-
-    <!-- /table -->
-
-    `Violation` は `path: str`・`rule: str`・`fix: str`・`index: int | None`・`doc: str | None`、`ProblemFieldError` は `path: str`・`reason: str`・`fix: str | None`。

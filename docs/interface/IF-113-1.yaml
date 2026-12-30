@@ -17,20 +17,19 @@ request:
     required: true
     location: argument
     description: 配信元のフォルダのパス
-    notes: '-'
   - name: --paths
     type: list[str]
     required: true
     location: argument
     description: 範囲の glob かファイルのパス（`--root` からの相対）。繰り返して渡せる
-    notes: '`project-index files` と同じ書き方'
+    constraints: '`project-index files` と同じ書き方'
   - name: --exclude
     type: list[str]
     required: false
     default: なし（除外の条件だけで外す）
     location: argument
     description: 除外するファイル名の glob。繰り返して渡せる
-    notes: '`project-index files` と同じ'
+    constraints: '`project-index files` と同じ'
 request_example: |-
   ```bash
   project-index links --root ~/repo/sample --paths 'docs/**' --paths 'design/**'
@@ -39,22 +38,22 @@ response:
   - name: 標準出力
     type: str
     description: 指す先を 1 件以上持つファイルを 1 ファイル 1 行の JSON（JSON Lines）で、`path` の昇順に出す
-    notes: 指す先が 0 件のファイルは出さない
+    constraints: 指す先が 0 件のファイルは出さない
   - name: '[].path'
     type: str
     description: 指す側のファイルの `--root` からのパス
   - name: '[].targets[].path'
     type: str
     description: 指される側のファイルの `--root` からのパス
-    notes: '`path` の昇順で、重複なし'
+    constraints: '`path` の昇順で、重複なし'
   - name: '[].targets[].via'
     type: Literal['link', 'path']
     description: '`link` は Markdown のリンク（`[文字](先)`）、`path` は本文に出るパスの文字列から取り出した'
-    notes: 同じ先をどちらでも取り出したときは `link`
+    constraints: 同じ先をどちらでも取り出したときは `link`
   - name: 終了コード
     type: int
     description: 0 正常（対象が 0 件のときも 0）・2 `--root` が無いかフォルダでない
-    notes: '`project-index files` と同じ値'
+    constraints: '`project-index files` と同じ値'
 response_example: |-
   ```json
   {"path": "design/util.yaml", "targets": [{"path": "src/tasks/util.py", "via": "path"}]}
@@ -64,24 +63,33 @@ exceptions:
   - name: なし（正常終了）
     condition: 一覧を出し終えた（終了コード 0）
   - name: RootNotFound
-    condition: '`--root` が無いかフォルダでない（終了コード 2）'
-    notes: 渡したパスを stderr に出す
+    condition: |-
+      `--root` が無いかフォルダでない（終了コード 2）。
+      渡したパスを stderr に出す。
 constraints:
   - item: 対象のファイル
-    constraint: '`project-index files` と同じ判定（除外の条件・辿らないフォルダ）で選んだファイルのうち、拡張子が `.md`・`.yaml`・`.yml` のもの'
-    notes: コードの import で分かる依存は関連にしない（`templates/files.schema.yaml` の `related`）ため、コードの本文は読まない
+    constraint: |-
+      `project-index files` と同じ判定（除外の条件・辿らないフォルダ）で選んだファイルのうち、拡張子が `.md`・`.yaml`・`.yml` のもの。
+      コードの import で分かる依存は関連にしない（`templates/files.schema.yaml` の `related`）ため、コードの本文は読まない。
   - item: リンクの取り出し
-    constraint: Markdown のファイルは本文、YAML のファイルは全ての文字列の値から、`[文字](先)` の先を取り出す。`http:`・`https:`・`mailto:`・`id:` で始まる先と `#` 以降は除く。先は指す側のファイルのフォルダからの相対パスとして解く
-    notes: '-'
+    constraint: |-
+      Markdown のファイルは本文、YAML のファイルは全ての文字列の値から、`[文字](先)` の先を取り出す。
+      `http:`・`https:`・`mailto:`・`id:` で始まる先と `#` 以降は除く。
+      先は指す側のファイルのフォルダからの相対パスとして解く。
   - item: パスの取り出し
-    constraint: リンクの外の文字列から、`--root` の中のファイル（辿らないフォルダの下を除く）のうち `/` を含む `--root` からのパスを部分文字列として探し、同じ位置では最も長く一致するものを取る。一致の直前が ASCII の英数字・`_`・`-`・`.`・`/`、直後が ASCII の英数字・`_`・`-`・`/` のときは一致としない。`./`・`../` で始まる箇所は、指す側のファイルのフォルダから解き、実在するファイルのパスのうち最も長く一致するものを取る
-    notes: 区切り文字に依らず、空白を挟まない日本語の文の中とインラインコードの中のパスも取り出す。照合は全てのパスを 1 回の走査で探す（Aho-Corasick など）
+    constraint: |-
+      リンクの外の文字列から、`--root` の中のファイル（辿らないフォルダの下を除く）のうち `/` を含む `--root` からのパスを部分文字列として探し、同じ位置では最も長く一致するものを取る。
+      一致の直前が ASCII の英数字・`_`・`-`・`.`・`/`、直後が ASCII の英数字・`_`・`-`・`/` のときは一致としない。
+      `./`・`../` で始まる箇所は、指す側のファイルのフォルダから解き、実在するファイルのパスのうち最も長く一致するものを取る。
+      区切り文字に依らず、空白を挟まない日本語の文の中とインラインコードの中のパスも取り出す。照合は全てのパスを 1 回の走査で探す（Aho-Corasick など）。
   - item: 指す先の条件
-    constraint: 解いたパスが `--root` の中の実在するファイルで、辿らないフォルダの下になく、指す側のファイル自身でないものだけを出す
-    notes: 除外の条件に当たるファイルも、実在すれば出す
+    constraint: |-
+      解いたパスが `--root` の中の実在するファイルで、辿らないフォルダの下になく、指す側のファイル自身でないものだけを出す。
+      除外の条件に当たるファイルも、実在すれば出す。
   - item: 読み取る量
-    constraint: ファイル 1 つにつき全文を 1 回読む。1 MiB を超えるファイルは先頭 1 MiB だけ読む
-    notes: '`project-index outline` と同じ上限'
+    constraint: |-
+      ファイル 1 つにつき全文を 1 回読む。1 MiB を超えるファイルは先頭 1 MiB だけ読む。
+      `project-index outline` と同じ上限。
 flows:
   - name: 正常系
     summary: Markdown のリンクと YAML の値のパスから、指す先のファイルを出す
@@ -89,8 +97,8 @@ flows:
       - name: Mock
         description: なし（`main(["links", ...])` を同じプロセスで呼ぶ）
       - name: 配信元のフォルダ
-        description: 一時フォルダ。`[API](./api.md)` と `[外](https://example.com)` と `[自分](#見出し)` と、インラインコードの `` `src/tasks/util.py` `` を本文に持つ `docs/guide.md`、リンクを持たない `docs/api.md`、`description` の値に空白を挟まない日本語の文 `実装はsrc/tasks/util.pyにある` と、無いパス `src/none.py` を書いた `design/util.yaml`、`src/tasks/util.py` を置く
-        notes: '`--paths` は `**/*`'
+        description: リンク・インラインコードのパスを持つ文書と、無いパスを記載した YAML を置く一時フォルダ
+        notes: '`--paths` は `**/*`。日本語の文に空白を挟まずに続くパスも含める'
     flow: |-
       <!-- map: {"title": "正常系"} -->
 

@@ -33,7 +33,9 @@ docs_url: https://www.uvicorn.org/settings/
 verification:
   state: 済
   date: '2026-10-27'
-  detail: Python 3.14 で `uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=...))` で2 つの MCP と HTTP の API を載せた fastapi のアプリを待ち受け、HTTP と Streamable HTTP の MCP のリクエストに応答することを確かめた
+  detail: |-
+    Python 3.14 で `uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=...))` で、
+    2 つの MCP と HTTP の API を載せた fastapi のアプリを待ち受け、HTTP と Streamable HTTP の MCP のリクエストに応答することを確かめた
 selection:
   candidates: mcp の依存として入るため、他の ASGI サーバーとは比べていない。
   decision: mcp 2.3.0 の依存で入り、追加の依存が無いため。

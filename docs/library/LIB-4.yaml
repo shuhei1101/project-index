@@ -44,9 +44,15 @@ docs_url: https://yaml.dev/doc/ruamel.yaml/
 verification:
   state: 済
   date: '2026-12-24'
-  detail: Python 3.14 で `YAML()`（rt）に `preserve_quotes = True` と `indent(mapping=2, sequence=4, offset=2)` を設定し、コメント・クォートつきの `sources[]` の値を 1 つ書き換えて、他の行のコメントとクォートが残ることと、書き換えずに書き戻すと入力と一致することを確かめた（2026-10-27）。`YAML.resolver` の `resolve` で引用符の要否を判定した書き出しの試作が、実データ 6,328 件とランダムな値 8,000 件で rt の書き出しと一致すること、文字列のキーが 122 文字までは 1 行、123 文字から `? ` の書式になること、最初の `resolve` で規則が追加され、その後は変わらないことを確かめた（2026-12-24）
+  detail: |-
+    Python 3.14 で `YAML()`（rt）に `preserve_quotes = True` と `indent(mapping=2, sequence=4, offset=2)` を設定し、
+    コメント・クォートつきの `sources[]` の値を 1 つ書き換えて、他の行のコメントとクォートが残ることと、書き換えずに書き戻すと入力と一致することを確かめた（2026-10-27）。
+    `YAML.resolver` の `resolve` で引用符の要否を判定した書き出しの試作が、実データ 6,328 件とランダムな値 8,000 件で rt の書き出しと一致すること、
+    文字列のキーが 122 文字までは 1 行、123 文字から `? ` の書式になること、最初の `resolve` で規則が追加され、その後は変わらないことを確かめた（2026-12-24）
 selection:
-  candidates: ruamel.yaml 0.19.1・StrictYAML 1.7.3 を比べた（[案のレビュー](https://github.com/shuhei1101/project-index/pull/12#discussion_r4389749135)）。
+  candidates: |-
+    ruamel.yaml 0.19.1・
+    StrictYAML 1.7.3 を比べた（[案のレビュー](https://github.com/shuhei1101/project-index/pull/12#discussion_r4389749135)）。
   decision: 書き戻してもコメントを保てるのは ruamel.yaml だけのため。
   consequences: rt モードだけを使う。インデントを既存の書式に合わせ、書き換えずに書き戻して差分が出ないことをテストで確かめる。
 install: |-

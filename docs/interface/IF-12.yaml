@@ -12,7 +12,7 @@ flows:
       - name: 配信元
         description: 検証に通る sample。管理用の YAML に無いファイル 1 件を置く
       - name: 管理用の YAML の行
-        description: 'sample の行 `src`（`records: files`・`body_file: path`）。`schema` は `templates/files.schema.yaml` のコピー'
+        description: 'sample の行 `src`（管理用の YAML）。`schema` は `templates/files.schema.yaml` のコピー'
         notes: '`/project-index:setup` が作る組み合わせ'
     flow: |-
       <!-- map: {"title": "正常系"} -->
@@ -138,7 +138,7 @@ flows:
       - name: Mock
         description: なし
       - name: config
-        description: '`version: "1"` で、`documents[0]` が `paths`・`schema`・`type: markdown`・`defaults: [{paths: [docs/**], tags: [doc]}]`、`documents[1]` が `paths`・`schema`・`metadata: {name: {type: ref, field: title}}` を持つ YAML の文字列'
+        description: '`version: "1"` で、廃止された `type`・`defaults`・`metadata` の書式を持つ YAML の文字列'
     flow: |-
       <!-- map: {"title": "正常系（前の形式の設定）"} -->
 
@@ -163,8 +163,7 @@ flows:
       - name: Mock
         description: なし（一時フォルダに配信元を作り、project-index のアプリをテストのクライアントで呼ぶ）
       - name: 配信元
-        description: '検証に通る sample。行 `src`（`paths: [src/files.yaml]`・`records: files`・`body_file: path`）の `src/files.yaml` が `files: []`'
-        notes: '-'
+        description: '検証に合格する sample。管理用の YAML の行 `src` が指す `src/files.yaml` は `files: []`'
       - name: 範囲のファイル
         description: '`src/` に `a.py`・`b.py`・空の `pkg/__init__.py`・`uv.lock`・`logo.png`（先頭に NUL バイト）を置く'
         notes: '`a.py`・`b.py`・`uv.lock` だけが除外の条件に当たらない'
@@ -221,12 +220,12 @@ flows:
       - '`alias_schema_version` が `v0.3.0`'
     test: test_normal_when_alias_and_nav_checked
   - name: 正常系（records の行のスキーマが行に合わない）
-    summary: '`records` を持つ行の `schema` が `properties.{records}.items` を定めないとき、その行の `schema` を違反にする'
+    summary: '`records` の要素を定めないスキーマを指す行の `schema` を、違反にする'
     setup:
       - name: Mock
         description: なし
       - name: 食い違う配信元
-        description: '`project-index.yaml` の `documents[0]`（`paths: [files.yaml]`・`records: files`・`body_file: path`）の `schema` が、最上位で `files` を必須にし `files` の `items` を定めないスキーマを指すフォルダ'
+        description: '`records: files` の行の `schema` が、`files` の要素を定めないスキーマを指すフォルダ'
         notes: 管理用の YAML は `files[]` に `a.md` の 1 行
     flow: |-
       <!-- map: {"title": "正常系（records の行のスキーマが行に合わない）"} -->
@@ -254,9 +253,9 @@ flows:
       - name: Mock
         description: なし（一時フォルダに配信元を作り、project-index のアプリをテストのクライアントで呼ぶ）
       - name: 配信元
-        description: '検証に通る sample。行 `src`（`paths: [src/files.yaml]`・`records: files`・`body_file: path`）の `src/files.yaml` に `a.py`・`b.py` の 2 行。`src/a.py`・`src/b.py` を置く'
+        description: '検証に合格する sample。`src/files.yaml` に、実在する `a.py`・`b.py` の 2 行'
       - name: 関連
-        description: '`a.py` の行が `related: [{to: src/b.py, type: tests}, {to: src/z.py, type: tests}, {to: other-doc, type: tests, source: other}]` を持つ'
+        description: '`a.py` の `related` が、実在する `src/b.py`・無い `src/z.py`・別の配信元の文書を指す'
         notes: '`src/z.py` だけがどの文書の ID にも当たらない。`source` を持つ関連は照合しない'
     flow: |-
       <!-- map: {"title": "正常系（どの文書にも該当しない関連）"} -->
@@ -285,10 +284,10 @@ flows:
       - name: Mock
         description: なし（一時フォルダに配信元を作り、project-index のアプリをテストのクライアントで呼ぶ）
       - name: スキーマの配信元
-        description: '`schemas/note.schema.yaml` と、そこから `$ref` で指す `schemas/common.schema.yaml` を持つ Git のリポジトリ。端末の設定の `sources` に行がある'
-        notes: id `schemas`。タグ `v1` の後の commit で `note.schema.yaml` を YAML として読めない内容に書き換え、作業ツリーはその commit
+        description: '`note.schema.yaml` と、`$ref` で指す共通のスキーマを持つ、配信中の Git のリポジトリ'
+        notes: id `schemas`。タグ `v1` の後の commit で、`note.schema.yaml` を読み込めない内容に変える
       - name: 配信元
-        description: '`documents[0].schema: {source: schemas, path: schemas/note.schema.yaml, ref: v1}` を持つ Git 管理外のフォルダ'
+        description: '`documents[0].schema` が schemas の `ref: v1` を指す、Git 管理外のフォルダ'
     flow: |-
       <!-- map: {"title": "正常系（ほかの配信元のスキーマを参照する）"} -->
 
@@ -315,7 +314,7 @@ flows:
       - name: スキーマの配信元
         description: 正常系（ほかの配信元のスキーマを参照する）と同じ schemas
       - name: 配信元
-        description: '`documents[0]` は `source: nothing`（端末の設定に無い）、`documents[1]` は `ref: v9`（無いタグ）、`documents[2]` は `path: schemas/none.schema.yaml`（v1 に無いファイル）で schemas を指す Git 管理外のフォルダ'
+        description: '無い配信元・無いタグ・無いファイルを `schema` で指す行を 1 つずつ持つ、Git 管理外のフォルダ'
     flow: |-
       <!-- map: {"title": "正常系（参照先のスキーマが見つからない）"} -->
 
@@ -332,7 +331,9 @@ flows:
 
       <!-- /map -->
     expected:
-      - '`violations` に `documents[0].schema`（配信元 `nothing` が端末の設定に無い）・`documents[1].schema`（schemas に `v9` が無い）・`documents[2].schema`（`v1` に `schemas/none.schema.yaml` が無い）が理由と一緒にある'
+      - |-
+        `violations` に `documents[0].schema`（配信元 `nothing` が端末の設定に無い）・
+        `documents[1].schema`（schemas に `v9` が無い）・`documents[2].schema`（`v1` に `schemas/none.schema.yaml` が無い）が理由と一緒にある
       - 結果は配信中の配信元の状態に反映しない
     test: test_normal_when_schema_ref_not_found
   - name: 正常系（paths_base と paths が範囲の外を指す）
@@ -341,12 +342,14 @@ flows:
       - name: Mock
         description: なし（一時フォルダに配信元を作り、project-index のアプリをテストのクライアントで呼ぶ）
       - name: ノードの配信元
-        description: 'git リポジトリ repo の `content/node-docs/brain/project-index.yaml`。`paths_base: sub`（設定ファイルのフォルダの下）で、`documents[0].paths` が `[docs/knowhow/*.yaml, content/node-docs/shared/*.yaml, ../outside/*.yaml]`'
+        description: '`paths_base` が設定ファイルのフォルダの下を指し、`paths` に配信元の外を含む設定'
         notes: '`paths[2]` が基準のフォルダの外'
       - name: リポジトリの外を指す配信元
-        description: '同じ repo の `content/node-docs/edge/project-index.yaml`。`paths_base: ../../../..`（repo の直下より上）'
+        description: '同じ repo の `content/node-docs/edge/project-index.yaml`'
+        notes: '`paths_base: ../../../..`（repo の直下より上）'
       - name: 範囲の中の配信元
-        description: '同じ repo の `content/node-docs/ok/project-index.yaml`。`paths_base: ../../..`（repo の直下）で、`paths[]` は基準のフォルダの中だけ'
+        description: '同じ repo の `content/node-docs/ok/project-index.yaml`'
+        notes: '`paths_base: ../../..`（repo の直下）で、`paths[]` は基準のフォルダの中だけ'
     flow: |-
       <!-- map: {"title": "正常系（paths_base と paths が範囲の外を指す）"} -->
 
@@ -381,7 +384,7 @@ flows:
       - name: Mock
         description: なし
       - name: ローカル運用のフォルダ
-        description: Git のリポジトリのクローン本体に `project-index.local.yaml`・`files.local.yaml`・`schemas/files.schema.local.yaml` を置き、どのブランチにも commit しない
+        description: クローン本体に `*.local.*` の設定・管理用の YAML・スキーマを置き、commit しない
         notes: 端末の設定にはまだ行が無い
       - name: 入力
         description: '`path` は `project-index.local.yaml` の絶対パス、`storage_type: disk`'
@@ -409,7 +412,7 @@ flows:
       - name: Mock
         description: なし
       - name: 配信元
-        description: '`src/files.yaml` を読む行を持ち、`src/` に管理用の YAML に行のある `a.py` と、行の無い `settings.local.json` を置く git リポジトリ'
+        description: '`src/files.yaml` に行のある `a.py` と、行の無い `settings.local.json` を置く git リポジトリ'
         notes: '`settings.local.json` は commit しない'
     flow: |-
       <!-- map: {"title": "正常系（*.local.* の名前のファイルを数えない）"} -->
@@ -433,11 +436,11 @@ flows:
       - name: Mock
         description: なし（一時フォルダに配信元を作り、project-index のアプリをテストのクライアントで呼ぶ）
       - name: 配信元
-        description: '検証に通る sample。行 `sample`（`paths: [docs/*.yaml]`）、行 `files`（`paths: [files.yaml]`・`records: files`・`body_file: path`）、行 `prompts`（`paths: [content/prompts/**/*.yaml]`）を持ち、直下の `files.yaml` がほかの行の文書でない `project-index.yaml`・`schemas/*.yaml`・`src/a.py` の行を持つ'
+        description: '直下の管理用の YAML と、文書・プロンプトの行を持つ、検証に合格する sample'
         notes: '`docs/*.yaml` も行 `sample` の文書なので、索引に無いファイルに数えない'
       - name: 範囲のファイル
         description: '`src/a.py` と、プロンプトのスキーマに通る `content/prompts/p.yaml` を置く'
-        notes: '`content/prompts/p.yaml` は行 `files` の管理用の YAML のフォルダの配下で、行 `prompts` の `paths` に当たる'
+        notes: '`p.yaml` は行 `files` の管理用の YAML の配下で、行 `prompts` の `paths` に当たる'
     flow: |-
       <!-- map: {"title": "正常系（ほかの行の文書になるファイルを数えない）"} -->
 
@@ -464,8 +467,8 @@ flows:
       - name: Mock
         description: なし（一時フォルダに配信元を作り、project-index のアプリをテストのクライアントで呼ぶ）
       - name: 配信元
-        description: '検証に通る sample。行 `src`（`paths: [src/files.yaml]`・`records: files`・`body_file: path`）の `src/files.yaml` が `a.yaml`・`b.py` の 2 行を持つ。行 `yaml`（`paths: [src/*.yaml]`。スキーマは `src/files.yaml` も通す）と、`enabled: false` の行 `off`（`paths: [src/b.py]`）を配置する'
-        notes: '`src/a.yaml` は行 `src` と行 `yaml` の文書になる。`src/files.yaml` は行 `yaml` の文書だが、行 `src` の管理用の YAML 自体なので数えない。`src/b.py` は行 `off` が無効なので重ならない'
+        description: '管理用の YAML の行 `src`・YAML の行 `yaml`・無効の行 `off` の範囲が重なる sample'
+        notes: '`src/a.yaml` のみが 2 つの行の文書になる。管理用の YAML 自体と無効の行は数えない'
       - name: 範囲のファイル
         description: '`src/a.yaml`（`id: src/a.yaml`）と `src/b.py` を配置する'
         notes: 2 つの行の `src/a.yaml` の文書の ID も重なる
@@ -493,12 +496,12 @@ flows:
       - '`sync.duplicate_ids` が 0（`src/a.yaml` の 2 つの文書の ID の重なりは、同じファイルの重なりのため数えない）'
     test: test_normal_when_rows_share_file
   - name: 正常系（深い管理用の YAML の範囲と exclude のパスを数えない）
-    summary: 直下の管理用の YAML で、より深いフォルダの管理用の YAML の範囲と、`exclude` のパスの glob に当たるファイルを索引に無いファイルとして数えない
+    summary: 深いフォルダの管理用の YAML の範囲と `exclude` に当たるファイルを、索引に無いと数えない
     setup:
       - name: Mock
         description: なし（一時フォルダに配信元を作り、project-index のアプリをテストのクライアントで呼ぶ）
       - name: 配信元
-        description: "検証に通る sample。行 `root`（`paths: [files.yaml]`・`records: files`・`body_file: path`・`exclude: ['docs/pr/**']`）と行 `src`（`paths: [src/files.yaml]`・`records: files`・`body_file: path`）を持ち、直下の `files.yaml` が直下の `project-index.yaml`・`schemas/` のスキーマの行、`src/files.yaml` が `a.py` の行を持つ"
+        description: "直下の `files.yaml`（`exclude: ['docs/pr/**']`）と `src/files.yaml` を持つ sample"
         notes: 行 `src` の管理用の YAML のフォルダ `src/` は、行 `root` の管理用の YAML のフォルダより深い
       - name: 範囲のファイル
         description: '`src/a.py`・`src/b.py` と、PR ドキュメント `docs/pr/1/README.md` を置く'
@@ -529,9 +532,9 @@ flows:
       - name: Mock
         description: なし（一時フォルダに配信元を作り、project-index のアプリをテストのクライアントで呼ぶ）
       - name: 配信元
-        description: '検証に通る sample。行 `rules`（`paths: [docs/*.yaml]`）と行 `notes`（`paths: [notes/*.yaml]`）を `documents[]` のこの順に配置する'
+        description: '検証に合格する sample。行 `rules` と行 `notes` を `documents[]` のこの順に配置する'
       - name: 範囲のファイル
-        description: '`docs/a.yaml`（`id: a`）・`docs/b.yaml`（`id: a`）・`notes/c.yaml`（`id: a`）・`notes/d.yaml`（`id: d`）を配置する'
+        description: '`docs/a.yaml`・`docs/b.yaml`・`notes/c.yaml` は id `a`、`notes/d.yaml` は id `d`'
         notes: '`docs/b.yaml` は同じ行、`notes/c.yaml` は別の行の文書で、どちらも `docs/a.yaml` と別のファイル'
     flow: |-
       <!-- map: {"title": "正常系（文書の ID が重なる）"} -->
@@ -551,7 +554,11 @@ flows:
       <!-- /map -->
     expected:
       - '`sync.duplicate_ids` が 2'
-      - '`sync.items` に `duplicate_ids` の `a: rules（docs/a.yaml）・rules（docs/b.yaml）` と `a: rules（docs/a.yaml）・notes（notes/c.yaml）` がこの順にあり、`notes/d.yaml` を含まない'
+      - |-
+        `sync.items` に、次の `duplicate_ids` がこの順にあり、`notes/d.yaml` を含まない。
+
+        - `a: rules（docs/a.yaml）・rules（docs/b.yaml）`
+        - `a: rules（docs/a.yaml）・notes（notes/c.yaml）`
       - '`sync.duplicate_files` が 0'
       - '`violations` が空'
     test: test_normal_when_ids_overlap
@@ -561,11 +568,11 @@ flows:
       - name: Mock
         description: なし（一時フォルダに Git の配信元とワークツリーを作り、project-index のアプリをテストのクライアントで呼ぶ）
       - name: 配信元
-        description: '検証に通る sample。行 `root`（`paths: [files.yaml]`・`records: files`・`body_file: path`。`exclude` を持たない）の `files.yaml` が追跡するファイルを全て記載し、`.gitignore` が `.pytest_cache/` と `dist/` を無視する'
+        description: '直下の `files.yaml` が追跡する全てのファイルを持ち、`.gitignore` が生成物を無視する sample'
         notes: '`path` はワークツリーの `project-index.yaml`'
       - name: 範囲のファイル
-        description: ワークツリーに `.pytest_cache/x`・`dist/app.js`・追跡するが管理用の YAML に無い `docs/new.md` を置く。直下の `.git` は本体を指す 1 行のファイル
-        notes: '`docs/new.md` だけが数える対象'
+        description: 無視されるファイル 2 つと、管理用の YAML に無い `docs/new.md` を置く
+        notes: '`docs/new.md` だけが数える対象。直下の `.git` は本体を指す 1 行のファイル'
     flow: |-
       <!-- map: {"title": "正常系（.git のファイルと Git が無視するファイルを数えない）"} -->
 
@@ -594,7 +601,7 @@ flows:
       - name: Mock
         description: なし
       - name: config
-        description: '1 回目は `direct_commit.kinds` が文字列の YAML の文字列、2 回目は `direct_commit: {branch: develop, kinds: [note, meme]}` の YAML の文字列、3 回目は `direct_commit: {branch: develop, kinds: [note, {id: files, body: "false"}]}` の YAML の文字列、4 回目は `direct_commit: {branch: develop, kinds: [note, {id: memo, body: false}]}` の YAML の文字列'
+        description: '`direct_commit` が、型違い・無い種類・文字列の `body`・無い種類の `body: false` の 4 つの設定'
         notes: '`documents[]` に `meme`・`memo` は無く、`files` はある。sample に `develop` を指すワークツリーは無い'
     flow: |-
       <!-- map: {"title": "正常系（直コミットの設定を検査する）"} -->
@@ -617,7 +624,9 @@ flows:
       - 1 回目の `violations` に `direct_commit.kinds` の型の違反がある
       - 2 回目の `violations` に `direct_commit.kinds[1]` があり、`rule` に `meme` が `documents[]` に無く直コミットを断ることがある
       - 2 回目の `warnings` に `direct_commit.branch` があり、`rule` に `develop` を指すワークツリーが無く直コミットを断ることがある
-      - 3 回目の `violations` に `direct_commit.kinds[1].body` の型の違反（真偽値でない）がある。4 回目の `violations` に `direct_commit.kinds[1]` があり、`rule` に `memo` が `documents[]` に無く直コミットを断ることがある
+      - |-
+        3 回目の `violations` に `direct_commit.kinds[1].body` の型の違反（真偽値でない）がある。
+        4 回目の `violations` に `direct_commit.kinds[1]` があり、`rule` に `memo` が `documents[]` に無く直コミットを断ることがある。
     test: test_normal_when_direct_commit_checked
   - name: 正常系（既定の検索から除く条件に違反がある）
     summary: '`search_docs` の `filter` に無い比べ方と、比べられない項目を持つ `search_exclude` を違反として返却する'
@@ -625,7 +634,7 @@ flows:
       - name: Mock
         description: なし
       - name: config
-        description: '`documents[0].search_exclude` が `{field: status, op: like, values: [inactive]}`、`documents[1].search_exclude` が `{field: body, op: contains, values: [廃止]}` の YAML の文字列'
+        description: '`search_exclude` の `op` が無い値の行と、`field` が `body` の行を持つ YAML の文字列'
     flow: |-
       <!-- map: {"title": "正常系（既定の検索から除く条件に違反がある）"} -->
 
@@ -651,7 +660,7 @@ flows:
       - name: SQLite のデータベース
         description: sample のクローン本体の `data/notes.db`（表 `notes` に 2 行）
       - name: 行
-        description: '無い表 `memos` を指す行 `memos_db`・`metadata` の `name` に表に無い列 `heading` を指す行 `bad_column`・置かない `data/missing.db` を指す行 `missing_db`・`paths[]` と `sqlite` を両方持つ行 `both`・`limit: 1` の行 `notes_db`'
+        description: '無い表・無い列・無いデータベースを指す行、`paths[]` と `sqlite` の併記、`limit: 1` の行'
     flow: |-
       <!-- map: {"title": "正常系（SQLite の行に違反がある）"} -->
 
@@ -681,10 +690,10 @@ flows:
       - name: Mock
         description: なし
       - name: SQLite のデータベース
-        description: sample のクローン本体の `data/notes.db`（表 `notes` に列 `id`・`title`・`stats`・`actions`・`labels`・`tree`）
+        description: sample のクローン本体の `data/notes.db`（表 `notes`。JSON の列を含む 6 列）
       - name: 行
-        description: '違反の無い宣言を持つ行 `good_json` と、次の列を持つ行 `bad_json`。`type: text` の列 `title` に `json.schema` を宣言する・`stats` の宣言が `{type: count}`・`actions` の宣言が宣言内に無い定義を指す `{$ref: "#/$defs/none"}`・`labels` の宣言がファイルを指す `{$ref: other.yaml}`'
-        notes: '`good_json` は、`tree` の宣言に自分自身へ戻る `$defs` の定義を持つ'
+        description: '違反の無い行 `good_json` と、宣言に違反のある列を並べた行 `bad_json`'
+        notes: '`good_json` は、`tree` の宣言に自分自身へ戻る `$defs` の定義を持つ。型違いの列への宣言・無い型・無い定義・ファイルへの参照'
       - name: 入力
         description: '1 回目は sample のワークツリーのパス、2 回目は `json: {}` の列を持つ行を加えた `config`'
     flow: |-
@@ -705,7 +714,9 @@ flows:
       <!-- /map -->
     expected:
       - '1 回目の `violations[]` に、`documents[{bad_json の番号}].sqlite.columns[{title の番号}].json` と、宣言できるのは `type: json` の列のみである理由がある'
-      - '1 回目の `violations[]` に、`stats`・`actions`・`labels` の列の `json.schema` のパスと、それぞれの理由（JSON Schema として正しくない・`$ref` が宣言内の `$defs` を指していない）がある'
+      - |-
+        1 回目の `violations[]` に、`stats`・`actions`・`labels` の列の `json.schema` のパスと、
+        それぞれの理由（JSON Schema として正しくない・`$ref` が宣言内の `$defs` を指していない）がある
       - 1 回目の配信で除外する行が `bad_json` の 1 件で、`good_json` の違反が無い
       - '2 回目の `violations[]` に、`json.schema` のパスと必須のキーが無い理由があり、配信で除外する行が空'
     test: test_normal_when_json_column_schema_violations
@@ -720,7 +731,7 @@ flows:
       - name: Mock
         description: なし（一時フォルダに配信元を作り、project-index のアプリをテストのクライアントで呼ぶ）
       - name: 配信元
-        description: '`documents[0]`（種類 `rules`）は正しいスキーマ、`documents[1]`（種類 `specs`）の `schema` は YAML として読み込めないファイルを指すフォルダ'
+        description: '種類 `specs` の `schema` のみが、YAML として読み込めないファイルを指すフォルダ'
     flow: |-
       <!-- map: {"title": "正常系（行に閉じる違反がある）"} -->
 
@@ -748,7 +759,7 @@ flows:
       - name: 配信元
         description: '検証に通る sample。行 `rules`（`paths: [docs/*.yaml]`）を持つ'
       - name: 範囲のファイル
-        description: '`docs/a.yaml`（`id: a`・`name: 2024`）・`docs/b.yaml`（`id: b`・`tags: x`・`port: "8080"`）・`docs/c.yaml`（`id: c`。共通のキーが全て型に合う）を配置する'
+        description: '`name` が数値・`tags` と `port` が型違いの文書と、共通のキーの型が全て合う文書を配置する'
         notes: '`port` の文字列 `"8080"` は数値に変えず、型に合わないものとして数える'
     flow: |-
       <!-- map: {"title": "正常系（共通のキーの値が型に合わない）"} -->
@@ -768,7 +779,9 @@ flows:
       <!-- /map -->
     expected:
       - '`sync.mismatched_common_keys` が 3'
-      - '`sync.items` に `mismatched_common_keys` の `rules: a: name（int）`・`rules: b: tags（str）`・`rules: b: port（str）` がこの順にあり、`c` の文書を含まない'
+      - |-
+        `sync.items` に `mismatched_common_keys` の `rules: a: name（int）`・`rules: b: tags（str）`・`rules: b: port（str）` がこの順にあり、
+        `c` の文書を含まない
       - '`violations` が空で、ほかの同期の件数は 0'
     test: test_normal_when_common_key_type_mismatch
   - name: 正常系（nav の auto の folder_depth に違反がある）
@@ -777,8 +790,8 @@ flows:
       - name: Mock
         description: なし（一時フォルダに配信元を作り、project-index のアプリをテストのクライアントで呼ぶ）
       - name: config
-        description: "検証に通る sample の設定の `nav` に、`auto` が `{document: sample, group_by: '@folder', folder_depth: {値}}` の項目を並べた YAML の文字列"
-        notes: タブ 1 つの `items` に、`folder_depth` が `0`・`1.5`・`"2"`・`true`・`1` の項目をこの順に並べ、最後に `items` の中の `auto` の `folder_depth` が `-1` の `group` の項目を配置する
+        description: "`nav` に、`folder_depth` の値を変えた `auto` の項目を並べた YAML の文字列"
+        notes: '`folder_depth` は `0`・`1.5`・`"2"`・`true`・`1` と、入れ子の項目の `-1`'
     flow: |-
       <!-- map: {"title": "正常系（nav の auto の folder_depth に違反がある）"} -->
 
@@ -794,7 +807,9 @@ flows:
 
       <!-- /map -->
     expected:
-      - '`violations` に `nav.tabs[0].items[0].auto.folder_depth`〜`nav.tabs[0].items[3].auto.folder_depth` の 4 件と、`nav.tabs[0].items[5].items[0].auto.folder_depth` がそれぞれ理由と一緒にある'
+      - |-
+        `violations` に `nav.tabs[0].items[0].auto.folder_depth`〜`nav.tabs[0].items[3].auto.folder_depth` の 4 件と、
+        `nav.tabs[0].items[5].items[0].auto.folder_depth` がそれぞれ理由と一緒にある
       - '`folder_depth` が `1` の `nav.tabs[0].items[4]` の違反が無い'
     test: test_normal_when_folder_depth_invalid
   - name: 正常系（検査中に git が時間切れになる）
@@ -802,7 +817,7 @@ flows:
     setup:
       - name: Mock
         description: git の呼び出し（`run_git`）を、指定した呼び出しのみ時間切れの例外を送出するものに差し替える
-        notes: '時間切れにする呼び出しをパラメータにする: sample のリポジトリの直下・sample のメインのリポジトリと、shared のフォルダでの呼び出し（スキーマの参照）'
+        notes: '時間切れにする呼び出し（sample の直下・メインのリポジトリ・shared のフォルダ）をパラメータにする'
       - name: 配信元
         description: 違反の無い git リポジトリの sample。`documents[1]` は shared のスキーマを参照する
         notes: 端末の設定は sample と shared の 2 行
@@ -868,7 +883,7 @@ request:
     default: なし（`path` の `project-index.yaml` を読む）
     location: argument
     description: ファイルに書く前の `project-index.yaml` の中身（YAML の文字列）
-    notes: setup が書く前の設定を確かめるため
+    constraints: setup が書く前の設定を確かめるため
   - name: format
     type: Literal['markdown', 'json']
     required: false
@@ -881,7 +896,7 @@ request:
     default: なし（`path` が Git の作業ツリーの中なら `git`、外なら `disk`）
     location: argument
     description: 配信元の読み書きの方法（端末の設定の `sources[].storage.type` と同じ値）
-    notes: '`disk` は Git を参照せず、設定・スキーマ・スクリプト・文書をディスクから読む'
+    constraints: '`disk` は Git を参照せず、設定・スキーマ・スクリプト・文書をディスクから読む'
 request_example: |-
   ```json
   {"path": "/home/u/repo/sample"}
@@ -919,18 +934,20 @@ response:
     description: '種類の行の `metadata` に書いた列が無い文書の件数。`**.` で始まる列（どの深さの列もまとめて取り出す対応）は、取り出した結果が空の文書も数えない'
   - name: sync.unindexed_files
     type: int
-    description: 管理用の YAML に無いファイルの件数。除外の条件（バイナリ・空のファイル・`*.local.*` の名前のファイル）に当たるファイルと、Git の配信元で Git が無視するファイルは数えない
+    description: 管理用の YAML に無いファイルの件数
+    constraints: 管理用の YAML に無いファイルの件数。除外の条件（バイナリ・空のファイル・`*.local.*` の名前のファイル）に当たるファイルと、Git の配信元で Git が無視するファイルは数えない
   - name: sync.missing_body_files
     type: int
-    description: ファイルが無い行の件数。`body_file` の列の値があって指すファイルが無いか配信元の外を指す要素を数え、列が無いか値が `null`・空の文字列の要素は数えない
+    description: ファイルが無い行の件数
+    constraints: ファイルが無い行の件数。`body_file` の列の値があって指すファイルが無いか配信元の外を指す要素を数え、列が無いか値が `null`・空の文字列の要素は数えない
   - name: sync.items[]
     type: list[SyncItem]
     description: 件数の内訳（種類とパス）
-    notes: 先頭 50 件まで
+    constraints: 先頭 50 件まで
   - name: violations[].doc
     type: str | None
     description: 違反した文書のパス。`alias_type` を持つ行の文書のエイリアスのキーを、取り込んだエイリアスのスキーマで検証した違反に入れる
-    notes: '`project-index.yaml` のキーの違反は `null`'
+    constraints: '`project-index.yaml` のキーの違反は `null`'
   - name: warnings[].path
     type: str
     description: 警告したキーのパス（`nav.tabs[2].items[0].auto.filter`）
@@ -943,23 +960,30 @@ response:
   - name: sync.unresolved_related
     type: int
     description: '`related[].to` が配信元のどの文書の ID にも当たらない関連の件数。`source` を持つ関連は数えない'
-    notes: '`sync.items[]` の要素は `{行の id}: {文書の id}: {to}`'
+    constraints: '`sync.items[]` の要素は `{行の id}: {文書の id}: {to}`'
   - name: sync.duplicate_files
     type: int
     description: 2 つ以上の有効な documents の行が文書にするファイルの件数
-    notes: '`sync.items[]` の要素は `{ファイル}: {行の id}・{行の id}`（行は `documents[]` の順）'
+    constraints: '`sync.items[]` の要素は `{ファイル}: {行の id}・{行の id}`（行は `documents[]` の順）'
   - name: sync.duplicate_ids
     type: int
     description: ID が先の文書と重なり、配信から除外した文書の件数
-    notes: '`sync.items[]` の要素は `{文書の id}: {先の文書の行の id}（{ファイル}）・{除外した文書の行の id}（{ファイル}）`（除外した文書のパスの順）'
+    constraints: '`sync.items[]` の要素は `{文書の id}: {先の文書の行の id}（{ファイル}）・{除外した文書の行の id}（{ファイル}）`（除外した文書のパスの順）'
   - name: excluded_rows[]
     type: list[ExcludedRow]
     description: 起動・`reload` で配信から除外する `documents[]` の行（行に閉じる違反を持つ行）の番号・種類・理由
-    notes: '各行の理由は `violations` にもある。SQLite のファイル・表・列の欠けの行は、起動で除外しないので含めない。配信元を配信しない違反（[起動](id:IF-15) の制約「行に閉じる違反」に該当しない違反）が 1 件でもあれば空。空のとき `format: json` はキーを持たない。markdown は違反の表の後に、配信ではこの行だけを除外することを出す'
+    constraints: |-
+      各行の理由は `violations` にもある。
+      SQLite のファイル・表・列の欠けの行は、起動で除外しないので含めない。
+      配信元を配信しない違反（[起動](id:IF-15) の制約「行に閉じる違反」に該当しない違反）が 1 件でもあれば空。
+      空のとき `format: json` はキーを持たない。
+      markdown は違反の表の後に、配信ではこの行だけを除外することを出す。
   - name: sync.mismatched_common_keys
     type: int
     description: 共通のキーの値が宣言した型に合わない、文書とキーの組の件数。型の判定は、読み取り API が文書の共通のキーから値を除く判定と同じ（文字列を数値に変えない）
-    notes: '`sync.items[]` の要素は `{行の id}: {文書の id}: {キー}（{値の型}）`（文書のパスの順。同じ文書の中は共通のキーの宣言の順（`METADATA_FIELD_TYPES`））。文書は配信から除外せず、読み取り API はそのキーだけを除いて返却する'
+    constraints: |-
+      `sync.items[]` の要素は `{行の id}: {文書の id}: {キー}（{値の型}）`（文書のパスの順。同じ文書の中は共通のキーの宣言の順（`METADATA_FIELD_TYPES`））。
+      文書は配信から除外せず、読み取り API はそのキーだけを除いて返却する。
 response_example: |-
   ```markdown
   /home/u/repo/sample（登録済み: sample）
@@ -973,72 +997,125 @@ exceptions:
   - name: なし（正常終了）
     condition: 検査できた（違反があっても正常終了で違反を返す）
   - name: ConfigNotFoundError
-    condition: '`path` に `project-index.yaml` も `dev-docs.yaml` も無く、`config` も渡していない'
-    notes: '`isError: true`'
+    condition: |-
+      `path` に `project-index.yaml` も `dev-docs.yaml` も無く、`config` も渡していない。
+      `isError: true`。
   - name: ConfigParseError
-    condition: '`project-index.yaml` か `config` が YAML として読めない'
-    notes: '`isError: true` で行と理由を返す'
+    condition: |-
+      `project-index.yaml` か `config` が YAML として読めない。
+      `isError: true` で行と理由を返す。
   - name: SourceLoadingError
-    condition: 配信元の読み込みが、端末の設定の `timeouts.admin_mcp_source_load_sec` までに終了しなかった
-    notes: '`isError: true`。添える内容は [起動](id:IF-15) の `SourceLoadingError` と同じ'
+    condition: |-
+      配信元の読み込みが、端末の設定の `timeouts.admin_mcp_source_load_sec` までに終了しなかった。
+      `isError: true`。添える内容は [起動](id:IF-15) の `SourceLoadingError` と同じ。
 constraints:
   - item: 注釈
     constraint: '`readOnlyHint: true`'
   - item: 検査の内容
-    constraint: 起動・`reload` の配信元の検証と同じ関数を使う。結果は配信中の配信元の状態に反映しない。`records` を持つ行は、`schema` をファイル全体のスキーマとし、`properties.{records}.items` を取り出せない組み合わせを `documents[{番号}].schema` の違反にする
+    constraint: |-
+      起動・`reload` の配信元の検証と同じ関数を使う。
+      結果は配信中の配信元の状態に反映しない。
+      `records` を持つ行は、`schema` をファイル全体のスキーマとし、`properties.{records}.items` を取り出せない組み合わせを `documents[{番号}].schema` の違反にする。
   - item: 件数の内訳
     constraint: 先頭 50 件まで返し、件数は全件を数える
   - item: タイムアウト
     constraint: スクリプトの確かめは `timeouts.script_sec` で打ち切り、`script_errors` に入れる
   - item: 除外の条件
-    constraint: バイナリ・空のファイル・`*.local.*` の名前のファイルを `unindexed_files` に数えない。起動時の警告・状態の取得・`project-index files` も同じ判定を使う
-    notes: 見分け方はモジュール構成『文書のストア / indexable.py』の `is_excluded_file`。配信元固有の除外は `documents[].exclude[]`
+    constraint: |-
+      バイナリ・空のファイル・`*.local.*` の名前のファイルを `unindexed_files` に数えない。起動時の警告・状態の取得・`project-index files` も同じ判定を使う。
+      配信元固有の除外は `documents[].exclude[]`。
   - item: nav の auto の group_by
     constraint: "`group_by` の `'@folder'` は項目のパスとして検査せず、違反・警告にしない"
   - item: 当たらない関連の照合
-    constraint: 配信元の全ての文書の ID の集合を 1 回だけ作り、`source` を持たない `related[].to` をその集合と照合する。起動時の警告・状態の取得も同じ判定を使う
-    notes: '`source` を持つ関連は、別の配信元が同じ端末で配信されているとは限らないため照合しない'
+    constraint: |-
+      配信元の全ての文書の ID の集合を 1 回だけ作り、`source` を持たない `related[].to` をその集合と照合する。起動時の警告・状態の取得も同じ判定を使う。
+      `source` を持つ関連は、別の配信元が同じ端末で配信されているとは限らないため照合しない。
   - item: ほかの配信元のスキーマの参照
-    constraint: '`documents[].schema` がオブジェクト（`source`・`path`・`ref`）の行は、端末の設定の `sources` の `source` の行が指す配信元のリポジトリから、`ref` を commit に解いたリビジョンの `path` のファイルを Git のオブジェクトとして読む。スキーマの中の相対の `$ref` も同じリポジトリの同じ commit のファイルで解く。参照先が `not_served`（検証で外した・`enabled: false`）でも、端末の設定に行があり Git のリポジトリなら読む'
-    notes: 参照先の作業ツリー・`default_ref` の今の内容は読まない。`ref` は配信元を組み立てるとき（起動・`reload`・`default_ref` の commit が変わったとき）に commit へ解き直す
+    constraint: |-
+      `documents[].schema` がオブジェクト（`source`・`path`・`ref`）の行は、
+      端末の設定の `sources` の `source` の行が指す配信元のリポジトリから、`ref` を commit に解いたリビジョンの `path` のファイルを Git のオブジェクトとして読む。
+      スキーマの中の相対の `$ref` も同じリポジトリの同じ commit のファイルで解く。
+      参照先が `not_served`（検証で外した・`enabled: false`）でも、端末の設定に行があり Git のリポジトリなら読む。
+      参照先の作業ツリー・`default_ref` の今の内容は読まない。`ref` は配信元を組み立てるとき（起動・`reload`・`default_ref` の commit が変わったとき）に commit へ解き直す。
   - item: 参照先のスキーマの違反
-    constraint: 参照先の配信元が端末の設定に無い・Git のリポジトリでない、`ref` を commit に解けない、そのリビジョンに `path` のファイルが無い・YAML として読めない・オブジェクトでない、`$ref` の参照先がそのリビジョンに無いときは、`documents[{番号}].schema` の違反にする
+    constraint: |-
+      参照先の配信元が端末の設定に無い・Git のリポジトリでない、`ref` を commit に解けない、
+      そのリビジョンに `path` のファイルが無い・YAML として読めない・オブジェクトでない、`$ref` の参照先がそのリビジョンに無いときは、`documents[{番号}].schema` の違反にする
   - item: paths の基準のフォルダの検証
-    constraint: '`paths_base` は設定ファイルのフォルダからの相対パスで、設定ファイルのフォルダかその上のフォルダを指す。無いフォルダ・設定ファイルのフォルダの下や横を指すときと、設定ファイルのフォルダが Git のリポジトリの中でリポジトリの直下より上を指すときは `paths_base` の違反にする。`documents[].paths` が `..` で基準のフォルダの外を指すときは `documents[{番号}].paths[{番号}]` の違反にする'
-    notes: 起動・`reload` の検証も同じ関数を使う。`paths_base` を省いた配信元の基準のフォルダは設定ファイルのフォルダ
+    constraint: |-
+      `paths_base` は設定ファイルのフォルダからの相対パスで、設定ファイルのフォルダかその上のフォルダを指す。
+      無いフォルダ・設定ファイルのフォルダの下や横を指すときと、設定ファイルのフォルダが Git のリポジトリの中でリポジトリの直下より上を指すときは `paths_base` の違反にする。
+      `documents[].paths` が `..` で基準のフォルダの外を指すときは `documents[{番号}].paths[{番号}]` の違反にする。
+      起動・`reload` の検証も同じ関数を使う。`paths_base` を省いた配信元の基準のフォルダは設定ファイルのフォルダ。
   - item: 設定の探し方
-    constraint: '`path` がフォルダのときは `project-index.yaml` を探し、無ければ `dev-docs.yaml` を探す（今の各リポジトリが `project-index.yaml` へ改名するまでの移行の間）'
-    notes: 端末の設定の `config` は名前によらず書いたファイルを読む
+    constraint: |-
+      `path` がフォルダのときは `project-index.yaml` を探し、無ければ `dev-docs.yaml` を探す（今の各リポジトリが `project-index.yaml` へ改名するまでの移行の間）。
+      端末の設定の `config` は名前によらず書いたファイルを読む。
   - item: ほかの行の文書になるファイル
-    constraint: '`records`・`body_file` の行の管理用の YAML のフォルダの配下でも、ほかの documents の行の `paths` に当たり、その行の `exclude` に当たらないファイルを `unindexed_files` に数えない。起動時の警告・状態の取得も同じ判定を使う'
-    notes: そのファイルはほかの行の文書として配信するため、管理用の YAML に記載しない
+    constraint: |-
+      `records`・`body_file` の行の管理用の YAML のフォルダの配下でも、ほかの documents の行の `paths` に当たり、
+      その行の `exclude` に当たらないファイルを `unindexed_files` に数えない。
+      起動時の警告・状態の取得も同じ判定を使う。
+      そのファイルはほかの行の文書として配信するため、管理用の YAML に記載しない。
   - item: 同じファイルの重なり
-    constraint: '行が文書にするファイルは、`records` を持たない行では `paths` に該当し `exclude` に該当しないファイル、`records`・`body_file` の行では要素の `body_file` が指すファイルとする。`records` の行の管理用の YAML 自体・`body_file` の無い `records` の行・`enabled: false` の行は数えない。文書の ID の重なりで片方の文書を除外しても数える。起動時の警告・状態の取得・引数なしの `describe` も同じ判定を使用する'
-    notes: 管理用の YAML を目次の種類の文書として別の行で配信する配置を重なりにしないため、管理用の YAML 自体は数えない
+    constraint: |-
+      行が文書にするファイルは、`records` を持たない行では `paths` に該当し `exclude` に該当しないファイル、`records`・`body_file` の行では要素の `body_file` が指すファイルとする。
+      `records` の行の管理用の YAML 自体・`body_file` の無い `records` の行・`enabled: false` の行は数えない。
+      文書の ID の重なりで片方の文書を除外しても数える。
+      起動時の警告・状態の取得・引数なしの `describe` も同じ判定を使用する。
+      管理用の YAML を目次の種類の文書として別の行で配信する配置を重なりにしないため、管理用の YAML 自体は数えない。
   - item: より深い管理用の YAML の範囲
-    constraint: '`records`・`body_file` の行の管理用の YAML ごとに、有効な `records`・`body_file` の行（同じ行を含む）のほかの管理用の YAML のうち、より深いフォルダにあるもののフォルダの配下を `unindexed_files` に数えない。起動時の警告・状態の取得も同じ判定を使う'
-    notes: そのファイルは深い管理用の YAML の側で数える。同じフォルダの管理用の YAML どうしは除かない
+    constraint: |-
+      `records`・`body_file` の行の管理用の YAML ごとに、
+      有効な `records`・`body_file` の行（同じ行を含む）のほかの管理用の YAML のうち、より深いフォルダにあるもののフォルダの配下を `unindexed_files` に数えない。
+      起動時の警告・状態の取得も同じ判定を使う。
+      そのファイルは深い管理用の YAML の側で数える。同じフォルダの管理用の YAML どうしは除かない。
   - item: exclude のパス
-    constraint: '`documents[].exclude[]` の `/` を含む値は、`paths` の基準のフォルダからのパスの glob として当てる。`/` を含まない値はファイル名に当てる。どちらも行の文書の集め方と `unindexed_files` の判定に使う'
-    notes: '`docs/pr/**` のように、どの行の文書でもないフォルダを管理用の YAML の範囲から外すときに使う'
+    constraint: |-
+      `documents[].exclude[]` の `/` を含む値は、`paths` の基準のフォルダからのパスの glob として当てる。
+      `/` を含まない値はファイル名に当てる。
+      どちらも行の文書の集め方と `unindexed_files` の判定に使う。
+      `docs/pr/**` のように、どの行の文書でもないフォルダを管理用の YAML の範囲から外すときに使う。
   - item: 文書の ID の重なり
-    constraint: 先の文書は `documents[]` の行の順とファイルのパスの順で先に読んだ文書とする。ファイルは、`body_file` の行では要素の `body_file` が指すファイル、それ以外の行では文書のファイルとする。除外した文書と先の文書が別の行で、同じファイルの重なりに数えた同じファイルを文書にするときは数えない。起動時の警告・状態の取得・引数なしの `describe` も同じ判定を使用する
-    notes: 同じファイルの重なりは `duplicate_files` が行の ID つきで示すため、1 つの配置の誤りを 2 つの件数に出さない
+    constraint: |-
+      先の文書は `documents[]` の行の順とファイルのパスの順で先に読んだ文書とする。
+      ファイルは、`body_file` の行では要素の `body_file` が指すファイル、それ以外の行では文書のファイルとする。
+      除外した文書と先の文書が別の行で、同じファイルの重なりに数えた同じファイルを文書にするときは数えない。
+      起動時の警告・状態の取得・引数なしの `describe` も同じ判定を使用する。
+      同じファイルの重なりは `duplicate_files` が行の ID つきで示すため、1 つの配置の誤りを 2 つの件数に出さない。
   - item: Git が無視するファイル
-    constraint: 'Git の配信元（端末の設定の `storage.type` が `git`）では、読む作業ツリーで Git が無視するファイル（`.gitignore`・`info/exclude`・グローバルの除外）を `unindexed_files` に数えない。起動時の警告・状態の取得も同じ判定を使う。`storage.type: disk` と Git 管理外の配信元では数える。`project-index files` と文書の収集は Git の無視を参照しない'
-    notes: 無視の一覧を git から取れないときは除かずに数え、違反・警告にしない
+    constraint: |-
+      Git の配信元（端末の設定の `storage.type` が `git`）では、
+      読む作業ツリーで Git が無視するファイル（`.gitignore`・`info/exclude`・グローバルの除外）を `unindexed_files` に数えない。
+      起動時の警告・状態の取得も同じ判定を使う。
+      `storage.type: disk` と Git 管理外の配信元では数える。
+      `project-index files` と文書の収集は Git の無視を参照しない。
+      無視の一覧を git から取れないときは除かずに数え、違反・警告にしない。
   - item: 既定の検索から除く条件の検証
-    constraint: '`documents[].search_exclude` を `search_docs` の `filter` と同じ構造（`and`・`or`・`not` と条件）として検証する。`op` が比べ方の一覧に無い・`exists`・`not_exists` 以外で `values` が無い・`field` が共通のメタデータのキーと行の種類の項目のどれでもない（`body`・`*`・計算項目を含む）条件を、`documents[{番号}].search_exclude` の違反にする'
+    constraint: |-
+      `documents[].search_exclude` を `search_docs` の `filter` と同じ構造（`and`・`or`・`not` と条件）として検証する。
+      `op` が比べ方の一覧に無い・`exists`・`not_exists` 以外で `values` が無い・`field` が共通のメタデータのキーと行の種類の項目のどれでもない（`body`・`*`・計算項目を含む）条件を、
+      `documents[{番号}].search_exclude` の違反にする。
   - item: SQLite の行の検証
-    constraint: '`documents[].sqlite` を持つ行は、ファイルの有無・表かビューの有無・`columns[]` と `metadata` が指す列の有無・ファイルの行のキー（`paths[]`・`schema`・`records` など）との併記を違反にし、`where` に該当する行が `limit` を超えることと `id` の列の値の重なりを警告にする。ファイルは配信元のフォルダ（クローン本体）のものを読み取り専用で開く'
-    notes: ワークツリーのパスを渡しても、ファイルはクローン本体のものを確認する
+    constraint: |-
+      `documents[].sqlite` を持つ行は、ファイルの有無・表かビューの有無・`columns[]` と `metadata` が指す列の有無・
+      ファイルの行のキー（`paths[]`・`schema`・`records` など）との併記を違反にし、`where` に該当する行が `limit` を超えることと `id` の列の値の重なりを警告にする。
+      ファイルは配信元のフォルダ（クローン本体）のものを読み取り専用で開く。
+      ワークツリーのパスを渡しても、ファイルはクローン本体のものを確認する。
   - item: JSON 列の構造の宣言の検証
-    constraint: '`documents[].sqlite.columns[]` の `json` を `type: json` 以外の列に記載した場合は `documents[{番号}].sqlite.columns[{番号}].json` の違反にする。`json.schema` が JSON Schema（Draft 2020-12）として正しくない場合と、`json.schema` の中の `$ref` が宣言内にある定義を指す `#/$defs/{名前}` でない場合は、`documents[{番号}].sqlite.columns[{番号}].json.schema` の違反にする。どれも [起動](id:IF-15) の制約「行に閉じる違反」に該当する'
-    notes: '`json.schema` の欠落と、オブジェクトでない `json`・`json.schema` は、配信元の設定のスキーマの違反にする。起動・`reload` の検証も同じ関数を使用する'
+    constraint: |-
+      `documents[].sqlite.columns[]` の `json` を `type: json` 以外の列に記載した場合は `documents[{番号}].sqlite.columns[{番号}].json` の違反にする。
+      `json.schema` が JSON Schema（Draft 2020-12）として正しくない場合と、`json.schema` の中の `$ref` が宣言内にある定義を指す `#/$defs/{名前}` でない場合は、
+      `documents[{番号}].sqlite.columns[{番号}].json.schema` の違反にする。
+      どれも [起動](id:IF-15) の制約「行に閉じる違反」に該当する。
+      `json.schema` の欠落と、オブジェクトでない `json`・`json.schema` は、配信元の設定のスキーマの違反にする。起動・`reload` の検証も同じ関数を使用する。
   - item: nav の auto の folder_depth
     constraint: "`folder_depth` は 1 以上の整数のみを受け付け、それ以外の値を違反にする。`group_by` が `'@folder'` でない `auto` の `folder_depth` は、違反・警告にしない"
   - item: 一時的な失敗
-    constraint: '[起動](id:IF-15) の制約「一時的な失敗の判別」に該当する失敗は、違反にし、理由を [状態の取得](id:IF-8) の制約「一時的な失敗の理由」の文面の末尾を `もう一度検査してください` に替えたものにする。キーのパスは、配信元に及ぶ失敗は `config[0]`、行のみに及ぶ失敗は `documents[{番号}].schema` にする。設定の誤り（ファイルが無い・リビジョンを解決できないなど）の違反にしない'
-    notes: '`check_project` は結果を配信中の配信元に反映しないため、自動では再試行しない。端末の設定に無いフォルダも検査し、行の番号を持たないため、配信元に及ぶ失敗のキーのパスに `sources[{番号}]` を使用しない'
+    constraint: |-
+      [起動](id:IF-15) の制約「一時的な失敗の判別」に該当する失敗は、違反にし、理由を [状態の取得](id:IF-8) の制約「一時的な失敗の理由」の文面の末尾を `もう一度検査してください` に替えたものにする。
+      キーのパスは、配信元に及ぶ失敗は `config[0]`、行のみに及ぶ失敗は `documents[{番号}].schema` にする。
+      設定の誤り（ファイルが無い・リビジョンを解決できないなど）の違反にしない。
+      `check_project` は結果を配信中の配信元に反映しないため、自動では再試行しない。端末の設定に無いフォルダも検査し、行の番号を持たないため、配信元に及ぶ失敗のキーのパスに `sources[{番号}]` を使用しない。
 test_file: tests/integration/server/test_check_project.py
 visibility: internal

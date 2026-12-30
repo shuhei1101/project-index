@@ -6,16 +6,16 @@ files:
   tags:
   - topic:ツール実行前のフック
   related:
-  - to: MOD-4
-    type: implements
+  - to: IF-20
+    type: see_also
 - path: hooks/session_start.py
   name: SessionStart のフック
   description: SessionStart のフックを受け持ち、セッション開始のフックの session_start.py を修正するときに参照する。
   tags:
   - topic:セッション開始のフック
   related:
-  - to: MOD-5
-    type: implements
+  - to: IF-19
+    type: see_also
 - path: hooks/terminal_settings.py
   name: フックの端末の設定
   description: フックが接続先のポートと端末の設定のパスを決める規則と既定値を受け持ち、フックの terminal_settings.py を修正するときに参照する。
@@ -23,8 +23,10 @@ files:
   - topic:フック
   - topic:設定
   related:
-  - to: MOD-240
-    type: implements
+  - to: IF-19
+    type: see_also
+  - to: IF-36
+    type: see_also
 - path: .claude-plugin/plugin.json
   name: プラグインの定義
   description: プラグイン project-index の名前と説明を受け持ち、Claude Code に表示するプラグインの情報を修正するときに参照する。
@@ -32,7 +34,7 @@ files:
   - topic:プラグイン
   - tool:claude-code
   related:
-  - to: MOD-2
+  - to: LAY-73-1
     type: see_also
 - path: .mcp.json
   name: プラグインが配る MCP の接続先
@@ -42,8 +44,6 @@ files:
   - tool:mcp
   related:
   - to: CFG-1
-    type: see_also
-  - to: MOD-2
     type: see_also
 - path: hooks/hooks.json
   name: プラグインのフックの登録
@@ -66,8 +66,8 @@ files:
   - topic:フック
   - topic:通知
   related:
-  - to: MOD-177
-    type: implements
+  - to: IF-36
+    type: see_also
 - path: skills/feedback/SKILL.md
   name: 会話の指摘を登録するスキル
   description: 会話で利用者が伝えた指摘をルール・用語・文書として登録する手順のページを取得して進める起点を受け持ち、指摘の登録の起点を確認するときに参照する。

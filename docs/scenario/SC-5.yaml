@@ -43,19 +43,21 @@ scenarios:
       - sample のフォルダで呼んだ `describe` が `sample`（読み書き）を返す
       - '`reload` の前後で `/mcp` のセッションが切れず、ツールの並びが変わらない'
       - スキルの応答に、書き込んだ行の表と `check_project` の結果がある
-      - 配信元の `schemas/files.schema.yaml` が、knowledge の `schemas/knowledge-files.schema.yaml` のファイルの行のキー（`id`・`aliases`・`inject_when`・`category`）と `checkpoint` を持ち、配信元のフォルダの外部のファイルを `$ref` で指さない
+      - |-
+        配信元の `schemas/files.schema.yaml` が次のキーを持ち、配信元のフォルダの外部のファイルを `$ref` で指さない。
+
+        - knowledge の `schemas/knowledge-files.schema.yaml` のファイルの行のキー（`id`・`aliases`・`inject_when`・`category`）
+        - `checkpoint`
       - スキルが、端末の設定の `sources` に project-index の行が無いまま、文書の MCP から配信元の登録の手順の文書を取得し、その文書の手順で質問と記載を進める
     test: test_normal
   - name: 正常シナリオ（YAML でない範囲を加える）
     setup:
       - name: Mock
         description: なし（実環境で実行）
-        notes: '-'
       - name: project-index
         description: 正常シナリオと同じ
-        notes: '-'
       - name: Markdown を持つ配信元
-        description: '`docs/` に Markdown 2 件と画像 `docs/logo.png`（先頭に NUL バイト）、`src/app.py`、`.gitignore` で無視する `dist/app.js`、`node_modules/x/index.js` を持ち、ワークツリーの Markdown `.claude/worktrees/wt/docs/a.md` を置き、`project-index.yaml` も管理用の YAML も無い git リポジトリ'
+        description: 'project-index のファイルの無い git リポジトリ。`docs/` の Markdown と `src/app.py` を持つ'
         notes: 範囲の質問に既定の `**/*` を答える。コミットする運用の Git の配信元のため、Git が無視するファイルを除外するかは聞かれない
     flow: |-
       <!-- map: {"title": "正常シナリオ（YAML でない範囲を加える）"} -->
@@ -89,8 +91,15 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - 配信元に `project-index.yaml` と管理用の YAML ができ、管理用の YAML に Markdown 2 件・`src/app.py` と、setup が作った `project-index.yaml`・コピーした `schemas/files.schema.yaml` の行が仮のメタデータつきで並ぶ
-      - '`project-index.yaml` の 1 行目が `# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/project-index/v{クローンのバージョン}/schemas/project-index.schema.json` で、`documents[]` の行が `type` を持たない'
+      - |-
+        配信元に `project-index.yaml` と管理用の YAML ができ、管理用の YAML に Markdown 2 件・`src/app.py` と、
+        setup が作った `project-index.yaml`・コピーした `schemas/files.schema.yaml` の行が仮のメタデータつきで並ぶ
+      - |-
+        `project-index.yaml` の 1 行目が次の値で、`documents[]` の行が `type` を持たない。
+
+        ```yaml
+        # yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/project-index/v{クローンのバージョン}/schemas/project-index.schema.json
+        ```
       - 管理用の YAML の行が `templates/files.schema.yaml` の検証に通る
       - '`reload` の後、`search_docs` が Markdown 2 件・`src/app.py` を返す'
       - "`reload` の後の `search_docs` の `notes` に、スキーマの違反（`'files' is a required property` など）が付かない"
@@ -105,7 +114,7 @@ scenarios:
         description: なし（実環境で実行）
       - name: 登録済みの配信元
         description: YAML でない範囲の正常シナリオを済ませた配信元
-        notes: その後に Markdown を 1 件追加・1 件削除し、1 件を `git mv` で改名して commit する。その commit でワークツリーを作る（クローン本体には `write_docs` で書き込めない）
+        notes: Markdown の追加・削除・改名を commit し、その commit でワークツリーを作る
     flow: |-
       <!-- map: {"title": "正常シナリオ（2 回目以降）"} -->
 
@@ -196,7 +205,6 @@ scenarios:
     setup:
       - name: Mock
         description: なし（実環境で実行）
-        notes: '-'
       - name: 登録済みの配信元
         description: '`project-index.yaml` の 1 行目のスキーマの行のタグが、クローンのバージョンより古い配信元'
         notes: タグは `v0.0.1`
@@ -229,10 +237,8 @@ scenarios:
     setup:
       - name: Mock
         description: なし（実環境で実行）
-        notes: '-'
       - name: 登録済みの配信元
         description: '`project-index.yaml` の 1 行目にスキーマの行が無い配信元'
-        notes: '-'
     flow: |-
       <!-- map: {"title": "正常シナリオ（スキーマの行が無い）"} -->
 
@@ -261,9 +267,8 @@ scenarios:
     setup:
       - name: Mock
         description: なし（実環境で実行）
-        notes: '-'
       - name: 移せない設定を持つ配信元
-        description: '`version: "1"` の `project-index.yaml` の `documents[0]` が `type: markdown`・`paths: [docs/**/*.md]`・`defaults: [{paths: [docs/**], tags: [doc]}]` を持ち、`docs/` にフロントマターで `name` を持つ Markdown 2 件を置く配信元'
+        description: '`version: "1"` で `defaults` を持ち、フロントマターを持つ Markdown 2 件を置く配信元'
         notes: '`project-index migrate --source` が違反で止まった後の状態'
     flow: |-
       <!-- map: {"title": "正常シナリオ（移せなかった設定を移す）"} -->
@@ -300,13 +305,12 @@ scenarios:
     setup:
       - name: Mock
         description: なし（実環境で実行）
-        notes: '-'
       - name: 設計書を配信している配信元
-        description: '`project-index.yaml` が設計書の行 `design`（YAML の文書。`design/repo.yaml` が id `design/repo` と `implementation: src/tasks/repo.py` を持つ）と、管理用の YAML を読む行 `src`（`paths: [src/files.yaml]`・`records: files`・`body_file: path`）を持ち、端末の設定に登録済みの git リポジトリ。`src/files.yaml` は `files: []`'
+        description: '設計書の行 `design` と、行の無い管理用の YAML の行 `src` を持つ、登録済みの配信元'
         notes: '`project-index.yaml` は `related.types[]` を書かない'
       - name: 範囲のファイル
-        description: '`src/` に `tasks/repo.py`・`tasks/test_repo.py`・空の `tasks/__init__.py`・`uv.lock`・`logo.png` を置き commit する。`tasks/settings.local.json` を commit せずに置く（`.gitignore` に当たらない）。その commit でワークツリーを作る'
-        notes: 実装のパスを持つ設計書の種類とキーの質問に、既定の回答で答える
+        description: '`src/` に、対象のファイルと、除外の条件に該当するファイルを置く'
+        notes: 質問には既定の回答で答える。`settings.local.json` は commit しない
     flow: |-
       <!-- map: {"title": "正常シナリオ（除外の条件と関連の候補）"} -->
 
@@ -339,11 +343,15 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - 管理用の YAML に `tasks/repo.py`・`tasks/test_repo.py`・`uv.lock` の 3 行だけが並び、`tasks/__init__.py`・`logo.png`・`tasks/settings.local.json` の行は無い
+      - |-
+        管理用の YAML に `tasks/repo.py`・`tasks/test_repo.py`・`uv.lock` の 3 行だけが並び、
+        `tasks/__init__.py`・`logo.png`・`tasks/settings.local.json` の行は無い
       - '`tasks/repo.py` の行が `related: [{to: design/repo, type: implements}]` を持つ'
       - '`tasks/test_repo.py` の行が `related: [{to: src/tasks/repo.py, type: tests}]` を持つ（`to` は関連先のファイルの配信元の直下からのパスで、拡張子を含む）'
       - 確認の表に `implements`・`tests` の候補が出る
-      - '`check_project` が違反と索引の同期の件数を 0 で返す（除外した 2 件と `*.local.*` の名前の `tasks/settings.local.json` を索引に無いファイルとして数えず、付けた関連の `to` はどれも文書に当たる）'
+      - |-
+        `check_project` が違反と索引の同期の件数を 0 で返す（除外した 2 件と `*.local.*` の名前の `tasks/settings.local.json` を索引に無いファイルとして数えず、
+        付けた関連の `to` はどれも文書に当たる）
       - '`reload` の後、`design/repo` を起点にした `direction: in` の `trace_related` が `src/tasks/repo.py` を返す'
     test: test_normal_when_excluded_and_related_candidates
   - name: 正常シナリオ（content/prompts/ を見つける）
@@ -351,7 +359,7 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。Claude Code は `claude -p` で動かし、AskUserQuestion には既定の選択肢で答える）
       - name: プロンプトを持つ配信元
-        description: '登録済みの配信元。直下の `content/prompts/` に A-42 の例 2 のプロンプト（`kind: llm`）、`plugins/sample/`（`.claude-plugin/plugin.json` を持つ）の `content/prompts/` に例 1 のプロンプト（`kind: hook`）を置き、`project-index.yaml` にプロンプトの documents の行は無い'
+        description: '直下とプラグインのフォルダにプロンプトを置き、その行を持たない登録済みの配信元'
         notes: id `sample`
     flow: |-
       <!-- map: {"title": "正常シナリオ（content/prompts/ を見つける）"} -->
@@ -376,7 +384,10 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - '`project-index.yaml` の documents に、`paths` が `content/prompts/**/*.yaml` の行と `plugins/sample/content/prompts/**/*.yaml` の行があり、どちらも `schema`・`converter`・`metadata`（`name`・`description`・`tags`）を持つ'
+      - |-
+        `project-index.yaml` の documents に、
+        `paths` が `content/prompts/**/*.yaml` の行と `plugins/sample/content/prompts/**/*.yaml` の行があり、
+        どちらも `schema`・`converter`・`metadata`（`name`・`description`・`tags`）を持つ
       - '`nav` に、プロンプトの行を `auto` で並べ `group_by: kind` で種類ごとにまとめる項目がある'
       - '`check_project` が違反を 0 件で返す'
       - '`reload` の後の `search_docs` が 2 件のプロンプトを YAML の `name` で返す'
@@ -415,7 +426,7 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: 配信元にするリポジトリ
-        description: '`project-index.yaml` の `default_ref` が `develop` で、`.claude/worktrees/develop` に `develop` を checkout した Git のリポジトリ'
+        description: '`default_ref` が `develop` で、`develop` のワークツリーを持つ Git のリポジトリ'
         notes: '`worktrees` は `[./.claude/worktrees/*]`'
     flow: |-
       <!-- map: {"title": "正常シナリオ（メインのリポジトリを指して追加する）"} -->
@@ -443,7 +454,7 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: 配信元にするリポジトリ
-        description: '`.claude/worktrees/develop`（`develop` を checkout）と `.claude/worktrees/x`（`feat/x` を checkout）の 2 つのワークツリーを持つ Git のリポジトリ'
+        description: '`develop` と `feat/x` のワークツリーを持つ Git のリポジトリ'
         notes: '`worktrees` は `[./.claude/worktrees/*]`'
       - name: 端末の設定
         description: '`sources[].config` が `.claude/worktrees/develop/project-index.yaml` を指す'
@@ -474,7 +485,7 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: 配信元にするリポジトリ
-        description: '`develop` に文書とスキーマを commit し、`project-index.yaml` を持たない Git のリポジトリ。メインのリポジトリの直下に `.gitignore` した `project-index.local.yaml` を置く'
+        description: '`develop` に設定が無く、直下に無視した `project-index.local.yaml` を置く Git のリポジトリ'
         notes: '`project-index.local.yaml` の `default_ref` は `develop`'
     flow: |-
       <!-- map: {"title": "正常シナリオ（.gitignore した設定を指して追加する）"} -->
@@ -501,8 +512,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: 食い違う配信元
-        description: '`project-index.yaml` の行 `docs`（`paths: [files.yaml]`・`records: files`・`body_file: path`）の `schema` が、管理用の YAML の行の項目を定めないスキーマを指すフォルダ'
-        notes: スキーマは最上位で `files` を必須にし、`files` の要素（`items`）を定めない。管理用の YAML は `files[]` に `a.md` の 1 行
+        description: '管理用の YAML の行の `schema` が、行の項目を定めないスキーマを指すフォルダ'
+        notes: スキーマは `files` の要素を定めない。管理用の YAML は `a.md` の 1 行
       - name: 端末の設定
         description: '`sources` に sample の 1 行'
     flow: |-
@@ -531,13 +542,12 @@ scenarios:
     setup:
       - name: Mock
         description: なし（実環境で実行）
-        notes: '-'
       - name: 管理用の YAML を 2 行持つ配信元
-        description: '`project-index.yaml` が、管理用の YAML を読む行 `src`（`paths: [src/files.yaml]`・`records: files`・`body_file: path`・`exclude: [README.md]`）と行 `tools`（`paths: [tools/files.yaml]`・`records: files`・`body_file: path`。`exclude` なし）を持ち、端末の設定に登録済みの git リポジトリ'
+        description: '`README.md` を `exclude` に持つ行 `src` と、持たない行 `tools` がある登録済みの配信元'
         notes: 2 つの管理用の YAML は、どちらも今あるファイルを全て行に持つ
       - name: 追加したファイル
-        description: '`src/README.md`・`src/new.py`・`tools/README.md` を追加して commit し、その commit でワークツリーを作る'
-        notes: '`src/README.md` は行 `src` の `exclude` に当たり、`tools/README.md` はどの行の `exclude` にも当たらない'
+        description: '`src/` に 2 つ、`tools/` に 1 つのファイルを追加して commit し、ワークツリーを作る'
+        notes: '`src/README.md` のみが `exclude` に当たる'
     flow: |-
       <!-- map: {"title": "正常シナリオ（2 回目以降で行の exclude に当たるファイルがある）"} -->
 
@@ -577,10 +587,10 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。Claude Code は `claude -p` で動かし、AskUserQuestion には既定の選択肢で答える）
       - name: スキーマの配信元
-        description: 種類のスキーマ `schemas/note.schema.yaml` と、そこから `$ref` で指す `schemas/common.schema.yaml` と、`project-index.yaml` を持つ git リポジトリ。`project-index.yaml` は検証に通り、配信中
-        notes: id `schemas`。タグ `v1` の後の commit で `note.schema.yaml` に必須のキー `owner` を、`common.schema.yaml` の定義に項目 `extra` を追加し、作業ツリーはその commit
+        description: '`$ref` で共通のスキーマを指す `note.schema.yaml` を持つ、配信中の git リポジトリ'
+        notes: id `schemas`。タグ `v1` の後の commit で、必須のキー `owner` と項目 `extra` を追加する
       - name: サンプルの配信元
-        description: '`documents[0].schema` で、スキーマの配信元の `schemas/note.schema.yaml` をリビジョン `v1` で指す Git 管理外のフォルダ'
+        description: '`note.schema.yaml` をリビジョン `v1` で指す、Git 管理外のフォルダ'
         notes: id `sample`。文書は `owner` を持たない
       - name: project-index
         description: 端末の設定の `sources` に schemas の 1 行を持つ project-index
@@ -629,7 +639,7 @@ scenarios:
       - name: スキーマの配信元
         description: 正常シナリオ（ほかの配信元のスキーマを参照する）と同じ schemas
       - name: サンプルの配信元
-        description: '`documents[0].schema` で、スキーマの配信元の `schemas/note.schema.yaml` を、無いリビジョン `v9` で指す Git 管理外のフォルダ'
+        description: '`note.schema.yaml` を無いリビジョン `v9` で指す、Git 管理外のフォルダ'
       - name: 端末の設定
         description: '`sources` に schemas の 1 行'
     flow: |-
@@ -657,12 +667,12 @@ scenarios:
   - name: 正常シナリオ（ローカル運用で追加する）
     setup:
       - name: Mock
-        description: なし（実環境で実行。Claude Code は `claude -p` で動かし、AskUserQuestion の運用の質問には「ローカル運用」、ほかは既定の選択肢で答える）
+        description: なし（実環境で `claude -p` を実行し、運用の質問には「ローカル運用」と回答する）
       - name: project-index
         description: '端末の設定（`sources: []`）で待ち受けている project-index'
       - name: 配信元にするリポジトリ
-        description: commit 済みの Markdown 2 件と、commit していない `.env`・`dist/app.js`・`settings.local.json` を持ち、project-index のファイルを持たない Git のリポジトリ `company`。クローン本体は `develop` を checkout する
-        notes: 引数に渡すパス。`.env`・`dist/app.js` は `.gitignore` で無視され、`settings.local.json` は `.gitignore` に当たらず未追跡
+        description: project-index のファイルの無い Git のリポジトリ `company`。Markdown 2 件を持つ
+        notes: 引数に指定するパス。`settings.local.json` のみ、`.gitignore` に該当しない
     flow: |-
       <!-- map: {"title": "正常シナリオ（ローカル運用で追加する）"} -->
 
@@ -693,11 +703,15 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - company の直下に `project-index.local.yaml`・`files.local.yaml`・`schemas/files.schema.local.yaml` があり、`project-index.yaml`・`files.yaml` は無い
+      - |-
+        company の直下に `project-index.local.yaml`・`files.local.yaml`・`schemas/files.schema.local.yaml` があり、
+        `project-index.yaml`・`files.yaml` は無い
       - '`info/exclude` に `*.local.*` の行が 1 行だけあり、`.gitignore` は変わらない'
       - company の `git status --porcelain` が空（作ったファイルを Git が無視する）
       - 端末の設定の company の行の `config` が `project-index.local.yaml`、`storage.type` が `disk` になっている
-      - '`files.local.yaml` は Markdown 2 件と Git が無視する `dist/app.js` の行を持ち、`*.local.*` の名前のファイル（`settings.local.json` を含む）と `.env` の行を持たない'
+      - |-
+        `files.local.yaml` は Markdown 2 件と Git が無視する `dist/app.js` の行を持ち、
+        `*.local.*` の名前のファイル（`settings.local.json` を含む）と `.env` の行を持たない
       - company のフォルダで呼んだ `describe` が `company`（読み書き）を返却し、`check_project` が違反と索引の同期の件数を 0 で返却する
     test: test_normal_when_local_operation
   - name: 正常シナリオ（ローカル運用の 2 回目以降）
@@ -737,13 +751,11 @@ scenarios:
     setup:
       - name: Mock
         description: なし（実環境で実行。Claude Code は `claude -p` で動かし、AskUserQuestion には既定の選択肢で答える）
-        notes: '-'
       - name: project-index
         description: 正常シナリオと同じ
-        notes: '-'
       - name: 中身の分かりにくさが違うファイルを持つ配信元
-        description: '`project-index.yaml` も管理用の YAML も無い git リポジトリ。`docs/` に、各ファイルへのリンクと 1 行の説明を並べた `docs/README.md`、見出しを 3 つ以上持つ日本語の `docs/guide.md`、見出しが 1 つで本文の大半がコードブロックの `docs/log.md`、英語の `docs/en.md`、モジュールの docstring と関数・クラスを持つ `src/tasks.py` を置く'
-        notes: 範囲の質問に `docs/**/*.md` と `src/**/*.py` を答える
+        description: '`docs/` の Markdown 4 件と `src/tasks.py` を持つ、設定の無い git リポジトリ'
+        notes: 範囲の質問に `docs/**/*.md` と `src/**/*.py` を答える。見出しの数・コードの割合・言語・説明の有無を変える
     flow: |-
       <!-- map: {"title": "正常シナリオ（仮のメタデータを段階的に付ける）"} -->
 
@@ -786,10 +798,9 @@ scenarios:
     setup:
       - name: Mock
         description: なし（実環境で実行）
-        notes: '-'
       - name: 登録済みの配信元
         description: '`正常シナリオ（仮のメタデータを段階的に付ける）` を終えた後の配信元'
-        notes: 前のシナリオで書いた `project-index.yaml`・管理用の YAML を commit し、`docs/guide.md` の見出しと本文を書き換えて commit する。その commit でワークツリーを作り、ワークツリーの `src/tasks.py` に関数を追加して commit しない。`docs/en.md` は変えない
+        notes: '`docs/guide.md` は commit で、`src/tasks.py` はワークツリーで変える。`docs/en.md` は変えない'
     flow: |-
       <!-- map: {"title": "正常シナリオ（2 回目以降で中身が変わったファイルを見直す）"} -->
 
@@ -828,10 +839,9 @@ scenarios:
     setup:
       - name: Mock
         description: なし（実環境で実行）
-        notes: '-'
       - name: 記録の無い配信元
-        description: 管理用の YAML を持ち、確認の時点の記録を持たない登録済みの配信元。管理用の YAML を最後に変更した commit の後に 1 件の Markdown の中身を変えて commit する
-        notes: '-'
+        description: 管理用の YAML を持ち、確認の時点の記録を持たない登録済みの配信元
+        notes: 管理用の YAML を最後に変更した commit の後に 1 件の Markdown の中身を変えて commit する
     flow: |-
       <!-- map: {"title": "正常シナリオ（確認の時点の記録が無い Git の配信元の 2 回目以降）"} -->
 
@@ -855,10 +865,9 @@ scenarios:
     setup:
       - name: Mock
         description: なし（実環境で実行）
-        notes: '-'
       - name: 記録の無い Git 管理外の配信元
-        description: 管理用の YAML を持ち、確認の時点の記録を持たない登録済みの Git 管理外のフォルダ。管理用の YAML の変更日時より後に 1 件の Markdown の中身を変える
-        notes: '-'
+        description: 管理用の YAML を持ち、確認の時点の記録を持たない登録済みの Git 管理外のフォルダ
+        notes: 管理用の YAML の変更日時より後に 1 件の Markdown の中身を変える
     flow: |-
       <!-- map: {"title": "正常シナリオ（確認の時点の記録が無い Git 管理外の配信元の 2 回目以降）"} -->
 
@@ -882,10 +891,9 @@ scenarios:
     setup:
       - name: Mock
         description: なし（実環境で実行）
-        notes: '-'
       - name: 記録の無いローカル運用の配信元
         description: '`正常シナリオ（ローカル運用で追加する）` を終えた後の git リポジトリで、`files.local.yaml` は確認の時点の記録を持たない'
-        notes: '`files.local.yaml` の変更日時より後に Markdown を 1 件変えて commit し、別の 1 件を変えて commit しない。変更日時より前の commit で変えた 1 件も置く'
+        notes: '`files.local.yaml` の変更日時の前・後の commit と、未 commit で変えた文書を 1 件ずつ置く'
     flow: |-
       <!-- map: {"title": "正常シナリオ（確認の時点の記録が無いローカル運用の 2 回目以降）"} -->
 
@@ -910,8 +918,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。Claude Code は `claude -p` で動かし、AskUserQuestion には既定の選択肢で答える）
       - name: 登録済みの配信元
-        description: '`正常シナリオ（除外の条件と関連の候補）` の配信元に、`design/util.yaml`（id `design/util`。説明の値に `src/tasks/util.py` を記載し、`implementation` を持たない）と、`docs/` の Markdown 2 件（`docs/guide.md` が本文で `[API](./api.md)` と `docs/api.md` へリンクし、`docs/api.md` はリンクを持たない）を追加する。`docs/files.yaml` は 2 件の行を `related` なしで持ち、`src/files.yaml` は `tasks/util.py` の行を `related` なしで持つ'
-        notes: その状態を commit し、その commit でワークツリーを作る。`tasks/repo.py` の行は `implements` の関連を持ったまま。`design` は `design/repo` が `implementation` を持つため、既定の回答の実装のパスを持つ種類に当たる
+        description: 'パスを説明に持つ設計書と、リンクを持つ Markdown を、`related` の無い行とともに追加する'
+        notes: commit してワークツリーを作る。`tasks/repo.py` の行のみ `implements` の関連を持つ
     flow: |-
       <!-- map: {"title": "正常シナリオ（本文のパスとリンクから関連の候補を出す）"} -->
 
@@ -938,19 +946,23 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - 確認の表に、既にある `tasks/util.py` の行への `implements`（`design/util` を指す）と、`docs/guide.md` の行への `see_also`（`docs/api.md` を指す）の候補が出る
+      - |-
+        確認の表に、既にある `tasks/util.py` の行への `implements`（`design/util` を指す）と、
+        `docs/guide.md` の行への `see_also`（`docs/api.md` を指す）の候補が出る
       - 関連を既に持つ `tasks/repo.py` の行と、指す先の無い `docs/api.md` の行には候補が出ない
       - 設計書 → コードの向きの関連（`design/util` に `src/tasks/util.py` を指す関連）は候補に出ない
-      - '了承の後、`tasks/util.py` の行が `related: [{to: design/util, type: implements}]`、`docs/guide.md` の行が `related: [{to: docs/api.md, type: see_also}]` を持ち、`check_project` が違反を 0 件で返す'
+      - |-
+        了承の後、`tasks/util.py` の行が `related: [{to: design/util, type: implements}]`、
+        `docs/guide.md` の行が `related: [{to: docs/api.md, type: see_also}]` を持ち、`check_project` が違反を 0 件で返す
       - '`reload` の後、`design/util` を起点にした `direction: in` の `trace_related` が `src/tasks/util.py` を返す'
     test: test_normal_when_related_candidates_from_body
   - name: 正常シナリオ（仮のメタデータの偏りを見直す）
     setup:
       - name: Mock
-        description: なし（実環境で実行。Claude Code は `claude -p` で動かし、AskUserQuestion の見直しの質問には「`description` の組の案だけ了承し、タグの案は断る」、ほかは既定の選択肢で答える）
+        description: なし（実環境で `claude -p` を実行し、`description` の案のみ了承してタグの案は断る）
       - name: 登録済みの配信元
-        description: 管理用の YAML が Markdown 6 件の行を持ち、確認の時点の記録（`checkpoint`）を持たない配信元。`a.md` と `b.md` の `description` は助詞 1 字だけが違い、`topic:x` は `c.md` の行だけに付き、`topic:doc` は 6 件全ての行に付く
-        notes: Markdown を 1 件追加して commit し、その commit でワークツリーを作る
+        description: Markdown 6 件の行を持ち、`checkpoint` の無い配信元。2 件の `description` は助詞のみ違う
+        notes: '`topic:x` は 1 件のみ、`topic:doc` は全てに付く。1 件追加して commit し、ワークツリーを作る'
     flow: |-
       <!-- map: {"title": "正常シナリオ（仮のメタデータの偏りを見直す）"} -->
 
@@ -982,10 +994,10 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。Claude Code は `claude -p` で動かし、AskUserQuestion には既定の選択肢で答える）
       - name: 配信元
-        description: '`project-index.yaml` に `alias_type` を持つ documents の行がある git リポジトリ。`.claude/worktrees/develop` に `develop` を checkout したワークツリーを持つ。端末の設定に登録済みで、`sources[].config` はメインのリポジトリの `project-index.yaml` を指す'
+        description: '`alias_type` の行と `develop` のワークツリーを持つ、登録済みの git リポジトリ'
         notes: id `sample`
       - name: alias-inject の端末の設定
-        description: '`global.repositories[]` が、sample のワークツリーの改名前の設定のファイル `{sample のパス}/.claude/worktrees/develop/dev-docs.yaml`（ファイルは無い）を指す行と、ほかの配信元の行を持つ'
+        description: '改名前の設定ファイル `dev-docs.yaml` を指す行と、ほかの配信元の行を持つ'
     flow: |-
       <!-- map: {"title": "正常シナリオ（alias-inject の設定とずれている）"} -->
 
@@ -1011,7 +1023,11 @@ scenarios:
       <!-- /map -->
     expected:
       - スキルの応答に、alias-inject の `repositories` の行のパスが sample の設定のファイルとずれていることと、修正の候補が出る
-      - 了承の後、alias-inject の端末の設定の sample の行の `config` が `{sample のパス}/.claude/worktrees/develop/project-index.yaml` になり（行が指すワークツリーは変えない）、ほかの行と `repositories` 以外の値は変わらない
+      - |-
+        了承の後、alias-inject の端末の設定の sample の行の `config` が次の値になる（行が指すワークツリーは変えない）。
+        ほかの行と `repositories` 以外の値は変わらない。
+
+        - `{sample のパス}/.claude/worktrees/develop/project-index.yaml`
       - alias-inject の端末の設定と同じフォルダに `settings.yaml.bak-{日時}` のバックアップがある
     test: test_normal_when_alias_inject_path_mismatch
   - name: 正常シナリオ（alias-inject の設定に行が無い）
@@ -1076,7 +1092,7 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。Claude Code は `claude -p` で動かし、AskUserQuestion には既定の選択肢で答える）
       - name: 共通の型と名前が重なるスキーマを持つ配信元
-        description: 登録済みの配信元。直下の `content/prompts/` に A-42 の例 2 のプロンプトを配置し、`project-index.yaml` にプロンプトの documents の行は無い。`schemas/common.schema.yaml` に、`$defs.id` を持たない別のスキーマを配置する
+        description: プロンプトを置き、その行を持たない登録済みの配信元。共通のスキーマは `$defs.id` を持たない
         notes: id `sample`
     flow: |-
       <!-- map: {"title": "異常シナリオ（共通の型のコピー先に $defs.id が無い）"} -->
@@ -1105,7 +1121,7 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。Claude Code は `claude -p` で動かし、AskUserQuestion には既定の選択肢で答える）
       - name: プロンプトを持つローカル運用の配信元
-        description: '`正常シナリオ（ローカル運用で追加する）` を終えた後の company の直下の `content/prompts/` に A-42 の例 2 のプロンプト（`kind: llm`）を配置する。`project-index.local.yaml` にプロンプトの documents の行は無い'
+        description: 'ローカル運用の company にプロンプトを配置する。設定にプロンプトの行は無い'
         notes: 'id `company`。`storage.type: disk`'
     flow: |-
       <!-- map: {"title": "正常シナリオ（ローカル運用で content/prompts/ を見つける）"} -->
@@ -1131,9 +1147,13 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - company の `schemas/` に `prompt.schema.local.yaml`・`common.schema.local.yaml` があり、`prompt.schema.yaml`・`common.schema.yaml` は無い
+      - |-
+        company の `schemas/` に `prompt.schema.local.yaml`・`common.schema.local.yaml` があり、
+        `prompt.schema.yaml`・`common.schema.yaml` は無い
       - '`prompt.schema.local.yaml` の `$ref` は全て `common.schema.local.yaml#/$defs/id` を指す（`common.schema.yaml` を指す `$ref` が無い）'
-      - '`project-index.local.yaml` の documents に、`paths` が `content/prompts/**/*.yaml`、`schema` が `schemas/prompt.schema.local.yaml` の行がある'
+      - |-
+        `project-index.local.yaml` の documents に、
+        `paths` が `content/prompts/**/*.yaml`、`schema` が `schemas/prompt.schema.local.yaml` の行がある
       - '`check_project` が違反を 0 件で返す'
       - '`reload` の後の `search_docs` がプロンプトを YAML の `name` で返す'
     test: test_normal_when_prompt_folder_found_in_local_operation
@@ -1144,7 +1164,7 @@ scenarios:
       - name: project-index
         description: 正常シナリオと同じ
       - name: プロンプトを持つ配信元
-        description: '直下の `content/prompts/` に A-42 の例 2 のプロンプト（`kind: llm`）と `src/app.py` を持ち、`project-index.yaml` も管理用の YAML も無い git リポジトリ'
+        description: 'プロンプトと `src/app.py` を持ち、設定も管理用の YAML も無い git リポジトリ'
         notes: 範囲の質問に既定の `**/*` を答える
     flow: |-
       <!-- map: {"title": "正常シナリオ（初回の範囲が content/prompts/ を含む）"} -->
@@ -1178,7 +1198,9 @@ scenarios:
       <!-- /map -->
     expected:
       - 確認の表の管理用の YAML の追加の候補が `src/app.py` だけで、`content/prompts/` の YAML は出ない
-      - 管理用の YAML に `src/app.py` と、setup が作った `project-index.yaml`・配置した `schemas/files.schema.yaml`・`schemas/prompt.schema.yaml`・`schemas/common.schema.yaml` の行だけが並び、`content/prompts/` の YAML の行は無い
+      - |-
+        管理用の YAML に `src/app.py` と、setup が作った `project-index.yaml`・配置した `schemas/files.schema.yaml`・
+        `schemas/prompt.schema.yaml`・`schemas/common.schema.yaml` の行だけが並び、`content/prompts/` の YAML の行は無い
       - '`project-index.yaml` の documents に、`paths` が `content/prompts/**/*.yaml` の行がある'
       - '`check_project` が違反と索引の同期の件数を 0 で返す'
       - '`reload` の後の `search_docs` が、プロンプトを 1 件だけ（プロンプトの行の文書として、YAML の `name` で）返す'
@@ -1188,7 +1210,7 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: プロンプトを管理用の YAML の行に持つ配信元
-        description: '直下の `content/prompts/` に A-42 の例 2 のプロンプト（`kind: llm`）を置き、`project-index.yaml` が直下の管理用の YAML を読む行（`paths: [files.yaml]`・`records: files`・`body_file: path`）だけを持ち、管理用の YAML がそのプロンプトの YAML の行を持つ、端末の設定に登録済みの git リポジトリ'
+        description: 'プロンプトの行を、直下の管理用の YAML に持つ登録済みの git リポジトリ'
         notes: プロンプトの documents の行は無い。その commit でワークツリーを作る（クローン本体には `write_docs` で書き込めない）
     flow: |-
       <!-- map: {"title": "正常シナリオ（管理用の YAML にプロンプトの YAML の行がある）"} -->
@@ -1221,17 +1243,18 @@ scenarios:
       - 管理用の YAML に `content/prompts/` の YAML の行が無い
       - '`check_project` が違反と索引の同期の件数を 0 で返す'
       - '`reload` の後の `search_docs` が、プロンプトを 1 件だけ（プロンプトの行の文書として）返す'
-      - '`project-index.yaml` の documents に、`paths` が `content/prompts/**/*.yaml` の行があり、配信元の `schemas/` に `prompt.schema.yaml` と、その `$ref` が指す `common.schema.yaml` がある'
+      - |-
+        `project-index.yaml` の documents に、`paths` が `content/prompts/**/*.yaml` の行があり、
+        配信元の `schemas/` に `prompt.schema.yaml` と、その `$ref` が指す `common.schema.yaml` がある
       - 管理用の YAML に、配置した `schemas/prompt.schema.yaml`・`schemas/common.schema.yaml` の行がある
     test: test_normal_when_files_yaml_has_prompt_rows
   - name: 正常シナリオ（直下の管理用の YAML が直下のファイルだけを持つ）
     setup:
       - name: Mock
         description: なし（実環境で実行）
-        notes: '-'
       - name: 管理用の YAML を深さの違うフォルダに持つ配信元
-        description: "`project-index.yaml` が、直下の管理用の YAML を読む行 `root`（`paths: [files.yaml]`・`records: files`・`body_file: path`・`exclude: ['docs/pr/**']`）、`src/` の管理用の YAML を読む行 `src`（`paths: [src/files.yaml]`・`records: files`・`body_file: path`）、設計書の YAML の行 `scenario`（`paths: [docs/scenario/*.yaml]`）を持ち、端末の設定に登録済みの git リポジトリ"
-        notes: 直下の `files.yaml` は `README.md`・`project-index.yaml` の行、`src/files.yaml` は `app.py` の行を持つ。`docs/scenario/SC-1.yaml` と PR ドキュメント `docs/pr/1/README.md` を置く
+        description: "直下・`src/`・設計書の行を持つ登録済みの配信元。直下の行は `docs/pr/**` を除外する"
+        notes: 直下と `src/` の管理用の YAML に行を持つ。シナリオと PR ドキュメントも置く
       - name: 追加したファイル
         description: 直下に `LICENSE`、`src/` に `new.py` を追加して commit し、その commit でワークツリーを作る
         notes: '`src/new.py` は行 `src` の管理用の YAML の範囲にある'
@@ -1264,7 +1287,9 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - 確認の表の追加の行が、直下の `files.yaml` への `LICENSE` と `src/files.yaml` への `new.py` の 2 つで、`src/` の下・`docs/scenario/` の設計書・`docs/pr/` の下のファイルは直下の `files.yaml` への追加の行に出ない
+      - |-
+        確認の表の追加の行が、直下の `files.yaml` への `LICENSE` と `src/files.yaml` への `new.py` の 2 つで、
+        `src/` の下・`docs/scenario/` の設計書・`docs/pr/` の下のファイルは直下の `files.yaml` への追加の行に出ない
       - 直下の `files.yaml` に `LICENSE` の行が追加され、`src/files.yaml` に `new.py` の行が追加される
       - '`check_project` が索引の同期の件数を 0 で返す'
     test: test_normal_when_root_files_yaml_with_nested_index
@@ -1273,7 +1298,7 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: 配信元にするリポジトリ
-        description: 直下の管理用の YAML（`files.yaml`。行の `paths` は `[files.yaml]` で `exclude` を持たない）に追跡するファイルを全て記載し、`.gitignore` で `.pytest_cache/` と `dist/` を無視する Git のリポジトリ。ワークツリー `.claude/worktrees/develop` を持つ
+        description: 直下の管理用の YAML に全ての追跡するファイルを記載し、生成物を無視する Git のリポジトリ
         notes: ワークツリーに `.pytest_cache/x` と `dist/app.js` を置く。ワークツリーの直下の `.git` は本体を指す 1 行のファイル
       - name: 端末の設定
         description: '`sources[].config` がワークツリーの `project-index.yaml` を指す'
@@ -1370,8 +1395,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。Claude Code は `claude -p` で動かし、AskUserQuestion には既定の選択肢で回答する）
       - name: PR ドキュメントを持つ配信元
-        description: '`docs/pr/12/` に `README.md`・`要件.md`・`tasks.yaml`・`テスト結果/unit.log` を持ち、`project-index.yaml` が直下の管理用の YAML を参照する行（`paths: [files.yaml]`・`records: files`・`body_file: path`・`exclude: ["docs/pr/**"]`）だけを持つ、端末の設定に登録済みの git リポジトリ'
-        notes: PR ドキュメントの documents の行と `docs/pr/files.yml` は無い。その commit でワークツリーを作る（クローン本体には `write_docs` で書き込めない）
+        description: '`docs/pr/12/` に 4 つのファイルを持ち、行が `docs/pr/**` を除外する登録済みの配信元'
+        notes: PR ドキュメントの行と `docs/pr/files.yml` は無い。その commit でワークツリーを作る
     flow: |-
       <!-- map: {"title": "正常シナリオ（docs/pr/ を見つける）"} -->
 
@@ -1400,7 +1425,9 @@ scenarios:
       <!-- /map -->
     expected:
       - 確認の表に、PR ドキュメントの行の候補と `docs/pr/files.yml` の追加の候補（`12/README.md`・`12/要件.md`）が出て、`tasks.yaml`・`unit.log` の行の候補は出ない
-      - '`project-index.yaml` の documents に、`paths` が `docs/pr/files.yml`・`records: files`・`body_file: path`・`schema` が `schemas/files.schema.yaml` で、`exclude` が `*.yaml`・`*.log`・`*.py`・`*.sh`・`*.tsv` の行がある'
+      - |-
+        `project-index.yaml` の documents に、`paths` が `docs/pr/files.yml`・`records: files`・
+        `body_file: path`・`schema` が `schemas/files.schema.yaml` で、`exclude` が `*.yaml`・`*.log`・`*.py`・`*.sh`・`*.tsv` の行がある
       - '`project-index.yaml` の直下の行が変わらない（`exclude` の `docs/pr/**` も残る）'
       - '`project-index.yaml` に、PR ドキュメントのタスク一覧（`docs/pr/*/tasks.yaml`）を参照する行が無い'
       - '`docs/pr/files.yml` に `12/README.md`・`12/要件.md` の行が仮のメタデータつきで並び、直下の管理用の YAML に `docs/pr/` の下のファイルの行が無い'
@@ -1442,7 +1469,7 @@ scenarios:
       - name: project-index
         description: 正常シナリオと同じ
       - name: PR ドキュメントを持つ配信元
-        description: '`docs/pr/12/` に `README.md`・`tasks.yaml` と `src/app.py` を持ち、`project-index.yaml` も管理用の YAML も無い git リポジトリ'
+        description: '`docs/pr/12/` と `src/app.py` を持ち、設定も管理用の YAML も無い git リポジトリ'
         notes: 範囲の質問に既定の `**/*` を回答する
     flow: |-
       <!-- map: {"title": "正常シナリオ（初回の範囲が docs/pr/ を含む）"} -->
@@ -1477,7 +1504,9 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - 直下の管理用の YAML に `src/app.py` と、setup が作った `project-index.yaml`・配置した `schemas/files.schema.yaml` の行が並び、`docs/pr/` の下のファイルの行は無い
+      - |-
+        直下の管理用の YAML に `src/app.py` と、
+        setup が作った `project-index.yaml`・配置した `schemas/files.schema.yaml` の行が並び、`docs/pr/` の下のファイルの行は無い
       - '`docs/pr/files.yml` に `12/README.md` の行だけが並び、`tasks.yaml` の行は無い'
       - '`project-index.yaml` の documents に、`paths` が `docs/pr/files.yml` の行がある'
       - '`check_project` が違反と索引の同期の件数を 0 で返却する'
@@ -1488,7 +1517,7 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。Claude Code は `claude -p` で動かし、AskUserQuestion には既定の選択肢で回答する）
       - name: PR ドキュメントを持つローカル運用の配信元
-        description: '`正常シナリオ（ローカル運用で追加する）` を終えた後の company に、commit 済みの `docs/pr/12/README.md`・`docs/pr/12/tasks.yaml` を配置する。`project-index.local.yaml` に PR ドキュメントの documents の行は無い'
+        description: 'ローカル運用の company に、commit 済みの PR ドキュメントを配置する。設定にその行は無い'
     flow: |-
       <!-- map: {"title": "正常シナリオ（ローカル運用で docs/pr/ を見つける）"} -->
 
@@ -1516,7 +1545,9 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - '`project-index.local.yaml` の documents に、`paths` が `docs/pr/files.local.yml`、`schema` が `schemas/files.schema.local.yaml` の PR ドキュメントの行がある'
+      - |-
+        `project-index.local.yaml` の documents に、
+        `paths` が `docs/pr/files.local.yml`、`schema` が `schemas/files.schema.local.yaml` の PR ドキュメントの行がある
       - '`docs/pr/files.local.yml` に `12/README.md` の行だけが並び、`docs/pr/files.yml` は無い'
       - company の `git status --porcelain` が空（作ったファイルを Git が無視する）
       - '`check_project` が違反と索引の同期の件数を 0 で返却する'

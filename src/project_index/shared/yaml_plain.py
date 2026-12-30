@@ -124,6 +124,7 @@ def _inline(value: YamlValue) -> str:
     raise _UnsupportedValueError
 
 
+# 1 件は最大でも約 0.4 KB のため、上限まで保持しても 2 MB に収まる
 @lru_cache(maxsize=4096)
 def _cached_text(text: str) -> str:
     """短い文字列の書式の判定の結果を保持する。"""

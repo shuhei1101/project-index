@@ -10,7 +10,9 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-# 複数のファイルを同時に置き換えるスレッドの数の上限（待ちの大半は `os.fsync`）
+# 複数のファイルを同時に置き換えるスレッドの数の上限（待ちの大半は `os.fsync`）。
+# 1,000 件の実測の最大は、8 並列で 2.6 秒、16 並列で 1.4 秒、32 並列で 0.8 秒。32 並列で短縮できる時間は書き込みの期限に
+# 対して小さいため、ディスクへの同時の書き込みが少ない 16 にする
 REPLACE_WORKERS = 16
 
 

@@ -10,7 +10,8 @@ flows:
       - name: Mock
         description: なし（一時フォルダに配信元を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
       - name: サンプルの配信元
-        description: '`decisions.folders` に 2 つのフォルダを持つ sample。1 つ目に `.mindstella/docs/D-1.md`・`D-2.md`、2 つ目に `D-2.md` を置く'
+        description: '`decisions.folders` に 2 つのフォルダを持つ sample'
+        notes: 1 つ目に `.mindstella/docs/D-1.md`・`D-2.md`、2 つ目に `D-2.md` を置く
     flow: |-
       <!-- map: {"title": "正常系"} -->
 
@@ -115,8 +116,9 @@ status_codes:
   - code: '404'
     condition: 配信元が無い・配信していない
   - code: '503'
-    condition: 配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）
-    notes: '[起動](id:IF-15) の制約「配信元の読み込みを待つ上限」'
+    condition: |-
+      配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）。
+      [起動](id:IF-15) の制約「配信元の読み込みを待つ上限」。
 error_format: RFC 9457 の `application/problem+json`。拡張メンバーは camelCase（`nextSteps`・`errors[]`）
 constraints:
   - item: ID の形式

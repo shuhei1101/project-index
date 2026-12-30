@@ -8,7 +8,8 @@ flows:
     summary: 新しい commit を取り込み、依存を入れ直して起動し直す
     setup:
       - name: Mock
-        description: '`npm`（`PATH` の先頭の一時フォルダに、受けた引数を記録するスクリプトを配置する。`prefix -g` で一時フォルダ p を返却し、`install -g` で `p/bin/mdmark` を新しいバージョンへ書き換え、どちらも終了コード 0 で終わる）と `mdmark`（`--version` で前のバージョンを返却するスクリプトを `p/bin` に配置し、`p/bin` を `PATH` に加える）。一時フォルダに bare リポジトリと project-index のクローンを作る'
+        description: '`npm` と `mdmark` を、引数を記録して更新を再現するスクリプトに差し替える'
+        notes: 一時フォルダに bare リポジトリと project-index のクローンを作る
       - name: 上流
         description: クローンより 1 つ新しい commit（バージョンを上げ、移し替えの手順は無い）を bare リポジトリに置く
     flow: |-
@@ -186,7 +187,7 @@ flows:
     summary: '`npm` が失敗しても、理由を応答に入れて更新と再起動を続ける'
     setup:
       - name: Mock
-        description: '`npm`（受けた引数を記録し、`prefix -g` では一時フォルダ p を返却して終了コード 0、`install -g` では標準エラーに `npm error code ENOTFOUND` を出して終了コード 1 で終わるスクリプト）と `mdmark`（正常系と同じ）を `PATH` の先頭に置く'
+        description: '`install -g` が `ENOTFOUND` で失敗する `npm` と、正常系と同じ `mdmark` を `PATH` の先頭に置く'
       - name: 上流
         description: 正常系と同じ
       - name: 端末の設定
@@ -213,7 +214,11 @@ flows:
       <!-- /map -->
     expected:
       - '`isError` ではなく、`updated: true`・`restarting: true`'
-      - '`mdmark` が `ref: v0.13.0`・`reinstalled: false` で、`error` に `npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/v0.13.0` と標準エラーの `npm error code ENOTFOUND` が入る'
+      - |-
+        `mdmark` が `ref: v0.13.0`・`reinstalled: false` で、`error` に次の 2 つが入る。
+
+        - 実行したコマンド `npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/v0.13.0`
+        - 標準エラーの `npm error code ENOTFOUND`
       - 起動し直した後の `status` の `version` が新しいバージョン
     test: test_normal_when_mdmark_reinstall_fails
   - name: 異常系（端末の設定が読めない・TerminalConfigInvalidError）
@@ -251,7 +256,7 @@ flows:
       - name: Mock
         description: 正常系と同じ `npm` と `mdmark` のスクリプト
       - name: 上流
-        description: クローンより 1 つ新しい commit（バージョンを上げ、移し替えの手順は無い）を bare リポジトリに置き、project-index を起動した後にクローンをその commit まで fast-forward しておく
+        description: bare リポジトリの新しい commit へ、project-index の起動後にクローンを fast-forward しておく
         notes: 起動した commit とクローンの HEAD が違い、上流に取り込む commit が無い
     flow: |-
       <!-- map: {"title": "正常系（クローンが既に最新で稼働中のプロセスが更新前の commit）"} -->
@@ -321,7 +326,8 @@ flows:
     summary: '`--version` を持たないバージョンへ入れ直しても、npm グローバル配置先と `PATH` の CLI が同じファイルなら成功にする'
     setup:
       - name: Mock
-        description: 正常系と同じ配置の `npm` と `mdmark`。`npm` の `install -g` は、`p/bin/mdmark` を `--version` で終了コード 1 で終わるスクリプトへ書き換える
+        description: 正常系と同じ配置の `npm` と `mdmark`
+        notes: '`npm` の `install -g` は、`p/bin/mdmark` を `--version` で終了コード 1 で終わるスクリプトへ書き換える'
       - name: 上流
         description: 正常系と同じ
       - name: 端末の設定
@@ -398,7 +404,10 @@ tags:
 identifier: update
 permissions: なし（`127.0.0.1` でだけ待ち受ける）
 idempotent: true
-side_effects: project-index のクローンの作業ツリーと `.venv` を書き換える。`PATH` に mdmark の CLI があるときは、`npm install -g` で端末の全体の mdmark を入れ直す。取り込んだ後のクローンの HEAD が稼働中のプロセスの起動した commit と違い、移し替えが要らないときは `restart` と同じく起動し直す
+side_effects: |-
+  project-index のクローンの作業ツリーと `.venv` を書き換える。
+  `PATH` に mdmark の CLI があるときは、`npm install -g` で端末の全体の mdmark を入れ直す。
+  取り込んだ後のクローンの HEAD が稼働中のプロセスの起動した commit と違い、移し替えが要らないときは `restart` と同じく起動し直す。
 callers:
   - SC-3#scenarios[正常シナリオ]
   - SC-3#scenarios[正常シナリオ（端末の設定が古くなる）]
@@ -419,79 +428,111 @@ response:
   - name: version
     type: str
     description: 更新した後のクローンのバージョン
-    notes: '`commit` が `previous_commit` と同じときは `previous_version` と同じ'
+    constraints: '`commit` が `previous_commit` と同じときは `previous_version` と同じ'
   - name: updated
     type: bool
     description: 新しい commit を取り込んだか（`git pull --ff-only` の前後でクローンの HEAD が変わったか）
   - name: migration_needed
     type: bool
     description: 新しいバージョンで端末の設定の移し替えが要るか（新しいコードの `project-index migrate --plan` で判定する）
-    notes: '`true` のときは再起動しない'
+    constraints: '`true` のときは再起動しない'
   - name: restarting
     type: bool
     description: 応答の後に起動し直すか
   - name: mdmark
     type: dict | None
     description: mdmark の CLI を入れ直した結果
-    notes: '`git pull --ff-only` が成功し、`PATH` に `mdmark` があるときだけ持つ。無いときはキーを持たない（管理の MCP の結果は `None` の値のキーを落とす）'
+    constraints: '`git pull --ff-only` が成功し、`PATH` に `mdmark` があるときだけ持つ。無いときはキーを持たない（管理の MCP の結果は `None` の値のキーを落とす）'
   - name: mdmark.ref
     type: str
     description: 入れた mdmark の参照（端末の設定の `mdmark_ref`。無ければ既定の参照）
     example: v0.13.0
   - name: mdmark.reinstalled
     type: bool
-    description: '`npm install -g` が終了コード 0 で終わり、npm グローバル配置先の `mdmark` と `PATH` で使用される `mdmark` が同じファイルか、`--version` が一致したか'
+    description: 'mdmark を入れ直せたか'
+    constraints: '`npm install -g` が終了コード 0 で終わり、npm グローバル配置先の `mdmark` と `PATH` で使用される `mdmark` が同じファイルか、`--version` が一致したか'
   - name: mdmark.error
     type: str | None
-    description: 入れ直せなかったときの、実行したコマンドと標準エラーの末尾（`npm` が見つからない・制限時間を超えたときはその旨。違うファイルで `--version` が一致しないときは、2 つの `mdmark` のパスとバージョン（取得できなかったバージョンはその旨））
-    notes: '`reinstalled: true` のときはキーを持たない'
+    description: 入れ直せなかった場合の理由
+    constraints: |-
+      入れ直せなかったときの、実行したコマンドと標準エラーの末尾。
+
+      - `npm` が見つからない・制限時間を超えたとき: その旨
+      - 違うファイルで `--version` が一致しないとき: 2 つの `mdmark` のパスとバージョン（取得できなかったバージョンはその旨）
+
+      `reinstalled: true` のときはキーを持たない。
   - name: previous_commit
     type: str | None
     description: 稼働中のプロセスが起動した時点のクローンの HEAD（`status` の `commit` と同じ値）
-    notes: 起動した時点で端末の設定の `clone` の HEAD を読めなかったときは `null`
+    constraints: 起動した時点で端末の設定の `clone` の HEAD を読めなかったときは `null`
   - name: commit
     type: str
     description: '`git pull --ff-only` の後のクローンの HEAD'
-    notes: '`previous_commit` と違い、移し替えが要らなければ、`updated: false` でも `restarting: true` を返す'
+    constraints: '`previous_commit` と違い、移し替えが要らなければ、`updated: false` でも `restarting: true` を返す'
 response_example: |-
   ```json
   {"previous_version": "0.2.0", "version": "0.3.0", "updated": true, "migration_needed": false, "restarting": true, "previous_commit": "f90d4621a3c8e5b7d9f0a1b2c3d4e5f6a7b8c9d0", "commit": "5b7054a1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7", "mdmark": {"ref": "v0.13.0", "reinstalled": true}}
   ```
-response_notes: '配信できなかった配信元と、配信元の設定のバージョンの新旧は、起動し直した後の `status` の `version_state` で確かめる。`migration_needed: true` のときは、利用者が `project-index migrate` を実行してから `restart` を呼ぶ。'
+response_notes: |-
+  配信できなかった配信元と、配信元の設定のバージョンの新旧は、起動し直した後の `status` の `version_state` で確かめる。
+  `migration_needed: true` のときは、利用者が `project-index migrate` を実行してから `restart` を呼ぶ。
 exceptions:
   - name: なし（正常終了）
     condition: 新しい commit が無く起動した commit とクローンの HEAD が同じ、または依存を入れ直せた
   - name: UpdateFailedError
-    condition: '`git pull --ff-only`・`uv sync`・`migrate --plan` のどれかが 0 以外で終わったか、待ちの上限で打ち切った'
-    notes: '`isError: true` で失敗したコマンドと stderr を返す。打ち切ったときは、上限値と設定のキーを返す。再起動しない'
+    condition: |-
+      `git pull --ff-only`・`uv sync`・`migrate --plan` のどれかが 0 以外で終わったか、待ちの上限で打ち切った。
+      `isError: true` で失敗したコマンドと stderr を返す。打ち切ったときは、上限値と設定のキーを返す。再起動しない。
   - name: RestartInProgressError
-    condition: 再起動か更新がまだ終わっていない
-    notes: '`isError: true`'
+    condition: |-
+      再起動か更新がまだ終わっていない。
+      `isError: true`。
   - name: TerminalConfigInvalidError
-    condition: '`update` を呼んだ時点で端末の設定のファイルが無い・YAML として読めない・スキーマに違反する（`mdmark_ref` のパターン違反を含む）'
-    notes: '`isError: true` で違反を返す。`git pull` の前に止め、クローンに触らず再起動もしない'
+    condition: |-
+      `update` を呼んだ時点で端末の設定のファイルが無い・YAML として読めない・スキーマに違反する（`mdmark_ref` のパターン違反を含む）。
+      `isError: true` で違反を返す。`git pull` の前に止め、クローンに触らず再起動もしない。
   - name: SourceLoadingError
-    condition: 配信元の読み込みが、端末の設定の `timeouts.admin_mcp_source_load_sec` までに終了しなかった
-    notes: '`isError: true`。クローンを更新せず、再起動もしない。添える内容は [起動](id:IF-15) の `SourceLoadingError` と同じ'
+    condition: |-
+      配信元の読み込みが、端末の設定の `timeouts.admin_mcp_source_load_sec` までに終了しなかった。
+      `isError: true`。クローンを更新せず、再起動もしない。添える内容は [起動](id:IF-15) の `SourceLoadingError` と同じ。
 constraints:
   - item: クローンの場所
     constraint: 端末の設定の `clone`
   - item: 移し替えの要否
-    constraint: '`uv sync` の後に `{clone}/.venv/bin/python -m project_index migrate --plan` を実行し、当てる手順があれば要るとする'
-    notes: 新しいバージョンのコードで判定するため、動いているプロセスでは判定しない
+    constraint: |-
+      `uv sync` の後に `{clone}/.venv/bin/python -m project_index migrate --plan` を実行し、当てる手順があれば要るとする。
+      新しいバージョンのコードで判定するため、動いているプロセスでは判定しない。
   - item: コマンドのタイムアウト
-    constraint: '`git pull`・`uv sync`・`migrate --plan` はそれぞれ端末の設定の `timeouts.update_command_sec`、`git rev-parse` は `timeouts.git_sec` で打ち切り、`UpdateFailedError` にする'
-    notes: 既定値は、キャッシュの無い状態を含む実測の最大値（`npm install` 30.5 秒・`uv sync` 3.2 秒・`migrate --plan` 2.7 秒・`git pull` 1.9 秒）に、ネットワークと負荷による遅延を見込んだ余裕を加えて決める
+    constraint: |-
+      `git pull`・`uv sync`・`migrate --plan` はそれぞれ端末の設定の `timeouts.update_command_sec`、
+      `git rev-parse` は `timeouts.git_sec` で打ち切り、`UpdateFailedError` にする。
+      既定値は、キャッシュの無い状態を含む実測の最大値（`npm install` 30.5 秒・`uv sync` 3.2 秒・`migrate --plan` 2.7 秒・`git pull` 1.9 秒）に、
+      ネットワークと負荷による遅延を見込んだ余裕を加えて決める。
   - item: 作業ツリーの変更
     constraint: クローンに commit していない変更があって `git pull --ff-only` が失敗したときも、変更に触らず `UpdateFailedError` を返す
   - item: mdmark の CLI の入れ直し
-    constraint: '`git pull --ff-only` が成功した後（新しい commit が無いとき・移し替えが要るときも含む）、`PATH` に `mdmark` があれば `npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/{mdmark_ref}` を実行する。失敗しても `UpdateFailedError` にせず、`mdmark.error` に入れて更新と再起動を続ける'
-    notes: '`mdmark_ref` は `update` を呼んだ時点で端末の設定のファイルを再読み込みした値（`reload` は要らない）。無ければ既定の参照。待ちの上限は `git pull` と同じ'
+    constraint: |-
+      `git pull --ff-only` が成功した後（新しい commit が無いとき・移し替えが要るときも含む）、
+      `PATH` に `mdmark` があれば `npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/{mdmark_ref}` を実行する。
+      失敗しても `UpdateFailedError` にせず、`mdmark.error` に入れて更新と再起動を続ける。
+      `mdmark_ref` は `update` を呼んだ時点で端末の設定のファイルを再読み込みした値（`reload` は要らない）。無ければ既定の参照。待ちの上限は `git pull` と同じ。
   - item: 起動し直すかの判定
-    constraint: '`git pull --ff-only` の後のクローンの HEAD（`commit`）を、稼働中のプロセスが起動した時点のクローンの HEAD（`previous_commit`）と比べ、違えば `uv sync` と `migrate --plan` を実行して、移し替えが要らなければ起動し直す。取り込む commit が無いのに起動し直すときは、`previous_commit` と `commit` を INFO のログに出す。`previous_commit` が `null` のときは、`updated` が `true` のときだけ起動し直す'
-    notes: マージの後のローカルの最新化でクローンが先に fast-forward されていても、稼働中のプロセスへ新しいコードを効かせるため
+    constraint: |-
+      `git pull --ff-only` の後のクローンの HEAD（`commit`）を、
+      稼働中のプロセスが起動した時点のクローンの HEAD（`previous_commit`）と比べ、違えば `uv sync` と `migrate --plan` を実行して、移し替えが要らなければ起動し直す。
+      取り込む commit が無いのに起動し直すときは、`previous_commit` と `commit` を INFO のログに出す。
+      `previous_commit` が `null` のときは、`updated` が `true` のときだけ起動し直す。
+      マージの後のローカルの最新化でクローンが先に fast-forward されていても、稼働中のプロセスへ新しいコードを効かせるため。
   - item: mdmark の CLI の入れ直しの成否
-    constraint: '`npm install -g` が終了コード 0 で終わった後、`{npm prefix -g の出力}/bin/mdmark` と、`PATH` で見つかる `mdmark` が、シンボリックリンクを解いて同じファイルを指すかを確認する。同じファイルなら、`--version` を実行せずに `mdmark.reinstalled` を `true` にする。違うファイルなら、2 つの `--version` の標準出力を比べ、一致するときだけ `true` にする。`npm prefix -g` が失敗したとき・配置先に `mdmark` が無いとき・違うファイルで `--version` が一致しないか失敗したときは、理由を `mdmark.error` に入れて更新と再起動を続ける。`PATH` で見つかる `mdmark` は書き換えない'
-    notes: '`mdmark --version` は配布物を作成した元の commit を返却するため、`mdmark_ref` とは比べない。`--version` は v0.14.0 より前の CLI に無いため、同じファイルなら実行しない。`npm prefix -g` と `--version` の待ちの上限はそれぞれ `timeouts.update_check_sec`（実測の最大は 0.49 秒で、規約『資源値の決め方』の下限値の 10 秒を既定値にする）'
+    constraint: |-
+      `npm install -g` が終了コード 0 で終わった後、
+      `{npm prefix -g の出力}/bin/mdmark` と、`PATH` で見つかる `mdmark` が、シンボリックリンクを解いて同じファイルを指すかを確認する。
+      同じファイルなら、`--version` を実行せずに `mdmark.reinstalled` を `true` にする。
+      違うファイルなら、2 つの `--version` の標準出力を比べ、一致するときだけ `true` にする。
+      `npm prefix -g` が失敗したとき・配置先に `mdmark` が無いとき・違うファイルで `--version` が一致しないか失敗したときは、理由を `mdmark.error` に入れて更新と再起動を続ける。
+      `PATH` で見つかる `mdmark` は書き換えない。
+      `mdmark --version` は配布物を作成した元の commit を返却するため、`mdmark_ref` とは比べない。
+      `--version` は v0.14.0 より前の CLI に無いため、同じファイルなら実行しない。
+      `npm prefix -g` と `--version` の待ちの上限はそれぞれ `timeouts.update_check_sec`（実測の最大は 0.49 秒で、規約『資源値の決め方』の下限値の 10 秒を既定値にする）。
 test_file: tests/integration/server/test_update.py
 visibility: internal

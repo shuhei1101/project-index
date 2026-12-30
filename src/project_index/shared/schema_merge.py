@@ -36,6 +36,7 @@ def merge_ref_siblings(target: object, siblings: Mapping[object, object]) -> obj
         # 両方が検査のキーを持つ: 同じ階層の `unevaluated*` は参照先が評価した項目を参照できる
         if target_checks and sibling_checks:
             # 参照先が `unevaluated*` を持つ: 同じ階層のキーを参照させないため、参照先を `allOf` の要素にする
+            # 必要な場合に限る: 最上位の `allOf` は、`create` で作る文書の ID の扱いを変える
             if _has_unevaluated(target_checks):
                 element = _element(annotations, target_checks)
                 return {

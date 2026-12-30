@@ -8,7 +8,7 @@ files:
   - action:配布
   - tool:claude-code
   related:
-  - to: MOD-2
+  - to: LAY-73-1
     type: see_also
 checkpoint:
   commit: b993fd808f7e5508c0f2e02101c1f615d2b4674b

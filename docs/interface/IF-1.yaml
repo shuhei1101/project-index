@@ -10,7 +10,7 @@ flows:
       - name: Mock
         description: なし（一時フォルダに配信元を作り、project-index のアプリをテストのクライアントで呼ぶ）
       - name: 配信元
-        description: sample（`scope.read`・`scope.write` は sample のフォルダ）、notes（`scope.read` は sample のフォルダ）、other（`scope.read` は other のフォルダだけ）
+        description: sample・notes（`scope.read` は sample のフォルダ）と、other のフォルダのみから参照できる other
         notes: sample の設定の `when` に 2 行。notes の設定に `when` を記載しない
       - name: 入力
         description: 引数なし。`cwd` は sample のクローン本体
@@ -36,14 +36,16 @@ flows:
       - '`format: json` の `sources[].when` が sample は 2 行の配列で、notes の行は `when` のキーを持たない（空の値のキーを落とす）'
     test: test_normal
   - name: 正常系（使える配信元の警告）
-    summary: 引数なしで、使える配信元の一覧に続けて、作業中の配信元の注意を配信元ごとに 1 行へまとめた行と配信元によらない注意を返し、`warnings` で注意の量を切り替える
+    summary: 引数なしで、使える配信元の一覧と、作業中の配信元ごとに 1 行へまとめた注意を返却する
     setup:
       - name: Mock
         description: なし
       - name: 配信元
-        description: 正常系と同じ sample・notes・other に、`project-index.yaml` の `version` が古い old（`scope.read` は sample のフォルダ）と、検証で外れる broken を加える。sample は管理用の YAML に無いファイルを 1 件持つ
+        description: 正常系の構成に、`version` が古い old と、検証で外れる broken を加える
+        notes: sample は管理用の YAML に無いファイルを 1 件持つ
       - name: 入力
-        description: '引数なし・`warnings: full`・`warnings: none` の 3 回。`cwd` は sample のクローン本体。起動の後の裏の検査を終えてから（管理の MCP の `status` が `checking: false` を返してから）呼ぶ'
+        description: '引数なし・`warnings: full`・`warnings: none` の 3 回。`cwd` は sample のクローン本体'
+        notes: '起動の後の裏の検査を終えてから（管理の MCP の `status` が `checking: false` を返してから）呼ぶ'
     flow: |-
       <!-- map: {"title": "正常系（使える配信元の警告）"} -->
 
@@ -68,7 +70,9 @@ flows:
       - '引数なしの「注意」に、`sample: 管理用の YAML に無いファイル 1` の行と、broken を配信していないこと（理由のキーのパス）の行があり、作業中でない old の行が無い'
       - '引数なしの「注意」の最後の行が、注意を省いた配信元 1 件と、1 件ごとの詳細とほかの配信元の注意は `warnings: full`、件数の内訳は `check_project` で確認できることの案内'
       - '引数なしの `format: json` の `warnings` が同じ 2 件の文を持ち、`warnings_note` が案内の文、`warnings_omitted_sources` が 1'
-      - '`warnings: full` の「注意」と `format: json` の `warnings` が、sample の管理用の YAML に無いファイル 1 件・old の設定が古いこと（`project-index migrate` の案内）・broken を配信していないこと（理由のキーのパス）の 3 件を持ち、案内の行が無い'
+      - |-
+        `warnings: full` の「注意」と `format: json` の `warnings` が、
+        sample の管理用の YAML に無いファイル 1 件・old の設定が古いこと（`project-index migrate` の案内）・broken を配信していないこと（理由のキーのパス）の 3 件を持ち、案内の行が無い
       - '`warnings: full` の警告の行は `check_project` で確かめられることを示す'
       - '`warnings: none` は「注意」の見出しを出さず、`format: json` が `warnings`・`warnings_note`・`warnings_omitted_sources` のキーを持たない'
     test: test_normal_when_warned
@@ -108,9 +112,10 @@ flows:
       - name: Mock
         description: なし
       - name: 配信元
-        description: sample と、Git 管理外で、文書 doc-1 の `related` が無い文書 doc-9 を指す memo（`scope.read`・`scope.write` は sample のフォルダ）
+        description: sample と、無い文書を指す `related` を持つ文書 doc-1 がある、Git 管理外の memo
       - name: 入力
-        description: '起動の後の裏の検査を終えてから（管理の MCP の `status` が `checking: false` を返してから）`warnings: full` の `describe` を呼び、`write_docs` で memo の doc-1 の `related` を除き（`update`・`unset: [related]`）、`warnings: full` の `describe` を呼ぶ。`cwd` は sample のクローン本体'
+        description: '裏の検査の完了後に `warnings: full` で呼び、memo の doc-1 の `related` を除いてから再度呼ぶ'
+        notes: '`cwd` は sample のクローン本体'
     flow: |-
       <!-- map: {"title": "正常系（書き込みの後の警告）"} -->
 
@@ -192,7 +197,9 @@ flows:
     expected:
       - 種類のスキーマのファイルと同じ YAML を返す
       - スキーマの前に、`name` → `title`・`description` → `meta.summary` の対応の表がある
-      - '`format: json` ではスキーマを JSON のオブジェクトで、`metadata` を `{name: title, description: meta.summary}` で structuredContent と text に入れる'
+      - |-
+        `format: json` ではスキーマを JSON のオブジェクトで、
+        `metadata` を `{name: title, description: meta.summary}` で structuredContent と text に入れる
       - '`metadata` を持たない種類では対応の表を出さず、`format: json` の `metadata` が無いか空になる'
     test: test_normal_when_kind
   - name: 正常系（ほかの配信元のスキーマ）
@@ -201,10 +208,10 @@ flows:
       - name: Mock
         description: なし
       - name: スキーマの配信元
-        description: '`schemas/note.schema.yaml` と、そこから `$ref` で指す `schemas/common.schema.yaml` を持つ Git のリポジトリ'
-        notes: id `schemas`。タグ `v1` の後の commit で `common.schema.yaml` の定義に項目 `extra` を追加し、作業ツリーはその commit
+        description: '`note.schema.yaml` と、そこから `$ref` で指す `common.schema.yaml` を持つ Git のリポジトリ'
+        notes: id `schemas`。タグ `v1` の後の commit で、共通の定義に項目 `extra` を追加する
       - name: 入力
-        description: '`source: sample`, `kind: note`（sample の行は `schema: {source: schemas, path: schemas/note.schema.yaml, ref: v1}`）'
+        description: '`source: sample`、`kind: note`（sample の行の `schema` は schemas の `ref: v1` を指す）'
     flow: |-
       <!-- map: {"title": "正常系（ほかの配信元のスキーマ）"} -->
 
@@ -363,8 +370,8 @@ flows:
       - name: Mock
         description: なし
       - name: 配信元
-        description: '正常系と同じ sample・notes・other（`outside_read` を書かない）に、`scope.read` が closed のフォルダだけで端末の設定の行に `outside_read: false` を持つ closed を加える。`sources` に id `project-index` の行は無く、組み込みの配信元が加わっている'
-        notes: other の設定の `when` に 2 行
+        description: '正常系の構成に、`outside_read: false` で closed のフォルダのみから参照できる closed を加える'
+        notes: other の設定の `when` に 2 行。`sources` に id `project-index` の行は無く、組み込みの配信元が加わっている
       - name: 入力
         description: '`outside_scope: true`（`source` なし）。`cwd` は sample のクローン本体'
     flow: |-
@@ -395,7 +402,7 @@ flows:
       - 引数なしの一覧の `sources` に組み込みの配信元を記載しない
     test: test_normal_when_outside_list
   - name: 正常系（使う場面を書き換えた後の一覧）
-    summary: '`default_ref` に `when` の書き換えを commit した後の引数なしの一覧が、裏の確認の後に、`reload` をしなくても書き換えた `when` を返す'
+    summary: '`default_ref` へ commit した `when` の変更を、`reload` をせずに一覧へ反映する'
     setup:
       - name: Mock
         description: なし
@@ -441,7 +448,7 @@ flows:
       - name: ブランチとタグ
         description: sample に `develop` ブランチと `v0.1.0` タグを作る
       - name: ワークツリー
-        description: sample の `.claude/worktrees/x`（`feat/x` を checkout）と、`worktrees` に当たらない `../outside`（`feat/y` を checkout）
+        description: sample の `.claude/worktrees/x` と、`worktrees` に当たらない `../outside`
         notes: 配信元の設定の `worktrees` は既定（`[./.claude/worktrees/*]`）
       - name: 入力
         description: '`source: sample`。`cwd` は sample のクローン本体'
@@ -527,9 +534,10 @@ flows:
       - name: Mock
         description: なし
       - name: SQLite の行
-        description: 'sample の行 `notes_db`（`data/notes.db` の表 `notes`、`limit: 1`、行は `n1`・`n2` の 2 行）と、置かない `data/missing.db` を指す行 `missing_db`'
+        description: '2 行の表を指す行 `notes_db`（`limit: 1`）と、無いデータベースを指す行 `missing_db`'
       - name: 入力
-        description: '`source: sample, kind: notes_db`・`source: sample`・引数なし・`warnings: full` の呼び出し。`cwd` は sample のクローン本体'
+        description: '`source: sample, kind: notes_db`・`source: sample`・引数なし・`warnings: full` の呼び出し'
+        notes: '`cwd` は sample のクローン本体'
     flow: |-
       <!-- map: {"title": "正常系（SQLite の表の行の種類）"} -->
 
@@ -548,10 +556,16 @@ flows:
 
       <!-- /map -->
     expected:
-      - '`describe(source: sample, kind: notes_db)` が `schema` の代わりに `columns[]`（`name`・`type`・`description`）を返却し、書き込みと `list_changes` の対象外である旨を添える'
+      - |-
+        `describe(source: sample, kind: notes_db)` が `schema` の代わりに `columns[]`（`name`・`type`・`description`）を返却し、
+        書き込みと `list_changes` の対象外である旨を添える
       - '`describe(source: sample)` の種類の一覧に `notes_db` があり、SQLite の表の行である旨が付く'
-      - '引数なしの `warnings[]` に `sample: SQLite の行の警告 2` の行があり、`warnings: full` の `warnings[]` に、`missing_db` の id・ファイルのパス・開けない理由と、`notes_db` の配信しなかった行の数 1 がある'
-      - '引数なしの「注意」の最後の行が「1 件ごとの詳細は warnings: full、件数の内訳は check_project で確認できます」で、省いた配信元の数の文を持たず、`format: json` が `warnings_omitted_sources` のキーを持たない'
+      - |-
+        引数なしの `warnings[]` に `sample: SQLite の行の警告 2` の行があり、
+        `warnings: full` の `warnings[]` に、`missing_db` の id・ファイルのパス・開けない理由と、`notes_db` の配信しなかった行の数 1 がある
+      - |-
+        引数なしの「注意」の最後の行が「1 件ごとの詳細は warnings: full、件数の内訳は check_project で確認できます」で、省いた配信元の数の文を持たず、
+        `format: json` が `warnings_omitted_sources` のキーを持たない
     test: test_normal_when_sqlite_kind
   - name: 正常系（JSON 列の構造を宣言した種類）
     summary: JSON 列の構造を宣言した種類で、宣言した構造と、`search_docs` に指定できる列内のキーのパスと型を返却する
@@ -559,8 +573,8 @@ flows:
       - name: Mock
         description: なし
       - name: SQLite の行
-        description: 'sample の行 `notes_db`。`type: json` の列 `stats`・`actions`・`labels` を持ち、`stats` と `actions` の `json.schema` を宣言し、`labels` は宣言しない'
-        notes: '`stats` は `{type: object, properties: {count: {type: integer}, projects: {type: array, items: {type: string}}}}`、`actions` は `{type: array, items: {type: object, properties: {issue: {type: object, properties: {number: {type: integer}}}}}}`'
+        description: '`type: json` の列 `stats`・`actions`・`labels` を持つ行 `notes_db`'
+        notes: '`stats` はオブジェクト（`count`・`projects`）、`actions` は `issue.number` を持つオブジェクトの配列'
       - name: 入力
         description: '`source: sample, kind: notes_db` を、`format: markdown` と `format: json` で呼ぶ'
     flow: |-
@@ -578,10 +592,14 @@ flows:
 
       <!-- /map -->
     expected:
-      - '`format: json` の `stats` の列が `json.schema`（宣言した構造）と、`json.fields[]` に `stats.count`（`number`）・`stats.projects`（`array`）を返却する'
+      - |-
+        `format: json` の `stats` の列が `json.schema`（宣言した構造）と、
+        `json.fields[]` に `stats.count`（`number`）・`stats.projects`（`array`）を返却する
       - '`format: json` の `actions` の列の `json.fields[]` が、`actions[].issue`（`object`）・`actions[].issue.number`（`number`）を返却する'
       - '`format: json` の `labels` の列と `type: text` の列が `json` のキーを持たない'
-      - '`format: markdown` が、列の表の後に「JSON 列内のキー」の表を持ち、`stats.count`・`stats.projects`・`actions[].issue`・`actions[].issue.number` の行と型を返却する'
+      - |-
+        `format: markdown` が、
+        列の表の後に「JSON 列内のキー」の表を持ち、`stats.count`・`stats.projects`・`actions[].issue`・`actions[].issue.number` の行と型を返却する
       - '`json.fields[]` の全ての `name` を、`search_docs` の `filter` の `exists` の条件がエラーにせずに受け付ける'
       - 'JSON 列の構造を宣言していない種類の `format: markdown` が、「JSON 列内のキー」の表を持たない'
     test: test_normal_when_json_column_schema_declared
@@ -591,12 +609,13 @@ flows:
         type: references
         when: このインターフェースの入出力やフローを変えるときに、シナリオ『エージェントが調べる』の対応する流れと期待値を確認する。
   - name: 正常系（配信元の設定の行を除外した）
-    summary: '行に閉じる違反で除外した行を、`warnings: full` と `source` だけの呼び出しの警告に返却し、作業中でない配信元の除外した行は既定の注意に出さない'
+    summary: '除外した行を `warnings: full` と `source` のみの呼び出しで返却し、既定の注意には出さない'
     setup:
       - name: Mock
         description: なし
       - name: 配信元
-        description: '`documents[1]`（種類 `specs`）の `schema` が YAML として読み込めないファイルを指す partial。`scope.read` は sample のフォルダ'
+        description: '`documents[1]`（種類 `specs`）の `schema` が YAML として読み込めないファイルを指す partial'
+        notes: '`scope.read` は sample のフォルダ'
       - name: 入力
         description: '引数なし・`warnings: full`・`source: partial`。`cwd` は sample のクローン本体'
     flow: |-
@@ -656,7 +675,11 @@ tags:
   - name: topic:sqlite
   - name: topic:json
 identifier: describe
-permissions: 引数なしは不要。`source` を渡すときはその配信元の `scope.read` か `scope.write` に `cwd` が当たるか、端末の設定の `sources[].direct_commit` の呼べる作業場所（`scope` か `kinds` のどれかの glob）に `cwd` が該当すること。直コミットの設定に直コミットだけを断る違反がある配信元は、呼べる作業場所からも説明を返却しない
+permissions: |-
+  引数なしは不要。
+  `source` を渡すときはその配信元の `scope.read` か `scope.write` に `cwd` が当たるか、
+  端末の設定の `sources[].direct_commit` の呼べる作業場所（`scope` か `kinds` のどれかの glob）に `cwd` が該当すること。
+  直コミットの設定に直コミットだけを断る違反がある配信元は、呼べる作業場所からも説明を返却しない。
 idempotent: true
 side_effects: なし
 callers:
@@ -703,23 +726,27 @@ request:
     default: なし（使える配信元が無い）
     location: argument
     description: セッションの作業場所
-    notes: PreToolUse のフックがセッションの作業場所で上書きし、エージェントが指定した値は使わない。ツールの入力のスキーマの `description` にも同じことと、ワークツリーは `worktree` で指すことを載せる
+    constraints: PreToolUse のフックがセッションの作業場所で上書きし、エージェントが指定した値は使わない。ツールの入力のスキーマの `description` にも同じことと、ワークツリーは `worktree` で指すことを載せる
   - name: outside_scope
     type: bool
     required: false
     default: '`false`'
     location: argument
-    description: '`true` のとき、`cwd` が `scope` に該当しない配信元も、端末の設定の `sources[].outside_read` が真なら作業範囲の外（参考）として参照する'
-    constraints: '`source` を渡したときはその配信元を作業範囲の外として読む。`source` を省いたときは、使える配信元の一覧に作業範囲の外で参照できる配信元の一覧を加える'
-    notes: '`outside_scope` を省いた引数なしの一覧には作業範囲の外の配信元を載せない'
+    description: '`scope` に該当しない配信元を、作業範囲の外（参考）として参照するか'
+    constraints: |-
+      `true` のとき、`cwd` が `scope` に該当しない配信元も、端末の設定の `sources[].outside_read` が真なら作業範囲の外（参考）として参照する。
+      `source` を渡したときはその配信元を作業範囲の外として読む。`source` を省いたときは、使える配信元の一覧に作業範囲の外で参照できる配信元の一覧を加える。
+      `outside_scope` を省いた引数なしの一覧には作業範囲の外の配信元を載せない。
   - name: warnings
     type: Literal['summary', 'full', 'none']
     required: false
     default: '`summary`'
     location: argument
-    description: 引数なしの一覧に添える注意の量。`summary` は作業中の配信元の注意を配信元ごとに 1 行へまとめ、`full` は使える配信元の全ての注意を 1 件 1 行で、`none` は注意を出さない
-    constraints: '`source` を省いた場合のみ有効'
-    notes: ツールの入力のスキーマの `description` にも、既定で作業中の配信元に絞ってまとめることと、1 件ごとの詳細とほかの配信元の注意は `full` で取得できることを記載する
+    description: 引数なしの一覧に添える注意の量
+    constraints: |-
+      引数なしの一覧に添える注意の量。`summary` は作業中の配信元の注意を配信元ごとに 1 行へまとめ、`full` は使える配信元の全ての注意を 1 件 1 行で、`none` は注意を出さない。
+      `source` を省いた場合のみ有効。
+      ツールの入力のスキーマの `description` にも、既定で作業中の配信元に絞ってまとめることと、1 件ごとの詳細とほかの配信元の注意は `full` で取得できることを記載する。
 request_example: |-
   ```json
   {"source": "sample", "kind": "sample"}
@@ -728,11 +755,11 @@ response:
   - name: workplace
     type: str
     description: 作業場所と、それがどの配信元のクローン本体かワークツリーか
-    notes: 引数なしのとき
+    constraints: 引数なしのとき
   - name: sources[].id
     type: str
     description: 配信元の ID
-    notes: 引数なしのとき
+    constraints: 引数なしのとき
   - name: sources[].access
     type: Literal['read', 'write', 'commit']
     description: 今の作業場所からの権限
@@ -745,89 +772,121 @@ response:
   - name: sources[].when
     type: list[str]
     description: '配信元の設定の `when`（使う場面）の全ての行。記載しない配信元は空の配列（`format: json` はキーを落とす）'
-    notes: '`format: markdown` は表の `when` 列に、行を `<br>` でつないで出す'
+    constraints: '`format: markdown` は表の `when` 列に、行を `<br>` でつないで出す'
   - name: outside_sources[].id
     type: str
     description: '`scope` に `cwd` が当たらず、端末の設定の `sources[].outside_read` が真の配信元の ID'
-    notes: '`source` を省いて `outside_scope: true` のとき。`format: markdown` は「作業範囲の外（参考）」の見出しの下の表で出し、0 件は表の代わりに `なし` と出す。`format: json` は 0 件のときキーを持たない'
+    constraints: |-
+      `source` を省いて `outside_scope: true` のとき。
+      `format: markdown` は「作業範囲の外（参考）」の見出しの下の表で出し、0 件は表の代わりに `なし` と出す。
+      `format: json` は 0 件のときキーを持たない。
   - name: outside_sources[].description
     type: str
     description: 配信元の設定の `description`
   - name: outside_sources[].when
     type: list[str]
     description: 配信元の設定の `when` の全ての行
-    notes: '`sources[].when` と同じ出し方'
+    constraints: '`sources[].when` と同じ出し方'
   - name: warnings[]
     type: str
-    description: 使える配信元の同期のずれ（metadata の列の欠け・管理用の YAML に無いファイル・ファイルが無い行・どの文書にも該当しない関連・2 つ以上の行が文書にするファイル・ID が重なる文書・型に合わない共通のキー）とエイリアスのキーの違反、配信元・端末の設定のバージョンが古いこと、どの文書にも当たらない `nav` の条件、SQLite の表の行の開けない理由・表や列の欠け・配信しなかった行の数（行ごとに 1 件）、検証で外した配信元、行に閉じる違反で除外した `documents[]` の行（配信元の ID・行の番号・種類・違反したキーのパスと理由。行ごとに 1 件）、端末の設定の最上位の知らないキー（端末の設定のファイルとキーのパスを 1 件にまとめる）
-    notes: '引数なしのとき。中身は `warnings` の値で変わる（制約「注意の量」）。`full` では、同期のずれ・エイリアス・`nav`・配信元の設定のバージョンは使える配信元だけを対象にする。`summary`・`full` とも、端末の設定のバージョン・端末の設定の知らないキーと検証で外した配信元は使える配信元が 0 件のときも載せる。`format: markdown` は使える配信元の表の後の「注意」の見出しの下に 1 行ずつ出し、`warnings[]` と `warnings_note` がどちらも無いときは見出しごと出さない。`format: json` は 0 件のときキーを持たない'
+    description: 使える配信元の注意の一覧
+    constraints: |-
+      使える配信元について、次の注意を並べる。
+
+      - 同期のずれ
+        - metadata の列の欠け・管理用の YAML に無いファイル・ファイルが無い行
+        - どの文書にも該当しない関連・2 つ以上の行が文書にするファイル・ID が重なる文書・型に合わない共通のキー
+      - エイリアスのキーの違反
+      - 配信元・端末の設定のバージョンが古いこと
+      - どの文書にも当たらない `nav` の条件
+      - SQLite の表の行の開けない理由・表や列の欠け・配信しなかった行の数（行ごとに 1 件）
+      - 検証で外した配信元
+      - 行に閉じる違反で除外した `documents[]` の行（配信元の ID・行の番号・種類・違反したキーのパスと理由。行ごとに 1 件）
+      - 端末の設定の最上位の知らないキー（端末の設定のファイルとキーのパスを 1 件にまとめる）
+
+      引数なしのとき。
+      中身は `warnings` の値で変わる（制約「注意の量」）。
+      `full` では、同期のずれ・エイリアス・`nav`・配信元の設定のバージョンは使える配信元だけを対象にする。
+      `summary`・`full` とも、端末の設定のバージョン・端末の設定の知らないキーと検証で外した配信元は使える配信元が 0 件のときも載せる。
+      `format: markdown` は使える配信元の表の後の「注意」の見出しの下に 1 行ずつ出し、`warnings[]` と `warnings_note` がどちらも無いときは見出しごと出さない。
+      `format: json` は 0 件のときキーを持たない。
   - name: when
     type: list[str]
     description: 配信元の設定の `when` の全ての行
-    notes: '`source` だけのとき。`format: markdown` は説明書の前に「使う場面」の見出しと箇条書きで出し、空の配列なら見出しごと出さない'
+    constraints: '`source` だけのとき。`format: markdown` は説明書の前に「使う場面」の見出しと箇条書きで出し、空の配列なら見出しごと出さない'
   - name: instructions
     type: str
     description: 配信元の設定の `instructions` をそのまま
-    notes: '`source` だけのとき'
+    constraints: '`source` だけのとき'
   - name: kinds[].id
     type: str
     description: 種類の ID
-    notes: '`source` だけのとき'
+    constraints: '`source` だけのとき'
   - name: kinds[].description
     type: str
     description: 種類の説明
   - name: schema
     type: str
     description: 種類のスキーマ（YAML のまま）
-    notes: '`source`・`kind` のとき。`documents[].schema` でほかの配信元を指す種類は、参照したリビジョンのスキーマの `$ref` を解いた YAML'
+    constraints: '`source`・`kind` のとき。`documents[].schema` でほかの配信元を指す種類は、参照したリビジョンのスキーマの `$ref` を解いた YAML'
   - name: metadata
     type: dict[str, str]
     description: 種類の共通のキーと列名の対応（種類の行の `metadata`）。書いていないキーは同じ名前の列を読む
-    notes: '`source`・`kind` のとき。`format: markdown` ではスキーマの前に「共通のキー | 列名」の表で出し、対応が空なら表を出さない'
+    constraints: '`source`・`kind` のとき。`format: markdown` ではスキーマの前に「共通のキー | 列名」の表で出し、対応が空なら表を出さない'
   - name: outside_scope
     type: bool
     description: 作業範囲の外から読んだか
-    notes: '`format: markdown` は先頭の行に「作業範囲の外（参考）」を出す'
+    constraints: '`format: markdown` は先頭の行に「作業範囲の外（参考）」を出す'
   - name: refs.branches[]
     type: str
     description: 配信元のリポジトリのブランチ名
-    notes: '`source` だけのとき。Git の配信元だけ。読み取り API のリビジョンの一覧と同じ関数で求める'
+    constraints: '`source` だけのとき。Git の配信元だけ。読み取り API のリビジョンの一覧と同じ関数で求める'
   - name: refs.tags[]
     type: str
     description: 配信元のリポジトリのタグ名
-    notes: '`refs.branches[]` と同じ条件'
+    constraints: '`refs.branches[]` と同じ条件'
   - name: worktrees[].path
     type: str
     description: 配信元の設定の `worktrees` に当たるワークツリーの絶対パス
-    notes: '`source` だけのとき。Git の配信元だけ。`worktrees` の相対パスはメインのリポジトリの直下（`git rev-parse --git-common-dir` の親）から数える'
+    constraints: '`source` だけのとき。Git の配信元だけ。`worktrees` の相対パスはメインのリポジトリの直下（`git rev-parse --git-common-dir` の親）から数える'
   - name: worktrees[].branch
     type: str | None
     description: ワークツリーが checkout しているブランチ
-    notes: detached HEAD のときは `null`
+    constraints: detached HEAD のときは `null`
   - name: sources[].direct_commit_kinds[]
     type: str
     description: 今の作業場所から直コミットできる種類の ID
-    notes: '引数なしのとき。端末の設定の `sources[].direct_commit` の呼べる作業場所に `cwd` が該当する種類だけ。`scope` に該当せず直コミットだけができる配信元は `access` が `commit`。1 つも無いときはキーを持たない（`format: markdown` は表の `直コミット` 列を空にする）'
+    constraints: |-
+      引数なしのとき。
+      端末の設定の `sources[].direct_commit` の呼べる作業場所に `cwd` が該当する種類だけ。
+      `scope` に該当せず直コミットだけができる配信元は `access` が `commit`。
+      1 つも無いときはキーを持たない（`format: markdown` は表の `直コミット` 列を空にする）
   - name: direct_commit.branch
     type: str
     description: 配信元の設定の `direct_commit.branch`
-    notes: '`source` だけのときで、今の作業場所から直コミットできる種類が 1 つ以上あるとき'
+    constraints: '`source` だけのときで、今の作業場所から直コミットできる種類が 1 つ以上あるとき'
   - name: direct_commit.branches[]
     type: str
     description: 配信元の設定の `direct_commit.branches[]`
-    notes: '`direct_commit.branch` と同じ'
+    constraints: '`direct_commit.branch` と同じ'
   - name: direct_commit.kinds[]
     type: str
     description: 今の作業場所から直コミットできる種類の ID
-    notes: '`direct_commit.branch` と同じ。`format: markdown` は種類の表の後に「直コミット」の見出しと、ブランチ・種類の箇条書きで出す。本文の直コミットを断る種類は、種類の ID の後ろに「（メタデータだけ）」を付ける'
+    constraints: |-
+      `direct_commit.branch` と同じ。
+      `format: markdown` は種類の表の後に「直コミット」の見出しと、ブランチ・種類の箇条書きで出す。
+      本文の直コミットを断る種類は、種類の ID の後ろに「（メタデータだけ）」を付ける。
   - name: kinds[].sqlite
     type: bool
     description: SQLite の表の行（読み取り専用）の種類か
-    notes: '`source` だけのとき。`format: markdown` は description の後ろに `（SQLite の表の行・読み取り専用）` を付ける。`format: json` は偽のときキーを持たない'
+    constraints: '`source` だけのとき。`format: markdown` は description の後ろに `（SQLite の表の行・読み取り専用）` を付ける。`format: json` は偽のときキーを持たない'
   - name: columns[].name
     type: str
     description: 列名（`sqlite.columns[].name`）
-    notes: '`source`・`kind` で、SQLite の表の行の種類のとき。`schema` の代わりに返却する。`format: markdown` は `| 列 | 型 | 説明 |` の表と、`write_docs`・`delete_docs` と `list_changes` の対象外である旨の行で出す'
+    constraints: |-
+      `source`・`kind` で、SQLite の表の行の種類のとき。
+      `schema` の代わりに返却する。
+      `format: markdown` は `| 列 | 型 | 説明 |` の表と、`write_docs`・`delete_docs` と `list_changes` の対象外である旨の行で出す。
   - name: columns[].type
     type: Literal['text', 'integer', 'real', 'json']
     description: 列の型（`sqlite.columns[].type`）
@@ -837,28 +896,45 @@ response:
   - name: columns[].json.schema
     type: dict
     description: 宣言した JSON 列の構造（`sqlite.columns[].json.schema`）
-    notes: '構造を宣言した JSON 列のみ。宣言の無い列は `json` のキーを持たない。`format: json` は、宣言の中の空の値（`{}`・`[]`・空の文字列）と `null` のキーを持たない（`properties: {a: {}}` の `a` など。`json.fields[]` には `a` を含める）。`format: markdown` には出さない'
+    constraints: |-
+      構造を宣言した JSON 列のみ。
+      宣言の無い列は `json` のキーを持たない。
+      `format: json` は、宣言の中の空の値（`{}`・`[]`・空の文字列）と `null` のキーを持たない（`properties: {a: {}}` の `a` など。`json.fields[]` には `a` を含める）。
+      `format: markdown` には出さない。
   - name: columns[].json.fields[].name
     type: str
-    description: '`search_docs` の `filter`・`order_by`・`group_by`・`fields` に指定できる、JSON 列内のキーのパス。並びは宣言の順。キーを持たない宣言（文字列の配列など）は、`format: json` で `fields` のキーを持たない'
+    description: 'JSON 列内のキーのパス'
+    constraints: |-
+      `search_docs` の `filter`・`order_by`・`group_by`・`fields` に指定できる、JSON 列内のキーのパス。
+      並びは宣言の順。
+      キーを持たない宣言（文字列の配列など）は、`format: json` で `fields` のキーを持たない。
+      構造を宣言した JSON 列のみ。
+      `format: markdown` は、列の表の後に、見出しの行「JSON 列内のキー（search_docs の項目に指定できます）」と `| 項目 | 型 |` の表で、全ての列の分をまとめて出す。
+      宣言した列内のキーが 1 つも無い種類では、見出しの行と表を出さない。
     example: actions[].issue.number
-    notes: '構造を宣言した JSON 列のみ。`format: markdown` は、列の表の後に、見出しの行「JSON 列内のキー（search_docs の項目に指定できます）」と `| 項目 | 型 |` の表で、全ての列の分をまとめて出す。宣言した列内のキーが 1 つも無い種類では、見出しの行と表を出さない'
   - name: columns[].json.fields[].type
     type: Literal['string', 'number', 'boolean', 'array', 'object', 'date']
     description: 検索で値を比べるときの型。`integer` と `number` はどちらも `number` にする
   - name: direct_commit.metadata_only_kinds[]
     type: str
-    description: '`direct_commit.kinds[]` のうち、配信元の設定で `body: false` を持つ（本文の直コミットを断り、メタデータだけを許可する）種類の ID'
-    notes: '`direct_commit.branch` と同じ。該当する種類が無いときはキーを持たない'
+    description: '直コミットでメタデータのみを許可する（`body: false` を持つ）種類の ID'
+    constraints: '`direct_commit.branch` と同じ。該当する種類が無いときはキーを持たない'
   - name: warnings_note
     type: str
-    description: '`warnings: summary` で、作業中でない配信元の注意を省いたか、作業中の配信元の注意をまとめた場合の案内の文。省いた配信元の数と、1 件ごとの詳細とほかの配信元の注意は `warnings: full`、件数の内訳は管理の MCP の `check_project` で確認できることを示す'
+    description: '注意を省いたか、まとめた場合の案内の文'
+    constraints: |-
+      `warnings: summary` で、作業中でない配信元の注意を省いたか、作業中の配信元の注意をまとめた場合の案内の文。
+      省いた配信元の数と、1 件ごとの詳細とほかの配信元の注意は `warnings: full`、件数の内訳は管理の MCP の `check_project` で確認できることを示す。
+      引数なしのとき。
+      省いた配信元が 1 件以上なら `example` の文、
+      省いた配信元が 0 件で作業中の配信元の注意をまとめた場合は省いた数の文を落とした「1 件ごとの詳細は warnings: full、件数の内訳は check_project で確認できます」にする。
+      `format: markdown` は「注意」の見出しの下の最後の行に出す。
+      `format: json` は無いときキーを持たない。
     example: 'ほかの配信元 1 件の注意を省きました。1 件ごとの詳細とほかの配信元の注意は warnings: full、件数の内訳は check_project で確認できます'
-    notes: '引数なしのとき。省いた配信元が 1 件以上なら `example` の文、省いた配信元が 0 件で作業中の配信元の注意をまとめた場合は省いた数の文を落とした「1 件ごとの詳細は warnings: full、件数の内訳は check_project で確認できます」にする。`format: markdown` は「注意」の見出しの下の最後の行に出す。`format: json` は無いときキーを持たない'
   - name: warnings_omitted_sources
     type: int
     description: '`warnings: summary` で注意を省いた、作業中でない使える配信元の数'
-    notes: '引数なしのとき。`format: json` は 0 のときキーを持たない。`format: markdown` は `warnings_note` の文に入れる'
+    constraints: '引数なしのとき。`format: json` は 0 のときキーを持たない。`format: markdown` は `warnings_note` の文に入れる'
 response_example: |-
   ```markdown
   作業場所: /path/to/sample（sample のクローン本体）
@@ -873,21 +949,26 @@ exceptions:
   - name: なし（正常終了）
     condition: 返せた（引数なしで使える配信元が 0 件のときも、空の一覧と `/project-index:setup` の案内を返して正常終了）
   - name: SourceNotReadableError
-    condition: '`cwd` が配信元の `scope.read`・`scope.write` に当たらない（`outside_scope: true` のときは、加えて `outside_read` が偽）'
-    notes: '今の作業場所から使える配信元の一覧を添える。`outside_read` が真で `outside_scope` を渡していないときは、`fix` に `outside_scope: true` で作業範囲の外を参考に参照できることを添える'
+    condition: |-
+      `cwd` が配信元の `scope.read`・`scope.write` に当たらない（`outside_scope: true` のときは、加えて `outside_read` が偽）。
+      今の作業場所から使える配信元の一覧を添える。
+      `outside_read` が真で `outside_scope` を渡していないときは、`fix` に `outside_scope: true` で作業範囲の外を参考に参照できることを添える。
   - name: SourceNotServedError
     condition: '起動時の検証で外したか `enabled: false` の配信元を指した'
   - name: UnknownKindError
-    condition: '`kind` が配信元の種類に無い'
-    notes: その配信元の種類の一覧を添える
+    condition: |-
+      `kind` が配信元の種類に無い。
+      その配信元の種類の一覧を添える。
   - name: InvalidArgumentError
     condition: '`storage.type: disk` の配信元に `worktree` を指定した'
   - name: KindNotServedError
-    condition: '`kind` が行に閉じる違反で除外した行の種類を指した'
-    notes: 除外した行の違反したキーのパスと理由を返却する。種類を持たないときの `UnknownKindError` と分ける
+    condition: |-
+      `kind` が行に閉じる違反で除外した行の種類を指した。
+      除外した行の違反したキーのパスと理由を返却する。種類を持たないときの `UnknownKindError` と分ける。
   - name: SourceLoadingError
-    condition: 要求が指す配信元の行の読み込みが、端末の設定の `timeouts.source_load_sec` までに終了しなかった
-    notes: 添える内容は [文書の検索](id:IF-2) と同じ
+    condition: |-
+      要求が指す配信元の行の読み込みが、端末の設定の `timeouts.source_load_sec` までに終了しなかった。
+      添える内容は [文書の検索](id:IF-2) と同じ。
 constraints:
   - item: 注釈
     constraint: '`readOnlyHint: true`'
@@ -896,11 +977,19 @@ constraints:
   - item: タイムアウト
     constraint: 制限なし
   - item: 一覧の配信元の組み立て直し
-    constraint: '`source` を省いた一覧（使える配信元・作業範囲の外の配信元）は、その時点の配信元の `description`・`when` で即座に返し、一覧に出した配信元ごとの `default_ref` の commit の確認と、変わっていたときの組み立て直しを裏のスレッドで実行する。配信元ごとに走っている確認があれば、その配信元の確認を新しく実行しない'
-    notes: '一覧の中で確認・組み立て直しをすると、/mnt/c で確認が 1 件 0.4〜1.0 秒、組み立て直しが 1 件 15〜27 秒かかる（2026-11-13 の実測）。Git でない配信元は確認しない。組み立て直しの条件は起動の制約「設定・スキーマ・スクリプトの読み元」と同じで、組み立て直した配信元は配信元の一覧のキャッシュに差し替わり、次の呼び出しと `initialize` から使われる'
+    constraint: |-
+      `source` を省いた一覧（使える配信元・作業範囲の外の配信元）は、その時点の配信元の `description`・`when` で即座に返し、
+      一覧に出した配信元ごとの `default_ref` の commit の確認と、変わっていたときの組み立て直しを裏のスレッドで実行する。
+      配信元ごとに走っている確認があれば、その配信元の確認を新しく実行しない。
+      一覧の中で確認・組み立て直しをすると、/mnt/c で確認が 1 件 0.4〜1.0 秒、組み立て直しが 1 件 15〜27 秒かかる（2026-11-13 の実測）。
+      Git でない配信元は確認しない。
+      組み立て直しの条件は起動の制約「設定・スキーマ・スクリプトの読み元」と同じで、組み立て直した配信元は配信元の一覧のキャッシュに差し替わり、次の呼び出しと `initialize` から使われる。
   - item: 警告の求め方
-    constraint: 同期のずれ・エイリアスのキーの違反・`nav` の警告は、配信元の読み込み・再読み込み・`default_ref` の組み立て直しの後と、`write_docs`・`delete_docs` の後に裏で流す検査の結果を読み、`describe` は配信元のファイルをたどらない。返す配信元の読み込みが終わってから答える（起動の配信元の読み込みの単位）ため、読み込み中の案内は持たない
-    notes: 配信元のフォルダをたどる検査は /mnt/c の配信元で 1 件 3〜12 秒かかる（2026-11-04 の実測）。直接編集したファイルのずれは、次の検査まで警告に出ない
+    constraint: |-
+      同期のずれ・エイリアスのキーの違反・`nav` の警告は、
+      配信元の読み込み・再読み込み・`default_ref` の組み立て直しの後と、`write_docs`・`delete_docs` の後に裏で流す検査の結果を読み、`describe` は配信元のファイルをたどらない。
+      返す配信元の読み込みが終わってから答える（起動の配信元の読み込みの単位）ため、読み込み中の案内は持たない。
+      配信元のフォルダをたどる検査は /mnt/c の配信元で 1 件 3〜12 秒かかる（2026-11-04 の実測）。直接編集したファイルのずれは、次の検査まで警告に出ない。
   - item: 作業範囲の外の記録
     constraint: '`outside_scope: true` で作業範囲の外の配信元を読んだ呼び出しは、作業場所（`cwd`）と配信元の ID を要求のログに残す'
   - item: ほかの配信元のスキーマの参照
@@ -908,12 +997,31 @@ constraints:
   - item: disk の配信元
     constraint: '端末の設定の行が `storage.type: disk` の配信元は、`refs`・`worktrees` を返さない。`worktree` を指定すると `InvalidArgumentError`'
   - item: SQLite の表の行の種類
-    constraint: '`documents[].sqlite` を持つ行の種類は、`describe(source, kind)` が `schema` の代わりに `sqlite.columns[]` を返却する。`json.schema` を宣言した列は、列内のキーのパスと型を、[文書の検索](id:IF-2) の制約「JSON 列内のキー」と同じ規則で求めて添える。ファイルを開けない行と `limit` を超えた行は、引数なしと `source` を渡した呼び出しの警告にする（引数なしの `warnings: summary` は制約「注意の量」のとおり件数にまとめる）'
+    constraint: |-
+      `documents[].sqlite` を持つ行の種類は、`describe(source, kind)` が `schema` の代わりに `sqlite.columns[]` を返却する。
+      `json.schema` を宣言した列は、列内のキーのパスと型を、[文書の検索](id:IF-2) の制約「JSON 列内のキー」と同じ規則で求めて添える。
+      ファイルを開けない行と `limit` を超えた行は、引数なしと `source` を渡した呼び出しの警告にする（引数なしの `warnings: summary` は制約「注意の量」のとおり件数にまとめる）
   - item: 除外した行
-    constraint: '[起動](id:IF-15) の制約「行に閉じる違反」で除外した行は、引数なしと `source` を渡した呼び出しの警告にする（引数なしの `warnings: summary` は制約「注意の量」のとおり件数にまとめる）。除外した行の種類は `kinds[]` に含めず、`kind` で指すと `KindNotServedError` で断る'
+    constraint: |-
+      [起動](id:IF-15) の制約「行に閉じる違反」で除外した行は、引数なしと `source` を渡した呼び出しの警告にする（引数なしの `warnings: summary` は制約「注意の量」のとおり件数にまとめる）。
+      除外した行の種類は `kinds[]` に含めず、`kind` で指すと `KindNotServedError` で断る。
   - item: 注意の量
-    constraint: '引数なしの `warnings` が `summary` のとき、配信元ごとの注意（同期のずれ・エイリアスのキーの違反・`nav` の警告・配信元の設定のバージョンが古いこと・SQLite の表の行の警告・行に閉じる違反で除外した行）は作業中の配信元（`sources[].current` が真）のみを対象にし、1 つの配信元の注意を `{配信元}: {種類} {件数}・{種類} {件数}` の 1 行にまとめる。種類は同期のずれの 7 種類・`エイリアスのキーの違反`・`nav の警告`・`SQLite の行の警告`・`除外した行` で、0 件の種類は載せない。設定のバージョンが古い配信元は `設定のバージョンが古い（{配信元の version}・読み込める {サーバーの version}）` を同じ行に加える。配信元によらない注意（端末の設定のバージョン・端末の設定の知らないキー・検証で外した配信元）は今のとおり 1 件 1 行で載せる。行の並びは、作業中の配信元の行・端末の設定の行・検証で外した配信元の行の順。`full` は使える配信元の全ての注意を 1 件 1 行で載せ、`none` は注意も案内も載せない'
-    notes: 作業場所で修正できる配信元に絞る。`scope.write` で絞らないのは、作業場所によっては使える配信元の全てが `write` になるため（2026-12-18 に project-index のワークツリーで 18 件全てが `write`）
+    constraint: |-
+      引数なしの `warnings` が `summary` のとき、配信元ごとの注意は作業中の配信元（`sources[].current` が真）のみを対象にする。
+      1 つの配信元の注意は、`{配信元}: {種類} {件数}・{種類} {件数}` の 1 行にまとめる。
+      配信元ごとの注意は、次のとおり。
+
+      - 同期のずれ・エイリアスのキーの違反・`nav` の警告
+      - 配信元の設定のバージョンが古いこと
+      - SQLite の表の行の警告・行に閉じる違反で除外した行
+
+      種類は同期のずれの 7 種類・`エイリアスのキーの違反`・`nav の警告`・`SQLite の行の警告`・`除外した行` で、0 件の種類は載せない。
+      設定のバージョンが古い配信元は `設定のバージョンが古い（{配信元の version}・読み込める {サーバーの version}）` を同じ行に加える。
+      配信元によらない注意（端末の設定のバージョン・端末の設定の知らないキー・検証で外した配信元）は今のとおり 1 件 1 行で載せる。
+      行の並びは、作業中の配信元の行・端末の設定の行・検証で外した配信元の行の順。
+      `full` は使える配信元の全ての注意を 1 件 1 行で載せ、`none` は注意も案内も載せない。
+      作業場所で修正できる配信元に絞る。
+      `scope.write` で絞らないのは、作業場所によっては使える配信元の全てが `write` になるため（2026-12-18 に project-index のワークツリーで 18 件全てが `write`）。
 refs:
   - to: SC-6
     item: scenarios[正常シナリオ]

@@ -1,6 +1,6 @@
 id: skill-setup
 type: skill
-summary: フォルダを project-index の配信元として端末の設定に登録し、2 回目以降は範囲のファイルと管理用の YAML を突き合わせて追加・削除・改名を修正し、中身が変わったファイルのメタデータを見直す
+summary: フォルダを配信元として登録し、2 回目以降は管理用の YAML の行とメタデータを範囲のファイルに合わせる
 skill:
   path: plugins/project-index/skills/setup/SKILL.md
   arguments:
@@ -42,7 +42,8 @@ steps:
       手順が ID で指すほかの文書（`flowchart-metadata-draft` など）は、その工程に着いたときに、同じ引数の `filter` の `values` をその ID にして取得する。
       返却された本文に `（残り {n} 文字）` があるときは切られているため、全文を取得できるまで次の工程へ進まない。
       質問は AskUserQuestion で、既定値を推奨の選択肢にして聞く。
-      管理の MCP のツール（`check_project`・`reload`）は `mcp__plugin_project-index_project-index-admin__` で始まる名前、`write_docs` は `mcp__plugin_project-index_project-index__write_docs` で呼ぶ。
+      管理の MCP のツール（`check_project`・`reload`）は `mcp__plugin_project-index_project-index-admin__` で始まる名前、
+      `write_docs` は `mcp__plugin_project-index_project-index__write_docs` で呼ぶ。
 refs:
   - to: SC-5
     type: references

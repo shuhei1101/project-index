@@ -8,7 +8,7 @@ flows:
     summary: 古い端末の設定に手順を当て、バックアップを残して `version` を上げる
     setup:
       - name: Mock
-        description: 手順の配置先をテスト用のフォルダに、`SETTINGS_VERSION`・`SOURCE_CONFIG_VERSION` を `2` に monkeypatch で差し替え、`main(["migrate", ...])` を同じプロセスで呼ぶ。端末の設定は一時フォルダに置き `PROJECT_INDEX_CONFIG` で指す
+        description: 手順の配置先とバージョンの定数を差し替え、`main(["migrate", ...])` を同じプロセスで呼ぶ
       - name: 移し替えの手順
         description: テスト用の手順のフォルダに、`version` 1 → 2 でキーを改名する手順を 1 つ置く
       - name: 端末の設定
@@ -69,7 +69,7 @@ flows:
       - name: Mock
         description: 正常系と同じ差し替え
       - name: 配信元
-        description: '`version: "1"` の `project-index.yaml` を持つ sample。最上位にタグのマスター `tags: tags.yaml` を持ち、`documents[0]` が `type: yaml`・`metadata: {name: {type: ref, field: title}, alias_type: {type: custom, value: term}}` を持つ'
+        description: '`version: "1"` で、最上位の `tags` と、変換できる `metadata` を持つ sample'
         notes: '`tags.yaml` を置く'
     flow: |-
       <!-- map: {"title": "正常系（配信元の設定）"} -->
@@ -231,7 +231,7 @@ flows:
       - name: Mock
         description: 正常系と同じ差し替え
       - name: 配信元
-        description: '`version: "1"` の `project-index.yaml` を持つ sample。`documents[0]` が `type: yaml`・`metadata: {name: {type: ref, field: title}}`、`documents[1]` が `type: markdown`・`defaults: [{paths: [docs/**], tags: [doc]}]`、`documents[2]` が `metadata: {tags: {type: custom, value: [x]}}` を持つ'
+        description: '`version: "1"` で、`type`・`metadata`・`defaults` の移し替えが要る 3 つの行を持つ sample'
     flow: |-
       <!-- map: {"title": "異常系（配信元の設定に移せない設定がある・MigrationFailed）"} -->
 
@@ -248,7 +248,9 @@ flows:
 
       <!-- /map -->
     expected:
-      - 終了コード 4 で stderr に `documents[1].type`・`documents[1].defaults`・`documents[2].metadata.tags` の違反と、`/project-index:setup` で管理用の YAML へ移す案内を出す
+      - |-
+        終了コード 4 で stderr に `documents[1].type`・`documents[1].defaults`・`documents[2].metadata.tags` の違反と、
+        `/project-index:setup` で管理用の YAML へ移す案内を出す
       - '`project-index.yaml` の中身が適用前と同じ（`documents[0]` も書き換わらない）'
     test: test_error_when_source_config_unmigratable
   - name: 正常系（待ちの上限のキーを移す）
@@ -257,7 +259,7 @@ flows:
       - name: Mock
         description: なし（パッケージに同梱した手順を使用する）。端末の設定は一時フォルダに配置し `PROJECT_INDEX_CONFIG` で指す
       - name: 端末の設定
-        description: '`version: "1"` で、最上位に `script_timeout_sec: 20`・`write_deadline_sec: 40`・`worktree_load_wait_sec: 30` を持つ'
+        description: '`version: "1"` で、最上位に時間の上限の 3 つのキーを持つ'
         notes: '`write_deadline_sec` の行にコメントを付ける'
     flow: |-
       <!-- map: {"title": "正常系（待ちの上限のキーを移す）"} -->
@@ -311,7 +313,7 @@ request:
     default: なし
     location: argument
     description: 手順を当てず、`version` だけを今のバージョンに書き換える
-    notes: 利用者が手で移し替えたときに使う。`--plan` とは併用しない
+    constraints: 利用者が手で移し替えたときに使う。`--plan` とは併用しない
   - name: --source
     type: str
     required: false
@@ -332,25 +334,33 @@ request_example: |-
 response:
   - name: 標準出力
     type: str
-    description: '`--plan` は当てる手順を 1 行ずつ（`{バージョン}: {手順の説明}`。破壊的な手順には `[destructive]`）。適用は当てた手順とバックアップのパス'
+    description: '適用する手順か、適用した結果'
+    constraints: '`--plan` は当てる手順を 1 行ずつ（`{バージョン}: {手順の説明}`。破壊的な手順には `[destructive]`）。適用は当てた手順とバックアップのパス'
   - name: 終了コード
     type: int
-    description: 0 正常（当てる手順が無いときも 0）・2 設定の違反・4 失敗して書き換えなかった・5 破壊的な手順で止めた・6 設定のバージョンが project-index より新しい
-    notes: 2 は `project-index serve` の EXIT_CONFIG_INVALID と同じ値。3 は `serve` のポートが使用中に使っているため使わない
+    description: 終了コード
+    constraints: |-
+      0 正常（当てる手順が無いときも 0）・2 設定の違反・4 失敗して書き換えなかった・5 破壊的な手順で止めた・6 設定のバージョンが project-index より新しい。
+      2 は `project-index serve` の EXIT_CONFIG_INVALID と同じ値。3 は `serve` のポートが使用中に使っているため使わない。
 exceptions:
   - name: なし（正常終了）
     condition: 手順を当て終えた、または当てる手順が無い（終了コード 0）
   - name: ConfigInvalid
     condition: 対象の設定が無い・YAML として読めない・`version` が無い（終了コード 2）
   - name: MigrationFailed
-    condition: 手順の途中で失敗した、または当てた結果が新しいバージョンのスキーマに違反した（終了コード 4。端末の設定の最上位の知らないキーは違反にしない）
-    notes: 全ての手順を当てて新しいスキーマで検証してから書き込むため、ファイルには触らない。失敗した手順と理由を stderr に出す。配信元の設定が新しいスキーマに違反したときは、違反したキーのパスと、`/project-index:setup` で移し替える案内も出す
+    condition: |-
+      手順の途中で失敗した、または当てた結果が新しいバージョンのスキーマに違反した（終了コード 4。端末の設定の最上位の知らないキーは違反にしない）。
+      全ての手順を当てて新しいスキーマで検証してから書き込むため、ファイルには触らない。
+      失敗した手順と理由を stderr に出す。
+      配信元の設定が新しいスキーマに違反したときは、違反したキーのパスと、`/project-index:setup` で移し替える案内も出す。
   - name: DestructiveStepBlocked
-    condition: 当てる手順に破壊的なものがあり、`--allow-destructive` が無い（終了コード 5）
-    notes: ファイルに触らず、破壊的な手順を stderr に出す
+    condition: |-
+      当てる手順に破壊的なものがあり、`--allow-destructive` が無い（終了コード 5）。
+      ファイルに触らず、破壊的な手順を stderr に出す。
   - name: ConfigNewer
-    condition: 対象の `version` が project-index が参照できるバージョンより新しい（終了コード 6）
-    notes: project-index の更新を案内する
+    condition: |-
+      対象の `version` が project-index が参照できるバージョンより新しい（終了コード 6）。
+      project-index の更新を案内する。
 constraints:
   - item: 手順の配置先
     constraint: '`src/project_index/migrations/{settings|project-index}/{バージョン}/steps.yaml`。パッケージに同梱し、`importlib.resources` で読む'
@@ -365,12 +375,22 @@ constraints:
   - item: タイムアウト
     constraint: 制限なし
   - item: 配信元の設定の 1 → 2 の手順
-    constraint: '`type: yaml` を削除し、`metadata` の `{type: ref, field: X}` を列名の文字列 `X` に、`metadata.alias_type` の `{type: custom, value: X}` を行の `alias_type: X` にする。`type: markdown`・`defaults[]`・`alias_type` 以外の `custom` は書き換えず、新しいスキーマの違反として MigrationFailed にする。どの手順も破壊的ではない'
+    constraint: |-
+      `type: yaml` を削除し、`metadata` の `{type: ref, field: X}` を列名の文字列 `X` に、
+      `metadata.alias_type` の `{type: custom, value: X}` を行の `alias_type: X` にする。
+      `type: markdown`・`defaults[]`・`alias_type` 以外の `custom` は書き換えず、新しいスキーマの違反として MigrationFailed にする。
+      どの手順も破壊的ではない。
   - item: 配信元の設定の 2 → 3 の手順
-    constraint: 最上位の `tags`（タグのマスター）を、`value` を持たない `delete` で削除する。値を捨てる破壊的な手順で、`--allow-destructive` が要る。マスターのファイルは削除しない
-    notes: '破壊的かは手順で決まるため、`tags` を持たない設定でも `version: "2"` 以前から移すには `--allow-destructive` が要る'
+    constraint: |-
+      最上位の `tags`（タグのマスター）を、`value` を持たない `delete` で削除する。値を捨てる破壊的な手順で、`--allow-destructive` が要る。マスターのファイルは削除しない。
+      破壊的かは手順で決まるため、`tags` を持たない設定でも `version: "2"` 以前から移すには `--allow-destructive` が要る。
   - item: 端末の設定の 1 → 2 の手順
-    constraint: 最上位の `script_timeout_sec` を `timeouts.script_sec`、`write_deadline_sec` を `timeouts.docs_mcp_write_deadline_sec`、`worktree_load_wait_sec` を `timeouts.source_load_sec` へ、値を変えずに移す。無いキーは何もしない。`timeouts` が無ければ作り、移す先のキーが既にある場合は MigrationFailed にする。破壊的ではない
-    notes: 移した値が `timeouts` の範囲を満たさない場合も、新しい設定の検証の違反として MigrationFailed になる
+    constraint: |-
+      最上位の `script_timeout_sec` を `timeouts.script_sec`、`write_deadline_sec` を `timeouts.docs_mcp_write_deadline_sec`、
+      `worktree_load_wait_sec` を `timeouts.source_load_sec` へ、値を変えずに移す。
+      無いキーは何もしない。
+      `timeouts` が無ければ作り、移す先のキーが既にある場合は MigrationFailed にする。
+      破壊的ではない。
+      移した値が `timeouts` の範囲を満たさない場合も、新しい設定の検証の違反として MigrationFailed になる。
 test_file: tests/integration/server/test_migrate.py
 visibility: internal

@@ -50,6 +50,7 @@ SECRET_RULES: dict[str, re.Pattern[str]] = {
     "anthropic-api-key": re.compile(r"sk-ant-(?:api03|admin01)-[A-Za-z0-9_-]{93}AA"),
     "private-key": re.compile(r"-----BEGIN[ A-Z0-9_-]{0,100}PRIVATE KEY(?: BLOCK)?-----"),
     # ローカル部の途中から照合し直さないよう、ローカル部の文字が前に無い位置からだけ始める
+    # ローカル部の文字が前に無い位置からのみ照合を始める（途中から照合し直すと、英数字が続く長い入力で二乗の時間がかかる）
     "email-address": re.compile(
         r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}"
     ),

@@ -49,7 +49,8 @@ flows:
       - name: Mock
         description: なし
       - name: サンプルの配信元
-        description: '`project-index.yaml` と `project-index.local.yaml` を持つ sample。後の YAML が `description` を上書きし、`documents[]` に `id` が同じ行（`paths` を変える）と新しい行を持つ'
+        description: '`project-index.yaml` と `project-index.local.yaml` を持つ sample'
+        notes: 後の YAML が `description` を上書きし、`documents[]` に `id` が同じ行（`paths` を変える）と新しい行を持つ
       - name: 端末の設定
         description: sample の `config` が `[project-index.yaml, project-index.local.yaml]`
     flow: |-
@@ -193,18 +194,17 @@ flows:
     setup:
       - name: Mock
         description: なし
-        notes: '-'
       - name: 列の欠けた文書
         description: 'sample の行 `sample` が `metadata: {name: title}` を持ち、2 件のうち 1 件に `title` が無い'
         notes: '`metadata` に書いていないキー（同じ名前の列）の欠けは数えない'
       - name: ずれた管理用の YAML
-        description: 'sample の `src/files.yaml` が `a.py` と `c.py` の 2 行を持ち、`src/` には `a.py` と `d.py`、`src/sub/e.py` を置く。行 `src` は `records: files`・`body_file: path`。`a.py` の行が `related: [{to: src/z.py, type: tests}]` を持つ'
-        notes: '`c.py` はファイルが無い行、`d.py` と `sub/e.py` は索引に無いファイル、`src/z.py` はどの文書にも該当しない関連'
+        description: '管理用の YAML に、ファイルが無い行と、記載の無いファイルがある sample'
+        notes: '`c.py` は行のみ、`d.py`・`sub/e.py` はファイルのみ。`src/z.py` は該当する文書が無い'
       - name: 同じファイルを文書にする行
         description: 'sample の行 `py`（`paths: [src/a.py]`）を配置する'
         notes: '`src/a.py` は行 `src` と行 `py` の文書になる'
       - name: ID が重なる文書
-        description: 'sample の行 `sample`（`paths: [docs/*.yaml]`）に `docs/doc-3.yaml`（`id: doc-1`・`title: 文書 3`）を配置する'
+        description: 'sample に、既存の文書と同じ `id: doc-1` を持つ `docs/doc-3.yaml` を配置する'
         notes: '`docs/doc-1.yaml` と ID が重なり、配信から除外する'
       - name: 型に合わない共通のキー
         description: 'sample の行 `sample` の `docs/doc-1.yaml` に `tags: x`（配列でない）を加える'
@@ -240,13 +240,11 @@ flows:
     setup:
       - name: Mock
         description: なし
-        notes: '-'
       - name: 前の形式の配信元
-        description: '`version: "1"` で、最上位にタグのマスター `tags: tags.yaml`、`documents[0]` が `paths`・`schema`・`type: markdown`、`documents[1]` が `paths`・`schema`・`type: yaml`・`metadata: {name: {type: ref, field: title}}`・`defaults: [{paths: [docs/**], tags: [doc]}]` を持つ配信元'
+        description: '`version: "1"` で、廃止された `tags`・`type`・`metadata`・`defaults` を持つ配信元'
         notes: id `legacy`。`tags.yaml` を置く
       - name: 端末の設定
         description: '`sources` に sample と legacy の 2 行'
-        notes: '-'
     flow: |-
       <!-- map: {"title": "正常系（前の形式の配信元）"} -->
 
@@ -264,7 +262,9 @@ flows:
       <!-- /map -->
     expected:
       - '`/sources/legacy/docs` が 404、`/sources/sample/docs` は応答する'
-      - 'エラーログに `legacy: tags`・`legacy: documents[0].type`・`legacy: documents[1].type`・`legacy: documents[1].defaults`・`legacy: documents[1].metadata.name` の違反がある'
+      - |-
+        エラーログに `legacy: tags`・`legacy: documents[0].type`・
+        `legacy: documents[1].type`・`legacy: documents[1].defaults`・`legacy: documents[1].metadata.name` の違反がある
       - エラーログに、legacy の設定のバージョンが古く `project-index migrate --source` で移し替えられることがある
     test: test_normal_when_source_config_legacy
   - name: 正常系（MCP の入口をスラッシュ無しで呼ぶ）
@@ -310,7 +310,7 @@ flows:
         description: なし（`project-index serve` を子プロセスで起動する）
       - name: default_ref のブランチ
         description: sample の `develop` に、文書の種類 `kind_a` を加えた `project-index.yaml` とそのスキーマを commit する
-        notes: '`default_ref` は `develop`。クローン本体は `master` を checkout し、`master` の `project-index.yaml` は `kind_a` を持たない'
+        notes: '`default_ref` は `develop`。クローン本体の `master` の設定は `kind_a` を持たない'
       - name: 端末の設定
         description: '`sources[].config` が sample のクローン本体の `project-index.yaml` を指す'
       - name: ワークツリー
@@ -343,7 +343,7 @@ flows:
       - Git でない配信元はディスクの設定を読む
     test: test_normal_when_config_read_from_default_ref
   - name: 正常系（.gitignore した設定を先頭に置く）
-    summary: 先頭の設定が `default_ref` に無く `.gitignore` で無視されていれば、設定をディスクから、スキーマを `default_ref` から読んで組み立てる
+    summary: 先頭の設定が無視されていれば、設定をディスクから、スキーマを `default_ref` から読み込む
     setup:
       - name: Mock
         description: なし（`project-index serve` を子プロセスで起動する）
@@ -383,7 +383,7 @@ flows:
       - name: Mock
         description: なし（`project-index serve` を子プロセスで起動する）
       - name: commit していない設定
-        description: 配信元 `uncommitted` のクローン本体に、`.gitignore` していない `project-index.yaml` を置き、どのブランチにも commit しない
+        description: 無視していない `project-index.yaml` を、commit せずに置いた配信元 `uncommitted`
         notes: '`default_ref` は `develop`。`develop` ブランチはあり、`project-index.yaml` を持たない'
       - name: 端末の設定
         description: '`sources` に sample と uncommitted の 2 行'
@@ -407,17 +407,17 @@ flows:
       - 'エラーログに `uncommitted: config[0]: develop に project-index.yaml がありません` がある'
     test: test_normal_when_first_config_not_committed
   - name: 正常系（XDG の環境変数で置き場を決める）
-    summary: '`PROJECT_INDEX_CONFIG` が無ければ `XDG_CONFIG_HOME` の下の端末の設定を読み、状態とログを `PROJECT_INDEX_STATE_DIR`・`XDG_STATE_HOME` から決めた置き場に書く'
+    summary: '環境変数から、端末の設定の場所と、状態・ログの配置先を決める'
     setup:
       - name: Mock
         description: なし（`project-index serve` を子プロセスで起動し、空きポートを `PROJECT_INDEX_PORT` に入れる）
       - name: 環境変数
-        description: '`PROJECT_INDEX_CONFIG` を外し、`XDG_CONFIG_HOME`・`XDG_STATE_HOME`・`HOME` にテスト用の一時フォルダを入れる'
+        description: '`PROJECT_INDEX_CONFIG` を外し、XDG の 2 つの変数と `HOME` に一時フォルダを指定する'
       - name: 端末の設定
         description: '`$XDG_CONFIG_HOME/project-index/settings.yaml`。`sources` に sample の 1 行'
         notes: 1 回目は `state_dir`・`log_dir` を持たない
       - name: 上書き
-        description: 2 回目は端末の設定に `state_dir` を書き、`PROJECT_INDEX_STATE_DIR` に別の一時フォルダを入れる。3 回目は `state_dir` と `PROJECT_INDEX_STATE_DIR` を外し、`XDG_STATE_HOME` に相対パス `rel` を入れる
+        description: 2 回目は `state_dir` と `PROJECT_INDEX_STATE_DIR`、3 回目は相対パスの `XDG_STATE_HOME` を指定する
     flow: |-
       <!-- map: {"title": "正常系（XDG の環境変数で置き場を決める）"} -->
 
@@ -508,7 +508,7 @@ flows:
       - ツールの名前と引数のスキーマは変わらない
     test: test_normal_when_mcp_text_from_prompts
   - name: 正常系（instructions に配信元と使う場面の一覧を加える）
-    summary: 文書の MCP の `initialize` の instructions の末尾に、配信中で `when` を持つ配信元の ID と `when` の 1 行目の一覧を加える
+    summary: instructions の末尾に、`when` を持つ配信元の ID と `when` の 1 行目の一覧を加える
     setup:
       - name: Mock
         description: なし（`project-index serve` を子プロセスで起動し、空きポートを `PROJECT_INDEX_PORT` に入れる）
@@ -538,7 +538,7 @@ flows:
       - '`when` を持つ配信元が 1 件も無いときは、一覧の部品を描画せず、今の instructions と同じ文になる'
     test: test_normal_when_source_guide_listed
   - name: 正常系（配信元と使う場面の一覧が instructions の上限を超える）
-    summary: '一覧を加えると 4,096 字を超えるときは、端末の設定の順に収まる配信元まで載せ、載せなかった件数と `describe(outside_scope: true)` の案内を添える'
+    summary: '4,096 字を超える場合は収まる配信元までを載せ、残りの件数と案内を添える'
     setup:
       - name: Mock
         description: なし（`project-index serve` を子プロセスで起動する）
@@ -566,7 +566,7 @@ flows:
       - '案内が `describe(outside_scope: true)` で、作業場所から使える配信元と作業範囲の外で参照できる配信元の使う場面を引けることを示す'
     test: test_normal_when_source_guide_exceeds_limit
   - name: 正常系（使う場面を書き換えた後に接続する）
-    summary: '`default_ref` に `when` の書き換えを commit した後の新しい接続の instructions が、`reload` をしなくても書き換えた `when` の 1 行目を返す'
+    summary: '`default_ref` へ commit した `when` の変更を、`reload` をせずに instructions へ反映する'
     setup:
       - name: Mock
         description: なし（`project-index serve` を子プロセスで起動する）
@@ -574,7 +574,7 @@ flows:
         description: Git のリポジトリの sample。`default_ref` は `develop`
         notes: '`develop` の設定の `when` に 1 行'
       - name: 裏の確認の待ち方
-        description: commit の後の新しい接続の `initialize` を 0.5 秒おきに上限 60 秒まで繰り返し、instructions の sample の行が書き換えた値になるまで待つ
+        description: 新しい接続の `initialize` を、書き換えた値が返るまで上限 60 秒で繰り返す
         notes: 決め打ちの時間では待たない。上限を超えたら失敗にする
     flow: |-
       <!-- map: {"title": "正常系（使う場面を書き換えた後に接続する）"} -->
@@ -636,7 +636,6 @@ flows:
         notes: 合図は `threading.Event`
       - name: 端末の設定
         description: 配信元 sample の 1 行
-        notes: '-'
     flow: |-
       <!-- map: {"title": "正常系（配信元を読む間に要求が届く）"} -->
 
@@ -666,7 +665,6 @@ flows:
         notes: 合図は `threading.Event`
       - name: 端末の設定
         description: 配信元 sample・notes の 2 行（この順）
-        notes: '-'
     flow: |-
       <!-- map: {"title": "正常系（読み込み済みの配信元への要求は、他の配信元の読み込みを待たない）"} -->
 
@@ -707,7 +705,6 @@ flows:
         notes: テストは、この Event が立ってから読み込みの合図を出す
       - name: 端末の設定
         description: 同時に読み込む行の数と同じ数の配信元 a の行と、配信元 b・c の行（この順）
-        notes: '-'
     flow: |-
       <!-- map: {"title": "正常系（待っている要求が指す配信元を先に読み込む）"} -->
 
@@ -735,10 +732,8 @@ flows:
     setup:
       - name: Mock
         description: 配信元 broken の読み込み（`load_source`）だけを、例外を投げるものに差し替える
-        notes: '-'
       - name: 端末の設定
         description: 配信元 broken・sample の 2 行（この順。どちらも `id` を持つ）
-        notes: '-'
     flow: |-
       <!-- map: {"title": "異常系（ある行の読み込みが例外で止まる・SourceNotServedError）"} -->
 
@@ -762,7 +757,9 @@ flows:
     expected:
       - '`source: broken` の `search_docs` が待ち続けずに `SourceNotServedError` を返す'
       - '`source: sample` の `search_docs` が sample の文書を返す'
-      - '全ての行を読み込もうとした後の `status` が `loading: false` で、broken が `not_served`（`errors` に `sources[0]` と読み込みの失敗の理由）、sample が `serving`'
+      - |-
+        全ての行を読み込もうとした後の `status` が `loading: false` で、
+        broken が `not_served`（`errors` に `sources[0]` と読み込みの失敗の理由）、sample が `serving`
       - エラーログに broken の読み込みの例外が残る
     test: test_error_when_source_load_failed
   - name: 正常系（ほかの配信元のスキーマを参照する）
@@ -771,10 +768,10 @@ flows:
       - name: Mock
         description: なし（`project-index serve` を子プロセスで起動する）
       - name: スキーマの配信元
-        description: '`schemas/note.schema.yaml` を持つ Git のリポジトリ。`project-index.yaml` は必須のキー `paths` が無く検証に通らない'
+        description: 'スキーマを持ち、`project-index.yaml` は必須のキー `paths` が無い Git のリポジトリ'
         notes: id `schemas`。タグ `v1` がある
       - name: 参照する配信元
-        description: '`documents[0].schema: {source: schemas, path: schemas/note.schema.yaml, ref: v1}` を持つ Git 管理外のフォルダ'
+        description: '`documents[0].schema` が schemas の `ref: v1` を指す、Git 管理外のフォルダ'
         notes: id `sample`
       - name: 端末の設定
         description: '`sources` に sample・schemas の 2 行（参照する側が先）'
@@ -804,10 +801,10 @@ flows:
       - name: Mock
         description: なし（`project-index serve` を子プロセスで起動する）
       - name: ノードの配信元
-        description: 'git リポジトリ repo の `content/node-docs/brain/project-index.yaml`。`paths_base: ../../..`（repo の直下）を持ち、`documents[0].paths` が `[docs/knowhow/*.yaml, content/node-docs/shared/*.yaml]`、`documents[0].schema` が設定ファイルのフォルダの `note.schema.yaml`'
+        description: '`paths_base` でリポジトリの直下を基準にし、`schema` は設定ファイルのフォルダを指す設定'
         notes: id `brain`。`default_ref` の `develop` に全てのファイルを commit する
       - name: repo の文書
-        description: '`docs/knowhow/a.yaml`・`content/node-docs/shared/b.yaml` と、`paths` に該当しない `docs/design/c.yaml`'
+        description: '`paths` に該当する文書 2 件と、該当しない `docs/design/c.yaml`'
       - name: 端末の設定
         description: '`sources` に brain の 1 行'
     flow: |-
@@ -830,7 +827,9 @@ flows:
 
       <!-- /map -->
     expected:
-      - '`search_docs(source: brain)` が `docs/knowhow/a.yaml`・`content/node-docs/shared/b.yaml` の文書を返却し、`docs/design/c.yaml` を返却しない'
+      - |-
+        `search_docs(source: brain)` が `docs/knowhow/a.yaml`・`content/node-docs/shared/b.yaml` の文書を返却し、
+        `docs/design/c.yaml` を返却しない
       - 返した文書のパスが repo の直下からの相対パス（`docs/knowhow/a.yaml`）
       - '`describe(source: brain, kind: note)` が設定ファイルのフォルダの `note.schema.yaml` を返却する'
     test: test_normal_when_paths_base_set
@@ -842,7 +841,8 @@ flows:
       - name: Mock
         description: なし（`project-index serve` を子プロセスで起動し、空きポートを `PROJECT_INDEX_PORT` に入れる）
       - name: 端末の設定
-        description: '`sources` に sample の 1 行。最上位に知らないキー `mindstella`（入れ子の値を持つ）と `prot`（`port` の打ち間違い）を持つ'
+        description: '`sources` に sample の 1 行'
+        notes: 最上位に知らないキー `mindstella`（入れ子の値を持つ）と `prot`（`port` の打ち間違い）を持つ
     flow: |-
       <!-- map: {"title": "正常系（端末の設定の最上位に知らないキーがある）"} -->
 
@@ -906,7 +906,7 @@ flows:
     summary: 裏の書き出しが上限で止まっても配信を続け、文書の取得と単語での検索は、書き出さずに結果を返却する
     setup:
       - name: Mock
-        description: git の実行を、`archive` の 1 回目だけ待ち時間の上限を超えたときと同じ失敗（`GitError` の `timed_out`）を返すものに差し替える
+        description: git の `archive` の 1 回目のみ、時間切れの失敗を返却するものに差し替える
       - name: 配信元
         description: git リポジトリの sample（`default_ref` は `main`）
         notes: 状態のフォルダは空
@@ -953,7 +953,7 @@ flows:
       - name: Mock
         description: なし
       - name: ローカル運用の配信元
-        description: Git のリポジトリ `company`。クローン本体の直下に `project-index.local.yaml`・`files.local.yaml`・`schemas/files.schema.local.yaml`・`scripts/check.local.py` を置き、どのブランチにも commit しない
+        description: クローン本体に `*.local.*` の設定・管理用の YAML・スキーマ・スクリプトを置き、commit しない
         notes: '`project-index.local.yaml` は `default_ref` を持たず、`develop` ブランチはある'
       - name: 端末の設定
         description: '`sources` に company の 1 行'
@@ -1018,7 +1018,6 @@ flows:
         notes: 合図は `threading.Event`
       - name: 端末の設定
         description: 配信元 slow・sample の 2 行（この順）
-        notes: '-'
     flow: |-
       <!-- map: {"title": "正常系（読み込みの遅い行がほかの行を止めない）"} -->
 
@@ -1042,16 +1041,18 @@ flows:
       <!-- /map -->
     expected:
       - 'slow の合図の前に、`source: sample` の `search_docs` が sample の文書を返却する'
-      - 'slow の合図の前の `status` が `loading: true` を返却し、合図の後に全ての行を読み込んだ `status` が `loading: false` で slow と sample を `serving` で返却する'
+      - |-
+        slow の合図の前の `status` が `loading: true` を返却し、
+        合図の後に全ての行を読み込んだ `status` が `loading: false` で slow と sample を `serving` で返却する
     test: test_normal_when_slow_source_not_blocking
   - name: 正常系（組み込みの配信元を加える）
-    summary: 端末の設定に id `project-index` の行が無いとき、クローンの手順書・エージェントフロー・判定フローチャートを読み取りだけの組み込みの配信元として文書の MCP に加える
+    summary: id `project-index` の行が無い場合に、クローンの文書を組み込みの配信元として加える
     setup:
       - name: Mock
         description: なし（`project-index serve` を子プロセスで起動し、空きポートを `PROJECT_INDEX_PORT` に入れる）
       - name: 端末の設定
-        description: '`sources: []`。`clone` は、`project-index.yaml` に `guide`（`docs/guide/*/*.yaml`）・`agent_flow`（`docs/agent-flow/*.yaml`）・`flowchart`（`docs/flowchart/*.yaml`）とほかの種類の行を持ち、`schemas/builtin-document.schema.yaml` を持つクローンのコピー'
-        notes: 3 つの行の `schema` は knowledge の配信元を指す（knowledge は配信していない）。`guide` の行は、クローンの `converters[]` を指す `converter` を持つ
+        description: '`sources: []`。`clone` は、3 つの種類の行と組み込み用のスキーマを持つクローンのコピー'
+        notes: 3 つの行の `schema` は、配信していない knowledge を指す。`guide` の行は `converter` を持つ
     flow: |-
       <!-- map: {"title": "正常系（組み込みの配信元を加える）"} -->
 
@@ -1072,7 +1073,9 @@ flows:
       <!-- /map -->
     expected:
       - 標準出力に `project-index（組み込み）` が出る
-      - '文書の MCP の `search_docs(source: project-index, outside_scope: true)` が `guide`・`agent_flow`・`flowchart` の行の文書を返却し、クローンのほかの行（設計書・ソースコード）の文書は返却しない'
+      - |-
+        文書の MCP の `search_docs(source: project-index, outside_scope: true)` が `guide`・`agent_flow`・`flowchart` の行の文書を返却し、
+        クローンのほかの行（設計書・ソースコード）の文書は返却しない
       - knowledge の配信元が無くても、組み込みの配信元の文書がスキーマの違反なしで返却される
       - 読み取り API の `/sources` の一覧に組み込みの配信元を含めない
       - 端末の設定のファイルとクローンのファイルは変わらない
@@ -1083,7 +1086,7 @@ flows:
       - name: Mock
         description: なし（`project-index serve` を子プロセスで起動する）
       - name: 端末の設定
-        description: '`sources` に、クローンのコピーの `project-index.yaml` を `config` に持つ id `project-index` の 1 行'
+        description: '`sources` に、クローンのコピーの設定を指す id `project-index` の 1 行'
     flow: |-
       <!-- map: {"title": "正常系（project-index の行がある）"} -->
 
@@ -1104,7 +1107,7 @@ flows:
       - 文書の MCP の `project-index` は端末の設定の行の `scope` と全ての `documents` の行で配信する
     test: test_normal_when_builtin_source_registered
   - name: 正常系（組み込みの配信元を加えられない）
-    summary: クローンに `project-index.yaml` か、`guide`・`agent_flow`・`flowchart` のどれかの行が無いときと、取り出した行のどれかに違反があるときは、警告をログに書いて組み込みの配信元を加えずに起動を続ける
+    summary: クローンの設定か必要な行が無い・違反がある場合は、警告を記録して加えずに起動する
     setup:
       - name: Mock
         description: なし（`project-index serve` を子プロセスで起動する）
@@ -1131,7 +1134,10 @@ flows:
     expected:
       - 起動は止まらず、sample の配信が続く
       - 警告のログに、組み込みの配信元を加えなかったことと、参照できなかった `clone` のパスが出る
-      - '`search_docs(source: project-index, outside_scope: true)` は、端末の設定に無い配信元と同じエラー（`UnknownSourceError`、`配信元 project-index はありません`）を返却する。組み込みの配信元を持たない更新前のサーバーも同じエラーを返却する'
+      - |-
+        `search_docs(source: project-index, outside_scope: true)` は、
+        端末の設定に無い配信元と同じエラー（`UnknownSourceError`、`配信元 project-index はありません`）を返却する。
+        組み込みの配信元を持たない更新前のサーバーも同じエラーを返却する。
     test: test_normal_when_builtin_source_unavailable
   - name: 正常系（直コミットの設定に違反がある）
     summary: 直コミットの設定の型の誤りは配信元を外し、許可する種類の実在とワークツリーの欠けは配信を続けて直コミットだけを断る
@@ -1139,7 +1145,7 @@ flows:
       - name: Mock
         description: なし
       - name: 配信元
-        description: '`direct_commit.kinds` が文字列の broken-dc、`direct_commit: {branch: develop, kinds: [note, meme]}` を持ち `documents[]` に `meme` が無い sample、`direct_commit.branch` を指すワークツリーが無い notes2'
+        description: '`direct_commit` が、型違いの broken-dc・無い種類を持つ sample・ワークツリーの無い notes2'
         notes: '端末の設定の sample の行の `sources[].direct_commit.kinds` に `rule: [...]` を記載する'
     flow: |-
       <!-- map: {"title": "正常系（直コミットの設定に違反がある）"} -->
@@ -1159,7 +1165,9 @@ flows:
     expected:
       - '`/sources/broken-dc/docs` が 404 で、エラーログに `broken-dc: direct_commit.kinds` の違反がある'
       - '`/sources/sample/docs` が 200 で、エラーログに sample の `direct_commit.kinds[1]` と直コミットだけを断ることがある'
-      - 警告のログに notes2 の `direct_commit.branch` のワークツリーが無いことと、sample の端末の設定の `sources[].direct_commit.kinds` の `rule` が配信元の `direct_commit.kinds[]` に無いことがある
+      - |-
+        警告のログに notes2 の `direct_commit.branch` のワークツリーが無いことと、
+        sample の端末の設定の `sources[].direct_commit.kinds` の `rule` が配信元の `direct_commit.kinds[]` に無いことがある
       - sample と notes2 への `commit` を指定した `write_docs` は `DirectCommitNotConfiguredError`・`CommitWorktreeNotFoundError` で断られる
     test: test_normal_when_direct_commit_config_invalid
   - name: 正常系（既定の検索から除く条件に違反がある）
@@ -1168,7 +1176,7 @@ flows:
       - name: Mock
         description: なし
       - name: 違反する行を持つ配信元
-        description: '`documents[0].search_exclude` が `{field: status, op: like, values: [inactive]}` で、`documents[1]` は検証に通る配信元'
+        description: '`documents[0].search_exclude` のみが違反する配信元'
         notes: id `broken`
       - name: 端末の設定
         description: '`sources` に sample・broken の 2 行'
@@ -1216,7 +1224,9 @@ flows:
       <!-- /map -->
     expected:
       - sample の状態が配信中で、YAML の文書を `search_docs` で返却する
-      - '警告のログと `describe(warnings: full)` の `warnings[]` に、行 `notes_db` の id・ファイルのパス・開けない理由があり、引数なしの `describe()` の `warnings[]` に `sample: SQLite の行の警告 1` がある'
+      - |-
+        警告のログと `describe(warnings: full)` の `warnings[]` に、行 `notes_db` の id・ファイルのパス・開けない理由があり、
+        引数なしの `describe()` の `warnings[]` に `sample: SQLite の行の警告 1` がある
       - '`data/notes.db` を作らない'
       - '`data/notes.db` を配置した後の次の `search_docs` が、起動し直さずに `notes_db` の文書を返却する'
     test: test_normal_when_sqlite_file_unopenable
@@ -1226,7 +1236,7 @@ flows:
       - name: Mock
         description: なし
       - name: 一部が壊れた配信元
-        description: '`documents[0]`（種類 `rules`）は正しいスキーマ、`documents[1]`（種類 `specs`）の `schema` は YAML として読み込めないファイルを指す配信元'
+        description: '種類 `specs` の `schema` のみが、YAML として読み込めないファイルを指す配信元'
         notes: id `partial`。それぞれの種類の文書を 1 件ずつ持つ
       - name: 端末の設定
         description: '`sources` に sample・partial の 2 行'
@@ -1262,7 +1272,7 @@ flows:
       - name: Mock
         description: なし（`project-index serve` を子プロセスで起動し、空きポートを `PROJECT_INDEX_PORT` に入れる）
       - name: 端末の設定
-        description: '`PROJECT_INDEX_CONFIG` が指す一時フォルダの `settings.yaml`。`sources` に sample と、`documents[0].paths` を持たない broken の 2 行。最上位に知らないキー `prot` を持つ'
+        description: 'sample と、`paths` を持たない broken の 2 行を持つ端末の設定。最上位に知らないキーを持つ'
     flow: |-
       <!-- map: {"title": "正常系（ログを JSON Lines で記載する）"} -->
 
@@ -1291,7 +1301,8 @@ flows:
       - name: Mock
         description: なし（`project-index serve` を子プロセスで起動し、空きポートを `PROJECT_INDEX_PORT` に入れる）
       - name: 端末の設定
-        description: '`PROJECT_INDEX_CONFIG` が指す一時フォルダの `settings.yaml`。`sources` に sample の 1 行、`log_level: ERROR`。最上位に知らないキー `prot` を持つ'
+        description: '`PROJECT_INDEX_CONFIG` が指す一時フォルダの `settings.yaml`'
+        notes: '`sources` に sample の 1 行、`log_level: ERROR`。最上位に知らないキー `prot` を持つ'
       - name: 環境変数
         description: '`PROJECT_INDEX_LOG_LEVEL` に `WARNING` を入れる'
     flow: |-
@@ -1323,8 +1334,8 @@ flows:
       - name: 配信元
         description: git リポジトリの sample（`default_ref` は `main`）
       - name: 前のプロセスの書き出し
-        description: '`snapshots` の下に、sample の repo のフォルダへ期限内の commit のフォルダ 3 つ・期限を過ぎた commit のフォルダ 1 つ・期限内の `{commit}.tmp` 1 つを、どの配信元にも該当しない repo のフォルダへ期限を過ぎた commit のフォルダ 1 つと期限を過ぎた `{commit}.tmp` 1 つを配置する'
-        notes: 更新日時は `os.utime` で決める。端末の設定の `snapshot_retention_days`・`snapshot_max_gb` を小さな値にし、期限内の commit のフォルダ 3 つと期限内の `.tmp` の合計は上限を超え、2 つと期限内の `.tmp` と `main` の書き出しの合計は上限以下になるように大きさをそろえる
+        description: '期限内・期限切れの commit のフォルダと `.tmp` を、sample と無関係の repo に配置する'
+        notes: 更新日時は `os.utime` で決め、期限内の全ての合計のみが上限を超える大きさにする
     flow: |-
       <!-- map: {"title": "正常系（起動時に上限を超えたリビジョンの書き出しを削除する）"} -->
 
@@ -1363,7 +1374,7 @@ flows:
     summary: 最も前に使用した配信元のリビジョンの文書を破棄し、次の要求で再読み込みする
     setup:
       - name: Mock
-        description: RSS の取得を、`一定の値 + その時点のキャッシュの大きさの合計` を返却する関数に差し替える（補正で上限が変わらないようにする）。一時フォルダに配信元と状態のフォルダを作り、project-index のアプリをテストのクライアントで呼ぶ
+        description: RSS の取得を、一定の値とキャッシュの大きさの合計を返却する関数に差し替える
         notes: 補正の間隔と稼働中の記録の間隔を短い値にする
       - name: 配信元
         description: git リポジトリの first・second・third。文書の数と本文の大きさを 3 つとも同じにする
@@ -1397,7 +1408,9 @@ flows:
 
       <!-- /map -->
     expected:
-      - third の取得の後のログの `キャッシュを破棄した` の `evicted_items` に、`kind` が `revision`・`source` が `second` の要素があり、`source` が `first`・`third` の `revision` の要素が無い
+      - |-
+        third の取得の後のログの `キャッシュを破棄した` の `evicted_items` に、`kind` が `revision`・`source` が `second` の要素があり、
+        `source` が `first`・`third` の `revision` の要素が無い
       - '`キャッシュを破棄した` の行が `evicted`・`freed_mb`・`cache_mb`・`cache_limit_mb` を持ち、`cache_mb` が `cache_limit_mb` 以下'
       - その後の `稼働中の記録` の `cache` に、`revision` の first・third の要素が `entries` と `mb` つきであり、second の要素が無い
       - '`稼働中の記録` の `source_config`・`schema` の要素は、`entries` を持ち `mb` が `null`'
@@ -1416,7 +1429,7 @@ flows:
     summary: RSS の増加のうちキャッシュに含まれない分を上限から差し引き、減れば設定した上限まで戻す
     setup:
       - name: Mock
-        description: RSS の取得を、`一定の値 + その時点のキャッシュの大きさの合計 + テストが指定する増分` を返却する関数に差し替える（増分の初期値は 0）。一時フォルダに配信元と状態のフォルダを作り、project-index のアプリをテストのクライアントで呼ぶ
+        description: RSS の取得を、キャッシュの大きさとテストが指定する増分の合計を返却する関数に差し替える
         notes: 補正の間隔と稼働中の記録の間隔を短い値にする
       - name: 配信元
         description: git リポジトリの first・second。文書の数と本文の大きさを同じにする
@@ -1453,7 +1466,7 @@ flows:
     summary: 最後の 1 単位は破棄せずに保持し、警告のログを 1 回残す
     setup:
       - name: Mock
-        description: RSS の取得を、`一定の値 + その時点のキャッシュの大きさの合計` を返却する関数に差し替える（補正で上限が変わらないようにする）。一時フォルダに配信元と状態のフォルダを作り、project-index のアプリをテストのクライアントで呼ぶ
+        description: RSS の取得を、一定の値とキャッシュの大きさの合計を返却する関数に差し替える
         notes: 補正の間隔と稼働中の記録の間隔を短い値にする
       - name: 配信元
         description: git リポジトリの sample
@@ -1539,7 +1552,8 @@ flows:
       - name: 配信元
         description: git リポジトリの sample。文書 3 件
       - name: 前のプロセス
-        description: 同じ状態のフォルダでアプリを起動し、`status` の `checking` が `false` になってから停止する。停止の後に、文書 1 の変更・文書 2 の削除・文書 4 の追加を `default_ref` へ commit する
+        description: 同じ状態のフォルダでアプリを起動し、`status` の `checking` が `false` になってから停止する
+        notes: 停止の後に、文書 1 の変更・文書 2 の削除・文書 4 の追加を `default_ref` へ commit する
     flow: |-
       <!-- map: {"title": "正常系（保存した解析結果を再利用する）"} -->
 
@@ -1568,7 +1582,8 @@ flows:
       - name: Mock
         description: なし
       - name: 保存先
-        description: 前のプロセスが作成した保存先の、形式の番号・Unicode のデータのバージョン・ruamel.yaml のバージョンのどれか 1 つを別の値へ変更した状態。3 つの場合をそれぞれ確認する
+        description: 前のプロセスが作成した保存先の、形式の番号・Unicode のデータのバージョン・ruamel.yaml のバージョンのどれか 1 つを別の値へ変更した状態
+        notes: 3 つの場合をそれぞれ確認する
     flow: |-
       <!-- map: {"title": "正常系（保存先の形式が一致しない）"} -->
 
@@ -1594,9 +1609,9 @@ flows:
     summary: SQLite として開けない保存先と、稼働中に破損を表すエラーを返却した保存先を、削除して再作成する
     setup:
       - name: Mock
-        description: 稼働中の場合のみ、起動の後の保存先の読み取りが 1 回だけ、`sqlite_errorcode` が `SQLITE_NOTADB` の `sqlite3.DatabaseError` を送出するように差し替える
+        description: 稼働中の場合のみ、保存先の読み取りが 1 回だけ `SQLITE_NOTADB` を送出するように差し替える
       - name: 保存先
-        description: 2 つの場合をそれぞれ確認する。起動時の場合は、`parse-store.sqlite3` を SQLite でない内容で上書きしてから起動する。稼働中の場合は、正常な保存先で起動し、差し替えた後に新規の文書を読み込む
+        description: 起動時の場合は保存先を SQLite でない内容にし、稼働中の場合は起動後に新規の文書を読み込む
         notes: 開いている接続はページのキャッシュを使用するため、稼働中にファイルを上書きしても破損のエラーになるとは限らない
     flow: |-
       <!-- map: {"title": "正常系（保存先が破損している）"} -->
@@ -1627,7 +1642,8 @@ flows:
       - name: 配信元
         description: 文書の数と本文の大きさが同じで、本文の内容が異なる first・second
       - name: 保存先
-        description: first・second を配信した前のプロセスが保存した状態。保存した解析結果の最終使用日時を、過去の日時へ変更してある（日時が秒の単位で、短い間に再び起動すると削除の順番が決定しないため）
+        description: first・second を配信した前のプロセスが保存した状態
+        notes: 保存した解析結果の最終使用日時を、過去の日時へ変更してある（日時が秒の単位で、短い間に再び起動すると削除の順番が決定しないため）
       - name: 端末の設定
         description: '`sources` は second の 1 行。`parse_store_max_gb` は、配信元 1 つ分は収まり、2 つ分は収まらない値'
     flow: |-
@@ -1738,11 +1754,11 @@ flows:
     summary: git の時間切れで読み込めなかった配信元を、`reload` なしで配信に戻す
     setup:
       - name: Mock
-        description: git の呼び出し（`run_git`）を、合図を出すまで、sample のフォルダでの指定した呼び出しのみ時間切れの例外を送出するものに差し替える。再試行の間隔は短い値に差し替える
-        notes: '合図は `threading.Event`。時間切れにする呼び出しをパラメータにする: リポジトリの直下（全ての呼び出し）・リポジトリの直下（`default_ref` の設定を読み込む呼び出しのみ）・`default_ref` の commit・設定のファイルの内容・スクリプトの有無'
+        description: sample での指定した git の呼び出しを、合図まで時間切れにする。再試行の間隔は短くする
+        notes: '時間切れにする呼び出し（直下・設定の内容・commit・スクリプトの有無など）をパラメータにする'
       - name: 配信元
         description: git リポジトリの sample と notes の 2 行。sample は `validators` のスクリプトを 1 つ持つ
-        notes: 'sample の `default_ref` の設定は種類 `kind_a` を持ち、ディスクの設定は持たない。`storage` を省いた行と `storage.type: git` の行の両方で確認する'
+        notes: '`default_ref` の設定のみが種類 `kind_a` を持つ。`storage` の有無の両方で確認する'
     flow: |-
       <!-- map: {"title": "正常系（一時的に読み込みに失敗した配信元が自動で配信に戻る）"} -->
 
@@ -1777,10 +1793,10 @@ flows:
     summary: 参照先の git の時間切れで除外した行を、`reload` なしで配信に戻す
     setup:
       - name: Mock
-        description: git の呼び出し（`run_git`）を、合図を出すまで、shared のフォルダでの呼び出しのみ時間切れの例外を送出し、呼び出しの回数を数えるものに差し替える。再試行の間隔は短い値に差し替える
+        description: shared での git の呼び出しを、合図まで時間切れにして回数を数える。再試行の間隔は短くする
         notes: 合図は `threading.Event`
       - name: 配信元
-        description: '`documents[0]`（種類 `rules`）は自分のスキーマ、`documents[1]`（種類 `specs`）と `documents[2]`（種類 `notes`）は shared のスキーマを参照する sample。shared の行は無効にする'
+        description: '1 つの種類は自分の、2 つの種類は無効にした shared のスキーマを参照する sample'
     flow: |-
       <!-- map: {"title": "正常系（スキーマの参照の時間切れで除外した行が自動で配信に戻る）"} -->
 
@@ -1812,8 +1828,8 @@ flows:
     summary: 組み立て直しが時間切れになっても前の設定で配信を続け、要求を再試行で待たせない
     setup:
       - name: Mock
-        description: git の呼び出し（`run_git`）を、起動の後から合図を出すまで、ファイルの内容の取得のみ時間切れの例外を送出し、呼び出しの回数を数えるものに差し替える。再試行の間隔は、合図まで再試行が始まらない値にする
-        notes: 合図は `threading.Event`
+        description: 起動後のファイルの内容の取得を、合図まで時間切れにして回数を数える
+        notes: 合図は `threading.Event`。再試行の間隔は、合図まで再試行が始まらない値にする
       - name: 配信元
         description: 種類 `kind_a` を持つ sample を配信した後、`default_ref` に種類 `kind_b` を追加する commit をする
     flow: |-
@@ -1848,9 +1864,9 @@ flows:
     summary: 再試行の結果が設定の違反の場合は、違反の理由に差し替えて再試行を中止する
     setup:
       - name: Mock
-        description: git の呼び出し（`run_git`）を、1 回目の読み込みのみ時間切れの例外を送出するものに差し替え、配信元の読み込み（`load_source`）の回数を数える。再試行の間隔は短い値に差し替える
+        description: git の呼び出しを 1 回目の読み込みのみ時間切れにし、配信元の読み込みの回数を数える
       - name: 配信元
-        description: '`default_ref` の `project-index.yaml` の `documents[0]` に、必須のキー `paths` が無い broken の 1 行'
+        description: '`documents[0]` に必須のキー `paths` が無い broken の 1 行'
     flow: |-
       <!-- map: {"title": "正常系（再試行の読み込みが設定の違反になる）"} -->
 
@@ -1875,7 +1891,7 @@ flows:
     summary: 再試行の読み込み中に行が変更・無効化・削除された場合は、読み込んだ結果を破棄する
     setup:
       - name: Mock
-        description: git の呼び出し（`run_git`）を、起動が終わるまで、sample フォルダでの呼び出しのみ時間切れの例外を送出するものに差し替える。配信元の読み込み（`load_source`）は、再試行の読み込みのみ、変更前の設定で読み込んだ結果を合図まで返却しないものに差し替える。再試行の間隔は短い値に差し替える
+        description: 起動中の git の呼び出しを時間切れにし、再試行の読み込みは変更前の結果を合図まで返却しない
         notes: 合図は `threading.Event`
       - name: 端末の設定
         description: sample と notes の 2 行。再試行の読み込み中に、端末の設定の API で sample の行を書き換える
@@ -1928,7 +1944,9 @@ flows:
       <!-- /map -->
     expected:
       - 終了コードが 2 で、ポートを待ち受けない
-      - 標準エラーに、`timeouts.docs_mcp_write_deadline_sec`・`timeouts.source_load_sec`・`timeouts.write_api_write_deadline_sec` の違反が全て並ぶ
+      - |-
+        標準エラーに、
+        `timeouts.docs_mcp_write_deadline_sec`・`timeouts.source_load_sec`・`timeouts.write_api_write_deadline_sec` の違反が全て並ぶ
       - それぞれの違反に、関係する 2 つのキーと、適用される値がある
     test: test_error_when_timeout_combination_invalid
 lead: 端末の設定を読み、検証に合格した配信元を 1 プロセス・1 ポートで配信する `project-index serve` の入出力を定め、起動を修正するときに参照する。
@@ -1950,7 +1968,12 @@ aliases:
 identifier: serve
 permissions: なし
 idempotent: false
-side_effects: '`bind`:`port` で待ち受ける。`{state_dir}/snapshots` の上限を超えたリビジョンの書き出しを削除する。`{state_dir}/parse-store.sqlite3` を作成し、文書の解析結果の保存と、容量の上限を超えた解析結果の削除をする。一時的に読み込みに失敗した配信元を、間隔を空けて再度読み込む。検証の失敗と警告のログを、JSON Lines で標準エラーと `log_dir` の `project-index.log` に記載する'
+side_effects: |-
+  `bind`:`port` で待ち受ける。
+  `{state_dir}/snapshots` の上限を超えたリビジョンの書き出しを削除する。
+  `{state_dir}/parse-store.sqlite3` を作成し、文書の解析結果の保存と、容量の上限を超えた解析結果の削除をする。
+  一時的に読み込みに失敗した配信元を、間隔を空けて再度読み込む。
+  検証の失敗と警告のログを、JSON Lines で標準エラーと `log_dir` の `project-index.log` に記載する。
 callers:
   - SC-4#scenarios[正常シナリオ]
   - SC-4#scenarios[正常シナリオ（設定とスキーマを default_ref から読む）]
@@ -1983,43 +2006,43 @@ request:
     required: false
     default: '`${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml`'
     description: 端末の設定のパス
-    notes: 環境変数で渡す
+    constraints: 環境変数で渡す
   - name: XDG_CONFIG_HOME
     type: str
     required: false
     default: '`~/.config`'
     description: '`PROJECT_INDEX_CONFIG` が無いときに端末の設定を探すフォルダの親'
-    notes: 環境変数で渡す。空の文字列か相対パスは未設定として扱う
+    constraints: 環境変数で渡す。空の文字列か相対パスは未設定として扱う
   - name: PROJECT_INDEX_STATE_DIR
     type: str
     required: false
     default: 端末の設定の `state_dir`、無ければ `${XDG_STATE_HOME:-~/.local/state}/project-index`
     description: 状態の置き場。端末の設定の `state_dir` より優先
-    notes: 環境変数で渡す
+    constraints: 環境変数で渡す
   - name: XDG_STATE_HOME
     type: str
     required: false
     default: '`~/.local/state`'
     description: '`PROJECT_INDEX_STATE_DIR` と `state_dir` が無いときの状態の置き場の親'
-    notes: 環境変数で渡す。空の文字列か相対パスは未設定として扱う
+    constraints: 環境変数で渡す。空の文字列か相対パスは未設定として扱う
   - name: PROJECT_INDEX_PORT
     type: int
     required: false
     default: 端末の設定の `port`（既定 8786）
     description: 待ち受けのポート。設定の `port` より優先
-    notes: 環境変数で渡す
+    constraints: 環境変数で渡す
   - name: PROJECT_INDEX_PROMPTS_DIR
     type: str
     required: false
     default: クローンの直下の `content/prompts/`
     description: プロンプトの YAML を読むフォルダ
-    notes: 環境変数で渡す
+    constraints: 環境変数で渡す
   - name: PROJECT_INDEX_LOG_LEVEL
     type: "'DEBUG' | 'INFO' | 'WARNING' | 'ERROR' | 'CRITICAL'"
     required: false
     default: 端末の設定の `log_level`（既定 `INFO`）
     description: 出力するログのレベルの下限。端末の設定の `log_level` より優先
-    notes: 環境変数で渡す
+    constraints: 環境変数で渡す
 request_example: |-
   ```bash
   PROJECT_INDEX_CONFIG=/tmp/x/settings.yaml PROJECT_INDEX_PORT=8786 project-index serve
@@ -2030,32 +2053,55 @@ response:
     description: 待ち受けたアドレスと、配信している配信元の ID
   - name: エラーログ
     type: str
-    description: '検証に失敗した配信元ごとに `{id}: {キーのパス}: {理由}`。行に閉じる違反は、同じ書式で、その行だけを除外して配信を続けることを添える。その配信元の設定の `version` が古いときは、`project-index migrate --source` で移し替えられることも出す。`direct_commit.kinds[]` に `documents[]` に無い種類がある配信元は、配信を続け、直コミットだけを断ることを出す'
+    description: '検証に失敗した配信元の警告'
+    constraints: |-
+      検証に失敗した配信元ごとに `{id}: {キーのパス}: {理由}`。
+      行に閉じる違反は、同じ書式で、その行だけを除外して配信を続けることを添える。
+      その配信元の設定の `version` が古いときは、`project-index migrate --source` で移し替えられることも出す。
+      `direct_commit.kinds[]` に `documents[]` に無い種類がある配信元は、配信を続け、直コミットだけを断ることを出す。
   - name: 警告のログ
     type: str
-    description: 設定のバージョンが古い配信元の ID・設定のバージョン・サーバーが参照できるバージョン。配信元と documents の行ごとに、`metadata` に書いた列が無い文書の件数・管理用の YAML に無いファイル・ファイルが無い行（`missing_body_file`）・どの文書にも当たらない `related[].to`（`source` を持たない行）・2 つ以上の有効な documents の行が文書にするファイル・ID が先の文書と重なり配信から除外した文書が 0 件でなければ、その件数とパス。`alias_type` を持つ行の文書のエイリアスのキーの違反（文書のパスと内容）と、どの文書にも当たらない `nav` の `auto` の条件（タブと条件）。端末の設定の最上位の知らないキー（端末の設定のファイルとキーのパス）。`direct_commit.branch` を指すワークツリーが `worktrees[]` に無いこと（直コミットを断る）と、端末の設定の `sources[].direct_commit.kinds`・`sources[].direct_commit.write_api_kinds` の種類のうち配信元の `direct_commit.kinds[]` に無いもの。端末の設定の `sources[].direct_commit.write_api_config` が `true` で、配信元の設定の `direct_commit.config` が `true` でない配信元（配信元の設定の直コミットを断る）
+    description: 配信元と端末の設定の、起動を止めない警告
+    constraints: |-
+      設定のバージョンが古い配信元の ID・設定のバージョン・サーバーが参照できるバージョン。
+      配信元と documents の行ごとに、`metadata` に書いた列が無い文書の件数・管理用の YAML に無いファイル・ファイルが無い行（`missing_body_file`）・
+      どの文書にも当たらない `related[].to`（`source` を持たない行）・2 つ以上の有効な documents の行が文書にするファイル・ID が先の文書と重なり配信から除外した文書が 0 件でなければ、その件数とパス。
+      `alias_type` を持つ行の文書のエイリアスのキーの違反（文書のパスと内容）と、どの文書にも当たらない `nav` の `auto` の条件（タブと条件）。
+      端末の設定の最上位の知らないキー（端末の設定のファイルとキーのパス）。
+      `direct_commit.branch` を指すワークツリーが `worktrees[]` に無いこと（直コミットを断る）と、端末の設定の `sources[].direct_commit.kinds`・
+      `sources[].direct_commit.write_api_kinds` の種類のうち配信元の `direct_commit.kinds[]` に無いもの。
+      端末の設定の `sources[].direct_commit.write_api_config` が `true` で、
+      配信元の設定の `direct_commit.config` が `true` でない配信元（配信元の設定の直コミットを断る）
   - name: 終了コード
     type: int
     description: 起動できないとき 0 以外
-    notes: 待ち受けた後は停止の合図まで終わらない
+    constraints: 待ち受けた後は停止の合図まで終わらない
 exceptions:
   - name: なし（正常終了）
     condition: 待ち受けを始めた（検証に失敗した配信元があっても、その配信元を外して待ち受ける。行に閉じる違反はその行だけを除外する）
   - name: TerminalConfigInvalidError
-    condition: 端末の設定が無い・スキーマに違反する（最上位の知らないキーは違反にしない）
-    notes: '標準エラーに `{ファイル}: {キーのパス}: {理由}` を全て出し、終了コード 2 で終わる'
+    condition: |-
+      端末の設定が無い・スキーマに違反する（最上位の知らないキーは違反にしない）。
+      標準エラーに `{ファイル}: {キーのパス}: {理由}` を全て出し、終了コード 2 で終わる。
   - name: PortInUseError
-    condition: ポートで待ち受けられない
-    notes: 標準エラーにポートの番号と `PROJECT_INDEX_PORT` で変えられることを出し、終了コード 3 で終わる
+    condition: |-
+      ポートで待ち受けられない。
+      標準エラーにポートの番号と `PROJECT_INDEX_PORT` で変えられることを出し、終了コード 3 で終わる。
   - name: PromptInvalidError
-    condition: プロンプトの YAML（文書の MCP の instructions・文書の MCP と管理の MCP のツールの description）が無い・読めない・`schemas/prompt.schema.yaml` に違反する・Jinja2 として解釈できない
-    notes: '標準エラーに `{ファイル}: {キーのパス}: {理由}` を全て出し、待ち受けずに終了コード 4 で終わる。代わりの文は持たない'
+    condition: |-
+      プロンプトの YAML（文書の MCP の instructions・文書の MCP と管理の MCP のツールの description）が無い・
+      読めない・`schemas/prompt.schema.yaml` に違反する・Jinja2 として解釈できない。
+      標準エラーに `{ファイル}: {キーのパス}: {理由}` を全て出し、待ち受けずに終了コード 4 で終わる。代わりの文は持たない。
   - name: SourceNotServedError
-    condition: ある行の読み込みが例外で止まった後に、その行の配信元を指す要求が届いた
-    notes: 起動は止めず、要求に返す。残りの行は読み込み続ける。一時的な失敗の場合は、メッセージに自動で再試行することを含める
+    condition: |-
+      ある行の読み込みが例外で止まった後に、その行の配信元を指す要求が届いた。
+      起動は止めず、要求に返す。残りの行は読み込み続ける。一時的な失敗の場合は、メッセージに自動で再試行することを含める。
   - name: SourceLoadingError
-    condition: 要求が待つ配信元の読み込みが、制約「配信元の読み込みを待つ上限」までに終了しなかった
-    notes: 起動は止めず、要求に返却する。読み取り API・端末の設定の API・書き込みの API は 503 の problem+json にする。読み込み中の配信元の ID（`id` を持たない行は `sources[{n}]`）・上限値・設定のキーと、時間を空けて再実行することを添える
+    condition: |-
+      要求が待つ配信元の読み込みが、制約「配信元の読み込みを待つ上限」までに終了しなかった。
+      起動は止めず、要求に返却する。
+      読み取り API・端末の設定の API・書き込みの API は 503 の problem+json にする。
+      読み込み中の配信元の ID（`id` を持たない行は `sources[{n}]`）・上限値・設定のキーと、時間を空けて再実行することを添える。
 constraints:
   - item: 待ち受けのアドレス
     constraint: '`127.0.0.1`'
@@ -2064,124 +2110,341 @@ constraints:
     constraint: '`PROJECT_INDEX_PORT` → 端末の設定の `port` → 既定 8786 の順で決める'
     decided_by: NFR-1#requirements[待ち受けのポート]
   - item: 配信する入口
-    constraint: 読み取り API（`/sources`・`/settings/sources` の下）、文書の MCP `/mcp`（文書の MCP のツールの表のツール、instructions を持つ）、管理の MCP `/_admin/mcp`（管理の MCP のツールの表のツール、instructions を持たない）、SessionStart のフックが呼ぶ `POST /_admin/session-start`。`/mcp`・`/_admin/mcp` はスラッシュの有無によらず同じ MCP が応え、リダイレクトを挟まない
-    notes: プラグインの `.mcp.json` の接続先はスラッシュ無し。読み取り API のルートより先に MCP へ届け、POST が 405 にならないようにする
+    constraint: |-
+      読み取り API（`/sources`・`/settings/sources` の下）、文書の MCP `/mcp`（文書の MCP のツールの表のツール、instructions を持つ）、
+      管理の MCP `/_admin/mcp`（管理の MCP のツールの表のツール、instructions を持たない）、SessionStart のフックが呼ぶ `POST /_admin/session-start`。
+      `/mcp`・`/_admin/mcp` はスラッシュの有無によらず同じ MCP が応え、リダイレクトを挟まない。
+      プラグインの `.mcp.json` の接続先はスラッシュ無し。読み取り API のルートより先に MCP へ届け、POST が 405 にならないようにする。
   - item: 設定のマージ
     constraint: '`sources[].config` を上から順に読み、同じキーは後が優先、`documents[]` は `id` で行ごとに上書き・追加する'
   - item: タイムアウト
     constraint: 制限なし
   - item: 管理用の YAML の同期で比べる範囲
-    constraint: 管理用の YAML のフォルダの配下（下のフォルダを含む）のファイルから、管理用の YAML 自身と `SKIP_DIRS` を除いたもの
-    notes: 件数は配信元を受け取って求める関数で求め、配信元の状態には持たない。再読み込みのときも同じ関数で求め直す
+    constraint: |-
+      管理用の YAML のフォルダの配下（下のフォルダを含む）のファイルから、管理用の YAML 自身と `SKIP_DIRS` を除いたもの。
+      件数は配信元を受け取って求める関数で求め、配信元の状態には持たない。再読み込みのときも同じ関数で求め直す。
   - item: 設定・スキーマ・スクリプトの読み元
-    constraint: 'Git の配信元は、ディスクの `project-index.yaml` から `default_ref` だけを読み（ディスクに無いか読めないときは既定の `develop`）、`project-index.yaml`・`documents[].schema` のスキーマ・`validators`・`converters` のスクリプトを `default_ref` から読む（`generators` は書き込み先のワークツリーのスクリプトで動く）。要求ごとに `default_ref` の commit を確かめ、変わっていれば配信元を組み立て直す（再試行中の配信元は、制約「再試行中の契機」のとおり）。Git でない配信元と、端末の設定の行が `storage.type: disk` の配信元は、ディスクの設定・スキーマ・スクリプトを読み、`default_ref`・リポジトリの直下・メインのリポジトリを求めない。先頭の設定が `default_ref` に無く、`git check-ignore` で無視されていれば、先頭の設定はディスクから読み、スキーマとスクリプトは `default_ref` から読む。無視されていなければ `config[0]` の `{default_ref} に {パス} がありません` で配信しない'
-    notes: '`worktree` の引数で作業ツリー・ワークツリーを指して読むときは、そのフォルダの設定とスクリプトを使う。そのフォルダに無く、無視されている設定のファイルは、クローン本体のディスクのファイルを使う'
+    constraint: |-
+      Git の配信元は、ディスクの `project-index.yaml` から `default_ref` だけを読み（ディスクに無いか読めないときは既定の `develop`）、`project-index.yaml`・
+      `documents[].schema` のスキーマ・`validators`・`converters` のスクリプトを `default_ref` から読む（`generators` は書き込み先のワークツリーのスクリプトで動く）。
+      要求ごとに `default_ref` の commit を確かめ、変わっていれば配信元を組み立て直す（再試行中の配信元は、制約「再試行中の契機」のとおり）。
+      Git でない配信元と、端末の設定の行が `storage.type: disk` の配信元は、ディスクの設定・スキーマ・スクリプトを読み、`default_ref`・リポジトリの直下・メインのリポジトリを求めない。
+      先頭の設定が `default_ref` に無く、`git check-ignore` で無視されていれば、先頭の設定はディスクから読み、スキーマとスクリプトは `default_ref` から読む。
+      無視されていなければ `config[0]` の `{default_ref} に {パス} がありません` で配信しない。
+      `worktree` の引数で作業ツリー・ワークツリーを指して読むときは、そのフォルダの設定とスクリプトを使う。そのフォルダに無く、無視されている設定のファイルは、クローン本体のディスクのファイルを使う。
   - item: paths の基準のフォルダ
-    constraint: '配信元の設定の `paths_base` を設定ファイル（`config` の先頭）のフォルダから解き、`documents[].paths` をそのフォルダから解く。返却する文書のパスと `exclude[]`・管理用の YAML の同期のパスも基準のフォルダからの相対パスにする。`paths_base` を省くと設定ファイルのフォルダ。`documents[].schema`・`validators`・`converters`・`generators` などのほかの相対パス、`scope.write` の既定、作業中の配信元の判定は設定ファイルのフォルダで解く。Git の配信元は `default_ref` の commit からも基準のフォルダからの相対パスで参照する'
-    notes: '`paths_base` の検証は配信元の検査の制約「paths の基準のフォルダの検証」と同じ。`worktree` で参照するときは、ワークツリーの中の同じ相対位置を基準のフォルダにする'
+    constraint: |-
+      配信元の設定の `paths_base` を設定ファイル（`config` の先頭）のフォルダから解き、`documents[].paths` をそのフォルダから解く。
+      返却する文書のパスと `exclude[]`・管理用の YAML の同期のパスも基準のフォルダからの相対パスにする。
+      `paths_base` を省くと設定ファイルのフォルダ。
+      `documents[].schema`・`validators`・`converters`・`generators` などのほかの相対パス、`scope.write` の既定、作業中の配信元の判定は設定ファイルのフォルダで解く。
+      Git の配信元は `default_ref` の commit からも基準のフォルダからの相対パスで参照する。
+      `paths_base` の検証は配信元の検査の制約「paths の基準のフォルダの検証」と同じ。`worktree` で参照するときは、ワークツリーの中の同じ相対位置を基準のフォルダにする。
   - item: 端末の設定の知らないキー
-    constraint: 端末の設定の最上位の、スキーマの `properties` に無いキーは違反にせず、値を使わずに無視する。キーのパスを読み込みの結果に持ち、警告のログ・引数なしの `describe` の `warnings`・端末の設定の API の応答の `warnings` で返却する。`sources[]` の行と `scope` の知らないキーは今どおり違反にする
+    constraint: |-
+      端末の設定の最上位の、スキーマの `properties` に無いキーは違反にせず、値を使わずに無視する。
+      キーのパスを読み込みの結果に持ち、警告のログ・引数なしの `describe` の `warnings`・端末の設定の API の応答の `warnings` で返却する。
+      `sources[]` の行と `scope` の知らないキーは今どおり違反にする。
   - item: 端末の設定と状態の置き場
-    constraint: 端末の設定は `PROJECT_INDEX_CONFIG`、無ければ `${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml`。状態の置き場は `PROJECT_INDEX_STATE_DIR` → 端末の設定の `state_dir` → `${XDG_STATE_HOME:-~/.local/state}/project-index` の順。ログの置き場は端末の設定の `log_dir`、無ければ決めた状態の置き場の `logs`。`XDG_CONFIG_HOME`・`XDG_STATE_HOME` が空の文字列か相対パスなら未設定として扱う
-    notes: 環境変数が端末の設定より先に有効になる並びは `PROJECT_INDEX_CONFIG`・`PROJECT_INDEX_PORT` と同じ。相対パスの扱いは XDG Base Directory Specification に従う。セッション開始のフックも同じ規則で端末の設定のパスを決める
+    constraint: |-
+      端末の設定は `PROJECT_INDEX_CONFIG`、無ければ `${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml`。
+      状態の置き場は `PROJECT_INDEX_STATE_DIR` → 端末の設定の `state_dir` → `${XDG_STATE_HOME:-~/.local/state}/project-index` の順。
+      ログの置き場は端末の設定の `log_dir`、無ければ決めた状態の置き場の `logs`。
+      `XDG_CONFIG_HOME`・`XDG_STATE_HOME` が空の文字列か相対パスなら未設定として扱う。
+      環境変数が端末の設定より先に有効になる並びは `PROJECT_INDEX_CONFIG`・`PROJECT_INDEX_PORT` と同じ。
+      相対パスの扱いは XDG Base Directory Specification に従う。
+      セッション開始のフックも同じ規則で端末の設定のパスを決める。
   - item: ワークツリーの数え方
-    constraint: '`worktrees[]` の相対パスは、`git rev-parse --git-common-dir` の親（メインのリポジトリの直下）から数える。`storage.type: disk` の配信元は `worktrees[]` を使用しない'
+    constraint: |-
+      `worktrees[]` の相対パスは、`git rev-parse --git-common-dir` の親（メインのリポジトリの直下）から数える。
+      `storage.type: disk` の配信元は `worktrees[]` を使用しない。
   - item: MCP の文の出どころ
-    constraint: '文書の MCP の instructions（`kind: instructions`）と、文書の MCP・管理の MCP のツールごとの description（`kind: tool`）を、起動のときにプロンプトの YAML から読んで描画する。コードは文を持たない。instructions は 4,096 字以内'
-    notes: ツールの名前・引数・返り値は変えない。YAML を書き換えたときは再起動で効かせる。instructions の配信元と使う場面の一覧は、下の「instructions の配信元と使う場面の一覧」のとおり接続ごとに描画する
+    constraint: |-
+      文書の MCP の instructions（`kind: instructions`）と、
+      文書の MCP・管理の MCP のツールごとの description（`kind: tool`）を、起動のときにプロンプトの YAML から読んで描画する。
+      コードは文を持たない。
+      instructions は 4,096 字以内。
+      ツールの名前・引数・返り値は変えない。YAML を書き換えたときは再起動で効かせる。instructions の配信元と使う場面の一覧は、下の「instructions の配信元と使う場面の一覧」のとおり接続ごとに描画する。
   - item: instructions の配信元と使う場面の一覧
-    constraint: '文書の MCP の `initialize`・`server/discover`（2026-07-28 版）のたびに、配信元の一覧の今のキャッシュ（`registry.served()`）から、`when` を持つ配信元を端末の設定の `sources[]` の順に並べ、ID と `when` の 1 行目をプロンプトの YAML（`mcp/project-index/instructions`）の一覧の部品で描画して、instructions の末尾に加える。描画は lowlevel の `Server` の `create_initialization_options` の上書きと、`add_request_handler` での `server/discover` の置き換えで行い、どちらの中でも Git を呼ばない。応答の後に、並べた配信元ごとの `default_ref` の commit の確認と、変わっていたときの組み立て直しを裏のスレッドで実行する（引数なしの `describe` と同じ。配信元ごとに走っている確認があれば新しく実行しない）。組み立て直した配信元はキャッシュに差し替わり、次の `initialize` がキャッシュを再読み込みして描画する。instructions 全体が 4,096 字を超えるときは、端末の設定の順に収まる配信元まで載せ、載せなかった件数と `describe(outside_scope: true)` の案内を添える。`when` を持つ配信元が無いときは一覧の部品を描画しない'
-    notes: 'instructions は接続の時点で作業場所（`cwd`）を受け取らないため、`scope`・`outside_read` で絞らない。`initialize` は配信元の読み込みを待たない（待ち受けまでの順番）ため、読み込み中に届いた `initialize` の一覧は読み込み済みの配信元だけになる。一覧と案内の文はプロンプトの YAML が持ち、コードは値（ID・`when` の 1 行目・載せなかった件数）だけを渡す。mcp 2.3.0 の `initialize` は読み取りのループの中で同期に実行され、`create_initialization_options()` で `Server.instructions` を読む。`initialize` の中で確認・組み立て直しをすると、/mnt/c で確認が 1 件 0.4〜1.0 秒、組み立て直しが 1 件 15〜27 秒、同じプロセスのほかの要求ごと止まる（2026-11-13 の実測）'
+    constraint: |-
+      文書の MCP の `initialize`・`server/discover`（2026-07-28 版）のたびに、`when` を持つ配信元の一覧を instructions の末尾に加える。
+
+      - 配信元の一覧の今のキャッシュ（`registry.served()`）を使用し、端末の設定の `sources[]` の順に並べる
+      - ID と `when` の 1 行目を、プロンプトの YAML（`mcp/project-index/instructions`）の一覧の部品で描画する
+
+      描画は lowlevel の `Server` の `create_initialization_options` の上書きと、
+      `add_request_handler` での `server/discover` の置き換えで行い、どちらの中でも Git を呼ばない。
+      応答の後に、並べた配信元ごとの `default_ref` の commit の確認と、変わっていたときの組み立て直しを裏のスレッドで実行する（引数なしの `describe` と同じ。配信元ごとに走っている確認があれば新しく実行しない）。
+      組み立て直した配信元はキャッシュに差し替わり、次の `initialize` がキャッシュを再読み込みして描画する。
+      instructions 全体が 4,096 字を超えるときは、端末の設定の順に収まる配信元まで載せ、載せなかった件数と `describe(outside_scope: true)` の案内を添える。
+      `when` を持つ配信元が無いときは一覧の部品を描画しない。
+      instructions は接続の時点で作業場所（`cwd`）を受け取らないため、`scope`・`outside_read` で絞らない。
+      `initialize` は配信元の読み込みを待たない（待ち受けまでの順番）ため、読み込み中に届いた `initialize` の一覧は読み込み済みの配信元だけになる。
+      一覧と案内の文はプロンプトの YAML が持ち、コードは値（ID・`when` の 1 行目・載せなかった件数）だけを渡す。
+      mcp 2.3.0 の `initialize` は読み取りのループの中で同期に実行され、`create_initialization_options()` で `Server.instructions` を読む。
+      `initialize` の中で確認・組み立て直しをすると、/mnt/c で確認が 1 件 0.4〜1.0 秒、組み立て直しが 1 件 15〜27 秒、同じプロセスのほかの要求ごと止まる（2026-11-13 の実測）。
   - item: 待ち受けまでの順番
-    constraint: 端末の設定・ポート・プロンプトの YAML を確かめたら待ち受けを始め、配信元の読み込み（`registry.reload`）とその後の検査（管理用の YAML の同期・エイリアスのキー・`nav` の警告）を待ち受けの裏で流す。配信元を使う要求は、その配信元の読み込みが終わるまで待ってから答える（配信元の読み込みの単位）。検査は待たない
+    constraint: |-
+      端末の設定・ポート・プロンプトの YAML を確かめたら待ち受けを始め、配信元の読み込み（`registry.reload`）とその後の検査（管理用の YAML の同期・エイリアスのキー・`nav` の警告）を待ち受けの裏で流す。
+      配信元を使う要求は、その配信元の読み込みが終わるまで待ってから答える（配信元の読み込みの単位）。
+      検査は待たない。
+      MCP の初期化・ツールの一覧、管理の MCP の `status`、`POST /_admin/session-start` は読み込みを待たずに答える（`status` は読み込み中であることを返す）。
+      ある行の読み込みが例外で止まったときの扱いは、配信元の読み込みの単位の notes。
     decided_by: NFR-1#requirements[起動から接続を受け付けるまでの時間]
-    notes: MCP の初期化・ツールの一覧、管理の MCP の `status`、`POST /_admin/session-start` は読み込みを待たずに答える（`status` は読み込み中であることを返す）。ある行の読み込みが例外で止まったときの扱いは、配信元の読み込みの単位の notes
   - item: 配信元の読み込みの単位
-    constraint: 配信元は端末の設定の行ごとに、同時に読み込む行の数まで並列に読み込み、読み込み終えた行から配信を始める。読み込みの遅い行は、ほかの行の読み込みを止めない。文書の MCP と読み取り API の要求は、要求が指す配信元の行の読み込みだけを、制約「配信元の読み込みを待つ上限」まで待つ。待っている要求が指す行は、まだ読み始めていない行のうち端末の設定の順より先に読み始める。検査は全ての行を読み込んだ後に行ごとに実行し、行の読み込みも要求も検査を待たない
-    notes: 指す配信元は、`source` の ID（`"*"` は全ての行）、`source` を省いたときは作業場所が端末の設定の `scope` に該当する行（どの行の `scope` にも該当しないときは全ての行。ワークツリーの照合は配信元を読み込むまでできない）。ID を持たない行は、読み込むまで ID が決まらないため、ID で指す要求はその行の読み込みも待つ。`describe` の作業範囲の外の一覧と、画面の設定の API、管理の MCP の `status` 以外のツールは全ての行の読み込みを待つ。`status` の `loading` は全ての行を読み込むまで `true` で、`sync` は検査が済んだ行から埋まる。ある行の読み込みが例外で止まったときはエラーログに残し、その行を配信しないままその行の待ちを解いて、残りの行を読み込み続ける。その行は `status` で `not_served`（`errors` に読み込みの失敗の理由）になり、その行を指す要求は `SourceNotServedError` を返す。`id` を持たない行は ID が決まらないため `sources[{n}]` の ID で `not_served` にする
+    constraint: |-
+      配信元は端末の設定の行ごとに、同時に読み込む行の数まで並列に読み込み、読み込み終えた行から配信を始める。
+      読み込みの遅い行は、ほかの行の読み込みを止めない。
+      文書の MCP と読み取り API の要求は、要求が指す配信元の行の読み込みだけを、制約「配信元の読み込みを待つ上限」まで待つ。
+      待っている要求が指す行は、まだ読み始めていない行のうち端末の設定の順より先に読み始める。
+      検査は全ての行を読み込んだ後に行ごとに実行し、行の読み込みも要求も検査を待たない。
+      指す配信元は、`source` の ID（`"*"` は全ての行）、
+      `source` を省いたときは作業場所が端末の設定の `scope` に該当する行（どの行の `scope` にも該当しないときは全ての行。ワークツリーの照合は配信元を読み込むまでできない）。
+      ID を持たない行は、読み込むまで ID が決まらないため、ID で指す要求はその行の読み込みも待つ。
+      `describe` の作業範囲の外の一覧と、画面の設定の API、管理の MCP の `status` 以外のツールは全ての行の読み込みを待つ。
+      `status` の `loading` は全ての行を読み込むまで `true` で、`sync` は検査が済んだ行から埋まる。
+      ある行の読み込みが例外で止まったときはエラーログに残し、その行を配信しないままその行の待ちを解いて、残りの行を読み込み続ける。
+      その行は `status` で `not_served`（`errors` に読み込みの失敗の理由）になり、その行を指す要求は `SourceNotServedError` を返す。
+      `id` を持たない行は ID が決まらないため `sources[{n}]` の ID で `not_served` にする。
   - item: ほかの配信元のスキーマの参照
     constraint: '`documents[].schema` でほかの配信元を指す行は、配信元の検査の制約「ほかの配信元のスキーマの参照」のとおりに読む'
   - item: 参照先が見つからない配信元
     constraint: 参照先のスキーマを読めない行は、`documents[{番号}].schema` の違反として制約「行に閉じる違反」のとおりその行だけを配信から除外し、エラーログに残す（違反の条件は配信元の検査と同じ）
   - item: リビジョンの先の書き出し
-    constraint: 全ての行の読み込みの後に、検査の終了を待たずに Git の配信元ごとに `default_ref` の commit を裏のスレッドで書き出す。`reload`・端末の設定の保存の後と、`default_ref` が進んで配信元を組み立て直した後も同じく書き出す。待ち受け・配信元の読み込み・要求は書き出しを待たない。文書の一覧・文書の取得・語での検索・配信元の設定の取得と、文書の MCP のリビジョンの読み込みは、書き出しを使用せずに commit の blob から読み込む。書き出しは、commit のフォルダが要るスクリプトの実行などで使用する
-    notes: 書き出しが `git archive` の待ち時間の上限を超えたときは警告のログに残して止め、配信元は配信し続ける。commit のフォルダが要る次の処理が書き出し直す。書き出しの最中かは管理の MCP の `status` の `exporting` で返す
+    constraint: |-
+      全ての行の読み込みの後に、検査の終了を待たずに Git の配信元ごとに `default_ref` の commit を裏のスレッドで書き出す。
+      `reload`・端末の設定の保存の後と、`default_ref` が進んで配信元を組み立て直した後も同じく書き出す。
+      待ち受け・配信元の読み込み・要求は書き出しを待たない。
+      文書の一覧・文書の取得・語での検索・配信元の設定の取得と、文書の MCP のリビジョンの読み込みは、書き出しを使用せずに commit の blob から読み込む。
+      書き出しは、commit のフォルダが要るスクリプトの実行などで使用する。
+      書き出しが `git archive` の待ち時間の上限を超えたときは警告のログに残して止め、配信元は配信し続ける。
+      commit のフォルダが要る次の処理が書き出し直す。
+      書き出しの最中かは管理の MCP の `status` の `exporting` で返す。
   - item: 読み書きの方法
-    constraint: 端末の設定の行の `storage.type`（`git`・`disk`）で決める。省略すると、配信元のフォルダが Git の作業ツリーの中なら `git`、外なら `disk`。Git の作業ツリーの外部のフォルダに `git` を指定した行は、その配信元だけを配信せず、エラーログに `sources[{添字}].storage.type` とフォルダが Git の作業ツリーの中に無い理由を残す
-    notes: 端末の設定のスキーマの違反（プロセスを止める）ではなく、配信元の検証の失敗として扱う
+    constraint: |-
+      端末の設定の行の `storage.type`（`git`・`disk`）で決める。
+      省略すると、配信元のフォルダが Git の作業ツリーの中なら `git`、外なら `disk`。
+      Git の作業ツリーの外部のフォルダに `git` を指定した行は、その配信元だけを配信せず、エラーログに `sources[{添字}].storage.type` とフォルダが Git の作業ツリーの中に無い理由を残す。
+      端末の設定のスキーマの違反（プロセスを止める）ではなく、配信元の検証の失敗として扱う。
   - item: 裏の処理の譲り方
-    constraint: 裏の検査は 1 本のスレッドで配信元を順に行い、裏のリビジョンの書き出しも 1 本のスレッドで行う。裏の処理の 1 件（検査は文書のファイル 1 件、書き出しは commit 1 件）とその後の休みは、検査と書き出しのどちらか 1 つだけが行う。1 件ごとに、文書の MCP と読み取り API の要求に応答している最中かを確認し、応答の最中ならその 1 件にかかった時間の 9 倍だけ休んでから次へ進む。これで、裏の処理の全体が使用する時間を 1 割に抑える。応答の最中でなければ休まない。起動・再読み込みの配信元の行の読み込みも、要求が待っている行を除き、文書の行ごとのスキーマの検証（`documents[].schema`）と種類のスキーマの読み込みを 1 件にして同じ関所で休む。行の読み込みでは、配信元の読み込みを待っている要求も応答の最中として数える。休んでいる行を要求が待ち始めた場合は、その行の休みを終えて進める。ワークツリーの初めての読み込みも、応答の最中として数える
-    notes: 裏の検査と要求は 1 つのプロセスの中で GIL を取り合う。休む間は GIL を手放すため、要求の処理に CPU を回せる。1 割は、起動の直後の画面の 1 回目の上限（裏の検査を止めた計測に余裕を足した値）のうち、余裕の割合が最も小さい ai-monitor（23.3 / 21.0 秒で 11%）を超えない値。応答が絶えない間も休みは有限なので、裏の検査と書き出しは止まらずに済むが、応答が絶えない間は最大でおよそ 10 倍の時間がかかる。済むまで管理の MCP の `status` の `checking`・`exporting` は `true`。裏の書き出しは検査の終了を待たずに始めるため（リビジョンの先の書き出し）、検査が延びても書き出しの開始は遅れない
+    constraint: |-
+      裏の検査は 1 本のスレッドで配信元を順に行い、裏のリビジョンの書き出しも 1 本のスレッドで行う。
+      裏の処理の 1 件（検査は文書のファイル 1 件、書き出しは commit 1 件）とその後の休みは、検査と書き出しのどちらか 1 つだけが行う。
+      1 件ごとに、文書の MCP と読み取り API の要求に応答している最中かを確認し、応答の最中ならその 1 件にかかった時間の 9 倍だけ休んでから次へ進む。
+      これで、裏の処理の全体が使用する時間を 1 割に抑える。
+      応答の最中でなければ休まない。
+      起動・再読み込みの配信元の行の読み込みも、要求が待っている行を除き、文書の行ごとのスキーマの検証（`documents[].schema`）と種類のスキーマの読み込みを 1 件にして同じ関所で休む。
+      行の読み込みでは、配信元の読み込みを待っている要求も応答の最中として数える。
+      休んでいる行を要求が待ち始めた場合は、その行の休みを終えて進める。
+      ワークツリーの初めての読み込みも、応答の最中として数える。
+      裏の検査と要求は 1 つのプロセスの中で GIL を取り合う。
+      休む間は GIL を手放すため、要求の処理に CPU を回せる。
+      1 割は、起動の直後の画面の 1 回目の上限（裏の検査を止めた計測に余裕を足した値）のうち、余裕の割合が最も小さい ai-monitor（23.3 / 21.0 秒で 11%）を超えない値。
+      応答が絶えない間も休みは有限なので、裏の検査と書き出しは止まらずに済むが、応答が絶えない間は最大でおよそ 10 倍の時間がかかる。
+      済むまで管理の MCP の `status` の `checking`・`exporting` は `true`。
+      裏の書き出しは検査の終了を待たずに始めるため（リビジョンの先の書き出し）、検査が延びても書き出しの開始は遅れない。
   - item: YAML の読み込み
-    constraint: 文書・配信元の設定・スキーマの YAML は、ruamel.yaml.clib の C の解析（`YAML(typ="safe", pure=False)`）で読み、`YAMLError` のときだけ pure で読み直す。値の解決はどちらも ruamel.yaml の YAML 1.2。起動のときに C の解析を使用できなければ、警告のログを 1 行残して pure で動き続ける
-    notes: 往復編集の読み書き（rt）は今どおり pure。C で読めない入力と値が変わる入力は外部ライブラリの設計書の制限事項
+    constraint: |-
+      文書・配信元の設定・スキーマの YAML は、ruamel.yaml.clib の C の解析（`YAML(typ="safe", pure=False)`）で読み、`YAMLError` のときだけ pure で読み直す。
+      値の解決はどちらも ruamel.yaml の YAML 1.2。
+      起動のときに C の解析を使用できなければ、警告のログを 1 行残して pure で動き続ける。
+      往復編集の読み書き（rt）は今どおり pure。C で読めない入力と値が変わる入力は外部ライブラリの設計書の制限事項。
   - item: スキーマの読み込みの使い回し
-    constraint: 配信元の行の読み込みは、ほかの配信元のスキーマの参照を読み込んだ結果を、参照先のリビジョンを commit に解いた後の、参照先の配信元・commit・パスの組ごとに、JSON Schema として正しいかの検査の結果をスキーマの内容のハッシュごとに、行と組み立て直しをまたいで使い回す。参照先のブランチが進むと解いた commit が変わるため、組み立て直しは進んだ後のスキーマを読み込む
-    notes: 多くの配信元が knowledge の同じスキーマを参照するため、行の読み込みの CPU の大半（スキーマの読み込みと `check_schema`）を省ける
+    constraint: |-
+      配信元の行の読み込みは、ほかの配信元のスキーマの参照を読み込んだ結果を、
+      参照先のリビジョンを commit に解いた後の、参照先の配信元・commit・パスの組ごとに、JSON Schema として正しいかの検査の結果をスキーマの内容のハッシュごとに、行と組み立て直しをまたいで使い回す。
+      参照先のブランチが進むと解いた commit が変わるため、組み立て直しは進んだ後のスキーマを読み込む。
+      多くの配信元が knowledge の同じスキーマを参照するため、行の読み込みの CPU の大半（スキーマの読み込みと `check_schema`）を省ける。
   - item: 組み込みの配信元
-    constraint: '`sources[]` に id `project-index` の行が無いときだけ、`clone` の `project-index.yaml` の `guide`・`agent_flow`・`flowchart` の行を id `project-index` の配信元として文書の MCP に加える。読み書きは `disk`、`scope.read`・`scope.write` は空、`outside_read` は `true` にする。取り出した行は、`schema` を `clone` の `schemas/builtin-document.schema.yaml` に差し替え、`validators`・`converter`・`after_write` を除く。`project-index.yaml` か 3 つの行のどれかが無い場合と、取り出した行のどれかに違反がある場合（スキーマのファイルが無いなど）は、組み込みの配信元を加えず、無いファイル・無い行の ID・違反の理由のいずれかを警告のログに残す。読み取り API・管理の MCP の配信元の一覧には含めない。`reload` で端末の設定を読み直したときも同じ判定をする'
-    notes: knowledge の配信元を登録していない端末でもスキーマを解決できるように、クローンが持つスキーマに差し替える。`documents[].schema` は必須で、省いた行は配信元に及ぶ違反になるため、行から除かずに差し替える。同梱するスキーマは、`id` を必須にし、ほかのキーを制限しない。文書の検査は knowledge のスキーマを持つ配信元 `project-index` の側で済んでいるため、読み取りだけの組み込みの配信元では再度検査しない。このため `search_docs` の条件に使用できる項目は、共通のメタデータ・`body`・`*`・計算項目のみになる。`validators`・`converter`・`after_write` は、組み込みの配信元が持たないスクリプトの ID を指すため除く。`scope` が空のため常に作業範囲の外（参考）として参照し、書き込みは読み取りだけの配信元と同じエラーになる
+    constraint: |-
+      `sources[]` に id `project-index` の行が無いときだけ、
+      `clone` の `project-index.yaml` の `guide`・`agent_flow`・`flowchart` の行を id `project-index` の配信元として文書の MCP に加える。
+      読み書きは `disk`、`scope.read`・`scope.write` は空、`outside_read` は `true` にする。
+      取り出した行は、`schema` を `clone` の `schemas/builtin-document.schema.yaml` に差し替え、`validators`・`converter`・`after_write` を除く。
+      `project-index.yaml` か 3 つの行のどれかが無い場合と、取り出した行のどれかに違反がある場合（スキーマのファイルが無いなど）は、組み込みの配信元を加えず、
+      無いファイル・無い行の ID・違反の理由のいずれかを警告のログに残す。
+      読み取り API・管理の MCP の配信元の一覧には含めない。
+      `reload` で端末の設定を読み直したときも同じ判定をする。
+      knowledge の配信元を登録していない端末でもスキーマを解決できるように、クローンが持つスキーマに差し替える。
+      `documents[].schema` は必須で、省いた行は配信元に及ぶ違反になるため、行から除かずに差し替える。
+      同梱するスキーマは、`id` を必須にし、ほかのキーを制限しない。
+      文書の検査は knowledge のスキーマを持つ配信元 `project-index` の側で済んでいるため、読み取りだけの組み込みの配信元では再度検査しない。
+      このため `search_docs` の条件に使用できる項目は、共通のメタデータ・`body`・`*`・計算項目のみになる。
+      `validators`・`converter`・`after_write` は、組み込みの配信元が持たないスクリプトの ID を指すため除く。
+      `scope` が空のため常に作業範囲の外（参考）として参照し、書き込みは読み取りだけの配信元と同じエラーになる。
   - item: 管理の MCP の実行スロット
-    constraint: 管理の MCP のツールは、文書の MCP・読み取り API と別の専用の実行スロットで動かす。文書の MCP・読み取り API の実行スロットが埋まっていても、管理の MCP の要求は待たない
+    constraint: |-
+      管理の MCP のツールは、文書の MCP・読み取り API と別の専用の実行スロットで動かす。文書の MCP・読み取り API の実行スロットが埋まっていても、管理の MCP の要求は待たない。
+      専用の実行スロットの本数は非機能要件の決定値。`restart` の停止の待ちは今どおり処理中の要求を待つ。
     decided_by: NFR-1#requirements[管理の MCP の実行スロットの数]
-    notes: 専用の実行スロットの本数は非機能要件の決定値。`restart` の停止の待ちは今どおり処理中の要求を待つ
   - item: 稼働中の記録
-    constraint: 文書の MCP・読み取り API・書き込みの後の通知の判定の要求ごとに、ツール・配信元・実行スロットの待ち・排他の待ち・処理の時間・要求の中でたどったファイルのキャッシュの件数・結果（`ok`・処理が失敗した `error`・応答の前に呼び出し元が接続を切断した `cancelled`）を INFO の 1 行でログに残す。あわせて、実行中・待ち中の処理の数・RSS・キャッシュの大きさの合計と補正した上限を、決定値の間隔ごとに INFO の 1 行でログに残し、同じ行の `extra` の項目 `cache` に、キャッシュの種類と配信元ごとの件数と大きさを出力する（書式は制約「キャッシュの内訳の書式」）
+    constraint: |-
+      文書の MCP・読み取り API・書き込みの後の通知の判定の要求ごとに、ツール・配信元・実行スロットの待ち・
+      排他の待ち・処理の時間・要求の中でたどったファイルのキャッシュの件数・結果（`ok`・処理が失敗した `error`・応答の前に呼び出し元が接続を切断した `cancelled`）を INFO の 1 行でログに残す。
+      あわせて、実行中・待ち中の処理の数・RSS・キャッシュの大きさの合計と補正した上限を、決定値の間隔ごとに INFO の 1 行でログに残し、
+      同じ行の `extra` の項目 `cache` に、キャッシュの種類と配信元ごとの件数と大きさを出力する（書式は制約「キャッシュの内訳の書式」）。
+      ログだけで劣化の始まりと詰まった処理を指せるようにする（PR #236 の要件 No.4）。
     decided_by: NFR-1#requirements[稼働中の記録の間隔]
-    notes: 'ログだけで劣化の始まりと詰まった処理を指せるようにする（PR #236 の要件 No.4）'
   - item: 文書の MCP・読み取り API の実行スロット
-    constraint: 文書の MCP・読み取り API の要求の処理は、asyncio の既定の実行スロットでなく、専用の実行スロットで動かす。停止・再起動は、終わらない専用の実行スロットのスレッドの終了を待たない。再起動は `os.execv`、停止（再起動の要求が無い終了）は、uvicorn の停止の後にログを閉じてから `os._exit` で終え、インタープリタの終了の待ちを通らない
+    constraint: |-
+      文書の MCP・読み取り API の要求の処理は、asyncio の既定の実行スロットでなく、専用の実行スロットで動かす。
+      停止・再起動は、終わらない専用の実行スロットのスレッドの終了を待たない。
+      再起動は `os.execv`、停止（再起動の要求が無い終了）は、uvicorn の停止の後にログを閉じてから `os._exit` で終え、インタープリタの終了の待ちを通らない。
+      `asyncio.Runner.close` は既定の実行スロットのスレッドの終了を `THREAD_JOIN_TIMEOUT`（300 秒）まで待つ。
+      専用の `ThreadPoolExecutor` は `Runner.close` では待たないが、
+      インタープリタの終了（`threading._register_atexit` の `_python_exit`）で上限なく待つため、停止も `os._exit` で終える。
+      `atexit` に登録した後片付けは無い（`src/project_index` に `atexit` の登録が無い）。
+      追加するときは `os._exit` の前に呼ぶ。
     decided_by: NFR-1#requirements[文書の MCP の実行スロットの数]
-    notes: '`asyncio.Runner.close` は既定の実行スロットのスレッドの終了を `THREAD_JOIN_TIMEOUT`（300 秒）まで待つ。専用の `ThreadPoolExecutor` は `Runner.close` では待たないが、インタープリタの終了（`threading._register_atexit` の `_python_exit`）で上限なく待つため、停止も `os._exit` で終える。`atexit` に登録した後片付けは無い（`src/project_index` に `atexit` の登録が無い）。追加するときは `os._exit` の前に呼ぶ'
   - item: SQLite の表の行
-    constraint: '`documents[].sqlite` のキーの型とファイルの行のキーとの併記は、配信元の設定の検証で違反にする。ファイル・表・列の欠けは配信元を止めず、その行だけ文書を持たずに警告にする。行は最初の取得で読み込み、起動の待ち受けまでの時間に含めない'
+    constraint: |-
+      `documents[].sqlite` のキーの型とファイルの行のキーとの併記は、配信元の設定の検証で違反にする。
+      ファイル・表・列の欠けは配信元を止めず、その行だけ文書を持たずに警告にする。
+      行は最初の取得で読み込み、起動の待ち受けまでの時間に含めない。
   - item: 衝突したときのスクリプトの検証
-    constraint: '端末の設定の `sources[].direct_commit.on_conflict` は `command` を 1 要素以上の文字列の並びで持つ。違反した行は、端末の設定のほかの違反と同じくその配信元を配信から除外し、`{id}: direct_commit.on_conflict.command: {理由}` をエラーログに出す。コマンドが実行できるかは起動時に確認せず、衝突したときの実行の失敗として返却する'
+    constraint: |-
+      端末の設定の `sources[].direct_commit.on_conflict` は `command` を 1 要素以上の文字列の並びで持つ。
+      違反した行は、端末の設定のほかの違反と同じくその配信元を配信から除外し、`{id}: direct_commit.on_conflict.command: {理由}` をエラーログに出す。
+      コマンドが実行できるかは起動時に確認せず、衝突したときの実行の失敗として返却する。
   - item: 書き込みの後の通知の判定の子プロセス
-    constraint: '`POST /_admin/post-write` の範囲と行の有無の判定は、文書の MCP・読み取り API・管理の MCP の実行スロットを使用せず、起動の際に始める専用の子プロセスで動かす。待ち受けの開始は、子プロセスの準備の完了を待たない。停止・再起動では、判定の完了を待たずに子プロセスを終了し、残さない。索引のサーバーが `SIGKILL` などで後片付けをせずに終了した場合は、子プロセスが親の終了を検知して自身で終了する'
+    constraint: |-
+      `POST /_admin/post-write` の範囲と行の有無の判定は、文書の MCP・読み取り API・管理の MCP の実行スロットを使用せず、起動の際に始める専用の子プロセスで動かす。
+      待ち受けの開始は、子プロセスの準備の完了を待たない。
+      停止・再起動では、判定の完了を待たずに子プロセスを終了し、残さない。
+      索引のサーバーが `SIGKILL` などで後片付けをせずに終了した場合は、子プロセスが親の終了を検知して自身で終了する。
     decided_by: NFR-1#requirements[書き込みの後の通知の判定の子プロセスの数]
   - item: 行に閉じる違反
-    constraint: 配信元の設定の検証の違反のうち、配信元の設定のスキーマの違反（`documents[]` の行の構造を含む）・ID の重なり・`paths_base` の違反は配信元に及ぶ違反とし、今までどおり配信元を配信しない。それ以外の `documents[{番号}]` の下の違反は全て行に閉じる違反とし、その行を除いた配信元の設定で配信元を組み立てる。SQLite のファイル・表・列の欠けは、[配信元の検査](id:IF-12) では違反にするが、起動では制約「SQLite の表の行」のとおり行を残して警告にし、除外した行に含めない
-    notes: '行に閉じる違反の例: `schema` を読み込めない・JSON Schema として正しくない・参照先のスキーマを読み込めない・`records` の要素のスキーマを取り出せない、`search_exclude` の違反、無い ID を指す `validators`・`converter` の参照、`records` を持たない `body_file`、配信元の外部を指す `paths[]`・`sqlite.file`、JSON 列の構造の誤った宣言（`sqlite.columns[].json`。条件は [配信元の検査](id:IF-12) の制約「JSON 列の構造の宣言の検証」）。除外した行の番号・種類・違反したキーのパスと理由を配信元の状態に持ち、[状態の取得](id:IF-8)・[配信元の説明](id:IF-1)・[文書の検索](id:IF-2)・[文書の書き込み](id:IF-6) が返却する。除外した行の文書は、ほかの行の `related` の参照先にも入らない。全ての行を除外した配信元も、文書を持たない配信元として配信する'
+    constraint: |-
+      配信元の設定の検証の違反のうち、配信元の設定のスキーマの違反（`documents[]` の行の構造を含む）・ID の重なり・`paths_base` の違反は配信元に及ぶ違反とし、今までどおり配信元を配信しない。
+      それ以外の `documents[{番号}]` の下の違反は全て行に閉じる違反とし、その行を除いた配信元の設定で配信元を組み立てる。
+      SQLite のファイル・表・列の欠けは、[配信元の検査](id:IF-12) では違反にするが、起動では制約「SQLite の表の行」のとおり行を残して警告にし、除外した行に含めない。
+      行に閉じる違反の例は、次のとおり。
+
+      - `schema` を読み込めない・JSON Schema として正しくない・参照先のスキーマを読み込めない
+      - `records` の要素のスキーマを取り出せない
+      - `search_exclude` の違反
+      - 無い ID を指す `validators`・`converter` の参照
+      - `records` を持たない `body_file`
+      - 配信元の外部を指す `paths[]`・`sqlite.file`
+      - JSON 列の構造の誤った宣言（`sqlite.columns[].json`）。条件は [配信元の検査](id:IF-12) の制約「JSON 列の構造の宣言の検証」
+
+      除外した行の番号・種類・違反したキーのパスと理由を配信元の状態に持ち、[状態の取得](id:IF-8)・[配信元の説明](id:IF-1)・[文書の検索](id:IF-2)・[文書の書き込み](id:IF-6) が返却する。
+      除外した行の文書は、ほかの行の `related` の参照先にも入らない。
+      全ての行を除外した配信元も、文書を持たない配信元として配信する。
   - item: ログの形式
-    constraint: エラーログ・警告のログを含むロガーから出力する全てのログを、1 行 1 JSON の JSON Lines で、標準エラーと `log_dir` の `project-index.log`（回転するファイル）へ出力する。項目は `ts`（タイムゾーン付きの ISO 8601 の時刻）・`level`・`name`（ロガーの名前）・`msg`（エラーログ・警告のログの本文の書式のまま）と、`extra` で指定した項目、例外があれば `exc`（トレースバック）。日本語はエスケープせずに出力する。出力するレベルの下限は `PROJECT_INDEX_LOG_LEVEL` で決める。起動を止める失敗（例外 `TerminalConfigInvalidError`・`PortInUseError`・`PromptInvalidError`）の標準エラーへの出力と、標準出力の待ち受けたアドレスの行は、利用者が端末で参照するメッセージとしてテキストのまま残し、ログに含めない
-    notes: 規約『JSON Lines 構造化ログ』の出力先は標準出力だが、標準出力は待ち受けたアドレスの行に使用しているためログを混ぜず、標準エラーへ出力する。SessionStart のフックは起動したサーバーの標準出力と標準エラーを捨てるため、ファイルにも出力する。この 2 点を CFG-1 に規約に従わない点として記載する
+    constraint: |-
+      エラーログ・警告のログを含むロガーから出力する全てのログを、1 行 1 JSON の JSON Lines で、標準エラーと `log_dir` の `project-index.log`（回転するファイル）へ出力する。
+      項目は `ts`（タイムゾーン付きの ISO 8601 の時刻）・`level`・`name`（ロガーの名前）・`msg`（エラーログ・警告のログの本文の書式のまま）と、
+      `extra` で指定した項目、例外があれば `exc`（トレースバック）。
+      日本語はエスケープせずに出力する。
+      出力するレベルの下限は `PROJECT_INDEX_LOG_LEVEL` で決める。
+      起動を止める失敗（例外 `TerminalConfigInvalidError`・`PortInUseError`・`PromptInvalidError`）の標準エラーへの出力と、
+      標準出力の待ち受けたアドレスの行は、利用者が端末で参照するメッセージとしてテキストのまま残し、ログに含めない。
+      規約『JSON Lines 構造化ログ』の出力先は標準出力だが、標準出力は待ち受けたアドレスの行に使用しているためログを混ぜず、標準エラーへ出力する。
+      SessionStart のフックは起動したサーバーの標準出力と標準エラーを捨てるため、ファイルにも出力する。
+      この 2 点を CFG-1 に規約に従わない点として記載する。
   - item: 設定の読み込み
-    constraint: リクエストの環境変数と端末の設定は、起動の起点で pydantic-settings の Settings を 1 回だけ作って読み込み、各処理へ引数で指定する。優先順位・既定値・違反の扱いは、制約「待ち受けのポート」「端末の設定と状態の置き場」「端末の設定の知らないキー」と例外 `TerminalConfigInvalidError` のとおり。ログのレベルは `PROJECT_INDEX_LOG_LEVEL` → 端末の設定の `log_level` → 既定 `INFO` の順で決め、root のロガーへ反映する。値は `DEBUG`・`INFO`・`WARNING`・`ERROR`・`CRITICAL` のどれかで、それ以外は `TerminalConfigInvalidError` にする
+    constraint: |-
+      リクエストの環境変数と端末の設定は、起動の起点で pydantic-settings の Settings を 1 回だけ作って読み込み、各処理へ引数で指定する。
+      優先順位・既定値・違反の扱いは、制約「待ち受けのポート」「端末の設定と状態の置き場」「端末の設定の知らないキー」と例外 `TerminalConfigInvalidError` のとおり。
+      ログのレベルは `PROJECT_INDEX_LOG_LEVEL` → 端末の設定の `log_level` → 既定 `INFO` の順で決め、root のロガーへ反映する。
+      値は `DEBUG`・`INFO`・`WARNING`・`ERROR`・`CRITICAL` のどれかで、それ以外は `TerminalConfigInvalidError` にする。
   - item: リビジョンの書き出しの上限
-    constraint: 起動時は、裏の書き出しのスレッドの中で `default_ref` の書き出しより前に、`{state_dir}/snapshots` の全ての repo の書き出しを端末の設定の `snapshot_keep`・`snapshot_retention_days`・`snapshot_max_gb` で判定して削除する。repo ごとに `snapshot_keep` を超えた commit の書き出しを最後に使用した時刻が早いものから削除し、期限を過ぎた commit の書き出しと `{commit}.tmp` を削除し、commit の書き出しが無くなった repo のフォルダを削除してから、合計が容量の上限を超えた分を最後に使用した時刻が早い commit の書き出しから削除する。削除したものがあれば、info のログ `リビジョンの書き出しを削除した` を、削除したフォルダの数と解放したバイト数つきで 1 行記録する。待ち受け・配信元の読み込み・要求は削除を待たない
-    notes: 書き出し時の削除は、書き出した後に裏の処理のスレッドで同じ判定を同じ順（件数 → 期限 → repo のフォルダ → 容量）で行い、要求の中の書き出しも削除を待たない。大きさを数える・削除するフォルダ 1 つを裏の処理の 1 件にし、制約「裏の処理の譲り方」の休みを挟む。`{commit}.tmp` は容量の合計に数えるが、容量の上限で削除する候補にはしない。削除に失敗したフォルダは警告のログに残し、配信を止めない
+    constraint: |-
+      起動時は、裏の書き出しのスレッドの中で `default_ref` の書き出しより前に、
+      `{state_dir}/snapshots` の全ての repo の書き出しを端末の設定の `snapshot_keep`・`snapshot_retention_days`・`snapshot_max_gb` で判定して削除する。
+      repo ごとに `snapshot_keep` を超えた commit の書き出しを最後に使用した時刻が早いものから削除し、期限を過ぎた commit の書き出しと `{commit}.tmp` を削除し、
+      commit の書き出しが無くなった repo のフォルダを削除してから、合計が容量の上限を超えた分を最後に使用した時刻が早い commit の書き出しから削除する。
+      削除したものがあれば、info のログ `リビジョンの書き出しを削除した` を、削除したフォルダの数と解放したバイト数つきで 1 行記録する。
+      待ち受け・配信元の読み込み・要求は削除を待たない。
+      書き出し時の削除は、書き出した後に裏の処理のスレッドで同じ判定を同じ順（件数 → 期限 → repo のフォルダ → 容量）で行い、要求の中の書き出しも削除を待たない。
+      大きさを数える・削除するフォルダ 1 つを裏の処理の 1 件にし、制約「裏の処理の譲り方」の休みを挟む。
+      `{commit}.tmp` は容量の合計に数えるが、容量の上限で削除する候補にはしない。
+      削除に失敗したフォルダは警告のログに残し、配信を止めない。
   - item: キャッシュのメモリの上限
-    constraint: 文書のキャッシュの大きさの見積もりの合計を、端末の設定の `cache_max_gb` 以下に収める。単位は、ワークツリー 1 つの文書（たどった結果を含む）・配信元 1 つのリビジョンの文書（保持している全ての commit）・commit 1 つのファイルの日時・`documents[].sqlite` を持つ行 1 つの SQLite の表の行の 4 種類とし、種類と配信元によらず、最も前に使用した単位から破棄する。1 回の要求で複数の単位を使用した場合は、日時・SQLite の表の行・文書（ワークツリーかリビジョン）の順に使用したものとして扱う。合計は、保持している単位の大きさとし、破棄した単位は破棄した時点で合計から除く。内容が同じ文書は 1 つのオブジェクトを共有し、保持している単位が 1 つでもあれば、合計では 1 回のみ数える。判定は、要求か裏の処理が文書を読み込んだ後と、補正の間隔ごとに行う。破棄した単位は次の要求で再読み込みし、応答の内容は変えない。処理中の要求が使用している文書は、破棄した後も要求の終了までメモリに残る（合計には数えず、残っている間は RSS の増加として制約「キャッシュの上限の補正」で差し引く）。破棄でたどるのは、破棄する単位のキャッシュのみとする
+    constraint: |-
+      文書のキャッシュの大きさの見積もりの合計を、端末の設定の `cache_max_gb` 以下に収める。
+      単位は、ワークツリー 1 つの文書（たどった結果を含む）・配信元 1 つのリビジョンの文書（保持している全ての commit）・
+      commit 1 つのファイルの日時・`documents[].sqlite` を持つ行 1 つの SQLite の表の行の 4 種類とし、種類と配信元によらず、最も前に使用した単位から破棄する。
+      1 回の要求で複数の単位を使用した場合は、日時・SQLite の表の行・文書（ワークツリーかリビジョン）の順に使用したものとして扱う。
+      合計は、保持している単位の大きさとし、破棄した単位は破棄した時点で合計から除く。
+      内容が同じ文書は 1 つのオブジェクトを共有し、保持している単位が 1 つでもあれば、合計では 1 回のみ数える。
+      判定は、要求か裏の処理が文書を読み込んだ後と、補正の間隔ごとに行う。
+      破棄した単位は次の要求で再読み込みし、応答の内容は変えない。
+      処理中の要求が使用している文書は、破棄した後も要求の終了までメモリに残る（合計には数えず、残っている間は RSS の増加として制約「キャッシュの上限の補正」で差し引く）。
+      破棄でたどるのは、破棄する単位のキャッシュのみとする。
+      残りが 1 単位で上限を超える場合は、破棄しても次の要求で同じ大きさを再読み込みし、メモリの最大は変わらずに応答のみが遅くなるため、破棄せずに保持する。
+      単位が上限を超えた時に 1 回、警告のログ `キャッシュの 1 単位がメモリの上限を超えている` を、種類・配信元・大きさ・上限つきで残し、同じ単位が上限以下に戻るか破棄されるまで繰り返さない。
     decided_by: NFR-1#requirements[キャッシュのメモリの上限]
-    notes: 残りが 1 単位で上限を超える場合は、破棄しても次の要求で同じ大きさを再読み込みし、メモリの最大は変わらずに応答のみが遅くなるため、破棄せずに保持する。単位が上限を超えた時に 1 回、警告のログ `キャッシュの 1 単位がメモリの上限を超えている` を、種類・配信元・大きさ・上限つきで残し、同じ単位が上限以下に戻るか破棄されるまで繰り返さない
   - item: キャッシュの上限の補正
-    constraint: 解放した領域の一部は OS に返却されないため、裏のスレッドで補正の間隔ごとに、`RSS − 基準の RSS − キャッシュの大きさの合計`（0 より小さい場合は 0）を設定した上限から差し引いた値を、判定に使用する上限にする。差し引く量が減れば、設定した上限まで戻す。補正した上限は、設定した上限に下限の割合を掛けた値より小さくしない。間隔の間にキャッシュを破棄した場合と、RSS が `基準の RSS + 設定した上限` を超えている場合は、先に `malloc_trim` で解放済みの領域を OS に返却する。基準の RSS は、起動時の配信元の読み込みが終了し、裏の検査を始める前の時点の RSS（解放済みの領域を OS に返却した後の値）から、その時点のキャッシュの大きさの合計を差し引いた値を記録する。以降の補正で `RSS − キャッシュの大きさの合計` が基準の RSS より小さい場合はその値に置き換え、大きい値には置き換えない。配信元の読み込みに失敗した場合も、失敗した時点で記録する。記録に失敗した場合は、要求・検査・書き出しを止めずに、次の間隔で記録し直す。要求は補正と返却の終了を待たない
+    constraint: |-
+      解放した領域の一部は OS に返却されないため、裏のスレッドで補正の間隔ごとに、`RSS − 基準の RSS − キャッシュの大きさの合計`（0 より小さい場合は 0）を設定した上限から差し引いた値を、判定に使用する上限にする。
+      差し引く量が減れば、設定した上限まで戻す。
+      補正した上限は、設定した上限に下限の割合を掛けた値より小さくしない。
+      間隔の間にキャッシュを破棄した場合と、RSS が `基準の RSS + 設定した上限` を超えている場合は、先に `malloc_trim` で解放済みの領域を OS に返却する。
+      基準の RSS は、起動時の配信元の読み込みが終了し、裏の検査を始める前の時点の RSS（解放済みの領域を OS に返却した後の値）から、その時点のキャッシュの大きさの合計を差し引いた値を記録する。
+      以降の補正で `RSS − キャッシュの大きさの合計` が基準の RSS より小さい場合はその値に置き換え、大きい値には置き換えない。
+      配信元の読み込みに失敗した場合も、失敗した時点で記録する。
+      記録に失敗した場合は、要求・検査・書き出しを止めずに、次の間隔で記録し直す。
+      要求は補正と返却の終了を待たない。
+      裏の検査は要求の応答中に休み、配信元の commit が変わるたびに検査の対象が追加されるため、検査の終了を基準の時点にしない。
+      読み込みの間も読み込みを終えた配信元への要求を処理するため、記録した時点の RSS は、処理中の要求の一時の領域を含む場合がある。
+      基準を小さい値に置き換えることで、その領域が OS に返却された後は基準に含めない。
+      見積もりが実際より大きい場合と、キャッシュの領域がスワップへ退避された場合は基準が小さくなりすぎるが、そのために下がる上限の量は、記録した基準の RSS の分までに収まる。
+      下限の割合は NFR-1 の「補正したキャッシュの上限の下限」。
+      RSS を取得できない環境では補正せず、`malloc_trim` の無い環境では返却せずに、設定した上限のみで判定する。
     decided_by: NFR-1#requirements[キャッシュの上限の補正の間隔]
-    notes: 裏の検査は要求の応答中に休み、配信元の commit が変わるたびに検査の対象が追加されるため、検査の終了を基準の時点にしない。読み込みの間も読み込みを終えた配信元への要求を処理するため、記録した時点の RSS は、処理中の要求の一時の領域を含む場合がある。基準を小さい値に置き換えることで、その領域が OS に返却された後は基準に含めない。見積もりが実際より大きい場合と、キャッシュの領域がスワップへ退避された場合は基準が小さくなりすぎるが、そのために下がる上限の量は、記録した基準の RSS の分までに収まる。下限の割合は NFR-1 の「補正したキャッシュの上限の下限」。RSS を取得できない環境では補正せず、`malloc_trim` の無い環境では返却せずに、設定した上限のみで判定する
   - item: 使用しなくなったキャッシュの要素
-    constraint: 上限の対象に含めない配信元の設定・種類のスキーマのキャッシュは、稼働中の記録の間隔ごとに、フォルダが無くなったワークツリーの要素と、リビジョンの文書を保持していない commit の要素を削除する
+    constraint: |-
+      上限の対象に含めない配信元の設定・種類のスキーマのキャッシュは、稼働中の記録の間隔ごとに、フォルダが無くなったワークツリーの要素と、リビジョンの文書を保持していない commit の要素を削除する。
+      PoC の計測で、配信元の設定は 18〜29 MB、種類のスキーマは 5〜21 MB で、文書のキャッシュに比べて小さいため、大きさの上限の対象にしない。
+      ほかの配信元のスキーマの参照・行の検査の結果・検査の読み込みの結果は合計 0.2 MB で、文書を保持しないため、対象にしない。
     decided_by: NFR-1#requirements[稼働中の記録の間隔]
-    notes: PoC の計測で、配信元の設定は 18〜29 MB、種類のスキーマは 5〜21 MB で、文書のキャッシュに比べて小さいため、大きさの上限の対象にしない。ほかの配信元のスキーマの参照・行の検査の結果・検査の読み込みの結果は合計 0.2 MB で、文書を保持しないため、対象にしない
   - item: キャッシュの内訳の書式
     constraint: |-
-      `稼働中の記録` の本文は `稼働中の記録（running={実行中} waiting={待ち中} rss_mb={RSS} cache_mb={合計} cache_limit_mb={補正した上限}）`。項目 `cache` は `{kind, source, entries, mb}` の配列で、`kind` は `worktree`（ワークツリーの文書）・`revision`（リビジョンの文書）・`dates`（ファイルの日時）・`sqlite`（SQLite の表の行）・`source_config`（配信元の設定）・`schema`（種類のスキーマ）。`source` は配信元の ID で、配信元に分けられない要素は `null`。`entries` は保持している要素の数、`mb` は大きさの見積もりで、上限の対象でない種類は `null` にする。
+      `稼働中の記録` の本文は `稼働中の記録（running={実行中} waiting={待ち中} rss_mb={RSS} cache_mb={合計} cache_limit_mb={補正した上限}）`。
+      項目 `cache` は `{kind, source, entries, mb}` の配列で、`kind` は `worktree`（ワークツリーの文書）・
+      `revision`（リビジョンの文書）・`dates`（ファイルの日時）・`sqlite`（SQLite の表の行）・`source_config`（配信元の設定）・`schema`（種類のスキーマ）。
+      `source` は配信元の ID で、配信元に分けられない要素は `null`。
+      `entries` は保持している要素の数、`mb` は大きさの見積もりで、上限の対象でない種類は `null` にする。
 
-      `キャッシュを破棄した` の本文は `キャッシュを破棄した（evicted={単位の数} freed_mb={解放した大きさ} cache_mb={合計} cache_limit_mb={補正した上限}）`。項目 `evicted_items` は、破棄した順の `{kind, source, worktree, entries, mb}` の配列で、`worktree` は `kind` が `worktree` の要素のみがフォルダのパスを持つ。1 回の判定につき INFO の 1 行にする。
+      `キャッシュを破棄した` の本文は `キャッシュを破棄した（evicted={単位の数} freed_mb={解放した大きさ} cache_mb={合計} cache_limit_mb={補正した上限}）`。
+      項目 `evicted_items` は、破棄した順の `{kind, source, worktree, entries, mb}` の配列で、
+      `worktree` は `kind` が `worktree` の要素のみがフォルダのパスを持つ。
+      1 回の判定につき INFO の 1 行にする。
 
       MB は 1024^2 バイト。`cache_mb`・`cache_limit_mb`・`freed_mb`・`mb`・`limit_mb` は小数 2 桁、`rss_mb` は整数で出力する。
 
-      `キャッシュの 1 単位がメモリの上限を超えている` の本文は `キャッシュの 1 単位がメモリの上限を超えている（kind={種類} source={配信元} mb={大きさ} limit_mb={補正した上限}）`
-    notes: ワークツリーとリビジョンで共有する文書は、両方の行の `mb` に数える。このため `cache` の `mb` の合計は `cache_mb` より大きくなる場合がある。上限の判定には `cache_mb` を使用する
+      `キャッシュの 1 単位がメモリの上限を超えている` の本文は `キャッシュの 1 単位がメモリの上限を超えている（kind={種類} source={配信元} mb={大きさ} limit_mb={補正した上限}）`。
+      ワークツリーとリビジョンで共有する文書は、両方の行の `mb` に数える。このため `cache` の `mb` の合計は `cache_mb` より大きくなる場合がある。上限の判定には `cache_mb` を使用する。
   - item: 解析結果の保存先
-    constraint: 配信元の読み込みの前に、`{state_dir}/parse-store.sqlite3` を開く。無い場合は作成する。[形式の番号](id:DATA-422-1#notes[形式の番号]) の値が一致しない場合と、SQLite として開けない場合は、付属の `-wal`・`-shm` と合わせて削除して再作成し、`解析結果の保存先を再作成した` をログに記録する。稼働中の読み取りか書き込みで、SQLite が破損を表すエラーコード（`SQLITE_CORRUPT`・`SQLITE_NOTADB`）を返却した場合も同じく再作成し、その要求は配信元のファイルを解析して応答する。作成・読み取り・書き込みに失敗した場合は、`解析結果を保存できない` を警告のログに記録し、配信元のファイルを解析して配信を続ける。失敗を理由に、待ち受け・配信元の読み込み・要求を止めない
-    notes: このファイルと付属のファイル以外（同じ名前のフォルダなど）は削除しない。同じ理由の警告は、保存できる状態に戻るまで繰り返さない
+    constraint: |-
+      配信元の読み込みの前に、`{state_dir}/parse-store.sqlite3` を開く。
+      無い場合は作成する。
+      [形式の番号](id:DATA-422-1#notes[形式の番号]) の値が一致しない場合と、SQLite として開けない場合は、
+      付属の `-wal`・`-shm` と合わせて削除して再作成し、`解析結果の保存先を再作成した` をログに記録する。
+      稼働中の読み取りか書き込みで、SQLite が破損を表すエラーコード（`SQLITE_CORRUPT`・`SQLITE_NOTADB`）を返却した場合も同じく再作成し、その要求は配信元のファイルを解析して応答する。
+      作成・読み取り・書き込みに失敗した場合は、`解析結果を保存できない` を警告のログに記録し、配信元のファイルを解析して配信を続ける。
+      失敗を理由に、待ち受け・配信元の読み込み・要求を止めない。
+      このファイルと付属のファイル以外（同じ名前のフォルダなど）は削除しない。同じ理由の警告は、保存できる状態に戻るまで繰り返さない。
   - item: 解析結果の保存先の容量の上限
-    constraint: 起動時の裏の検査の終了後と、稼働中の記録の間隔ごと（前回の確認の後に保存した場合か、前回の削除・返却を途中で終えた場合に限る）に、`parse-store.sqlite3` と `-wal` の大きさの合計を端末の設定の `parse_store_max_gb` と比べる。超えていれば、このプロセスが使用したものの最終使用日時を更新してから、最終使用日時が早いものから上限以下になるまで削除し、空き領域をディスクに返却する。削除した場合は、INFO のログ `解析結果を削除した` を 1 行記録する。裏のスレッドで実行し、待ち受け・配信元の読み込み・要求は終了を待たない
+    constraint: |-
+      起動時の裏の検査の終了後と、稼働中の記録の間隔ごと（前回の確認の後に保存した場合か、前回の削除・返却を途中で終えた場合に限る）に、
+      `parse-store.sqlite3` と `-wal` の大きさの合計を端末の設定の `parse_store_max_gb` と比べる。
+      超えていれば、このプロセスが使用したものの最終使用日時を更新してから、最終使用日時が早いものから上限以下になるまで削除し、空き領域をディスクに返却する。
+      削除した場合は、INFO のログ `解析結果を削除した` を 1 行記録する。
+      裏のスレッドで実行し、待ち受け・配信元の読み込み・要求は終了を待たない。
     decided_by: NFR-1#requirements[解析結果の保存先の容量の上限]
   - item: 読み込みの記録
-    constraint: 文書の読み込みの 1 回ごとに、INFO のログ `文書を読み込んだ` を 1 行記録する。対象は、ワークツリー・配信元のフォルダ（起動時の裏の検査を含む）・リビジョンの読み込みの全てとする。件数は、その場所に新たに読み込んだ文書を次のどれか 1 つに数える。`parsed` は、値か本文を配信元のファイルから求めた文書。`stored` は、配信元のファイルを解析せずに保存先から取得した文書。`shared` は、プロセスが既に保持していた値と本文を使用した文書。同じ場所の 2 回目以降で、新たに読み込んだ文書が無い場合は記録しない
-    notes: SQLite の表の行の文書は数えない。書式は制約「解析結果のログの書式」のとおり
+    constraint: |-
+      文書の読み込みの 1 回ごとに、INFO のログ `文書を読み込んだ` を 1 行記録する。
+      対象は、ワークツリー・配信元のフォルダ（起動時の裏の検査を含む）・リビジョンの読み込みの全てとする。
+      件数は、その場所に新たに読み込んだ文書を次のどれか 1 つに数える。
+      `parsed` は、値か本文を配信元のファイルから求めた文書。
+      `stored` は、配信元のファイルを解析せずに保存先から取得した文書。
+      `shared` は、プロセスが既に保持していた値と本文を使用した文書。
+      同じ場所の 2 回目以降で、新たに読み込んだ文書が無い場合は記録しない。
+      SQLite の表の行の文書は数えない。書式は制約「解析結果のログの書式」のとおり。
   - item: 解析結果のログの書式
     constraint: |-
       | ログ | 本文 | 値 |
@@ -2191,22 +2454,37 @@ constraints:
       | `解析結果を保存できない` | `解析結果を保存できない（path={保存先のパス} detail={例外の内容}）` | 警告 |
       | `解析結果を削除した` | `解析結果を削除した（deleted={件数} freed_mb={返却した大きさ} store_mb={削除の後の大きさ} limit_mb={上限}）` | INFO。MB は 1024^2 バイトで小数 2 桁 |
   - item: スキーマ自体の検査の再利用
-    constraint: '`documents[].schema` のスキーマが JSON Schema として正しいかの検査は、[スキーマの検査結果](id:DATA-422-4) に同じ内容の結果があれば実行しない。違反の結果も再利用し、再利用した場合も同じ違反を返却する'
+    constraint: |-
+      `documents[].schema` のスキーマが JSON Schema として正しいかの検査は、[スキーマの検査結果](id:DATA-422-4) に同じ内容の結果があれば実行しない。
+      違反の結果も再利用し、再利用した場合も同じ違反を返却する。
   - item: スクリプトの有無の確認
-    constraint: 配信元の読み込みで `validators`・`converters` のスクリプトを確認する際は、`default_ref` の全てのファイルを取り出さず、`run` が指すファイルのみを確認する
-    notes: 高負荷の場合に `git archive` が待ち時間の上限を超え、配信元が配信から外れることを防ぐ。スクリプトを実行する際の書き出しは変えない
+    constraint: |-
+      配信元の読み込みで `validators`・`converters` のスクリプトを確認する際は、`default_ref` の全てのファイルを取り出さず、`run` が指すファイルのみを確認する。
+      高負荷の場合に `git archive` が待ち時間の上限を超え、配信元が配信から外れることを防ぐ。スクリプトを実行する際の書き出しは変えない。
   - item: バージョンの表示
-    constraint: '`project-index --version` は、サーバーを起動せずに `project-index {バージョン}` を標準出力へ出し、終了コード 0 で終わる'
-    notes: サブコマンドを付けない `project-index` コマンドのオプション
+    constraint: |-
+      `project-index --version` は、サーバーを起動せずに `project-index {バージョン}` を標準出力へ出し、終了コード 0 で終わる。
+      サブコマンドを付けない `project-index` コマンドのオプション。
   - item: 一時的な失敗の判別
-    constraint: 配信元の読み込みの中で、git の呼び出しが待ち時間の上限を超えた場合と、端末の資源の不足（`EAGAIN`・`ENOMEM`・`EMFILE`・`ENFILE`）で git を起動できない場合を、一時的な失敗とする。一時的な失敗は、「Git の作業ツリーでない」「リビジョンを解決できない」「ファイルが無い」「無視されていない」のどの結果にも置き換えず、読み込みの結果まで伝える。それ以外の例外と設定の違反は、一時的な失敗にしない
-    notes: 対象の呼び出しは、リポジトリの直下・メインのリポジトリ・`default_ref` の commit・設定のファイル・無視の確認・スキーマ・スクリプトの有無・commit の日時・直コミットの設定を確認するワークツリーの一覧の取得。`storage.type` に `git` を指定した行も、作業ツリーの外にある違反にしない
+    constraint: |-
+      配信元の読み込みの中で、git の呼び出しが待ち時間の上限を超えた場合と、端末の資源の不足（`EAGAIN`・`ENOMEM`・`EMFILE`・`ENFILE`）で git を起動できない場合を、一時的な失敗とする。
+      一時的な失敗は、「Git の作業ツリーでない」「リビジョンを解決できない」「ファイルが無い」「無視されていない」のどの結果にも置き換えず、読み込みの結果まで伝える。
+      それ以外の例外と設定の違反は、一時的な失敗にしない。
+      対象の呼び出しは、リポジトリの直下・メインのリポジトリ・`default_ref` の commit・設定のファイル・無視の確認・スキーマ・スクリプトの有無・commit の日時・直コミットの設定を確認するワークツリーの一覧の取得。
+      `storage.type` に `git` を指定した行も、作業ツリーの外にある違反にしない。
   - item: 一時的な失敗の範囲
-    constraint: 種類の行のスキーマの読み込みでの一時的な失敗は、その行のみに及ぶ失敗とし、制約「行に閉じる違反」と同じくその行を除外して配信する。それ以外の一時的な失敗は配信元に及ぶ失敗とし、配信元を配信しない。どちらの場合も、配信中の配信元の読み込みに失敗した場合は、行の除外も配信の停止もせず、前の設定での配信を続ける
-    notes: 1 回の読み込みの中で、スキーマの参照先の配信元で一時的な失敗が発生した後は、同じ参照先を指す残りの行を、git を呼び出さずに同じ失敗にする。行の数の分、待ち時間の上限まで待つことを防ぐため
+    constraint: |-
+      種類の行のスキーマの読み込みでの一時的な失敗は、その行のみに及ぶ失敗とし、制約「行に閉じる違反」と同じくその行を除外して配信する。
+      それ以外の一時的な失敗は配信元に及ぶ失敗とし、配信元を配信しない。
+      どちらの場合も、配信中の配信元の読み込みに失敗した場合は、行の除外も配信の停止もせず、前の設定での配信を続ける。
+      1 回の読み込みの中で、スキーマの参照先の配信元で一時的な失敗が発生した後は、同じ参照先を指す残りの行を、git を呼び出さずに同じ失敗にする。行の数の分、待ち時間の上限まで待つことを防ぐため。
   - item: 配信元の読み込みの再試行
-    constraint: 一時的に失敗した配信元を、[非機能要件](id:NFR-1) の再試行の間隔を空けて、裏の 1 本のスレッドで 1 件ずつ再度読み込む。成功するか、一時的な失敗以外の結果になるまで続け、回数の上限は持たない。成功した場合は配信元を差し替え、その配信元のキャッシュを破棄し、起動時と同じ裏の検査とリビジョンの書き出しを始め、INFO のログを 1 行記録する。再試行で再び一時的に失敗した場合は、警告のログを 1 行記録し、間隔を延長する
-    notes: 起動時の `loading` は、最初の読み込みが終わった時点で `false` にし、再試行を待たない。再試行中の配信元への要求は、読み込みを待たずに応答する（配信していない場合は `SourceNotServedError`）
+    constraint: |-
+      一時的に失敗した配信元を、[非機能要件](id:NFR-1) の再試行の間隔を空けて、裏の 1 本のスレッドで 1 件ずつ再度読み込む。
+      成功するか、一時的な失敗以外の結果になるまで続け、回数の上限は持たない。
+      成功した場合は配信元を差し替え、その配信元のキャッシュを破棄し、起動時と同じ裏の検査とリビジョンの書き出しを始め、INFO のログを 1 行記録する。
+      再試行で再び一時的に失敗した場合は、警告のログを 1 行記録し、間隔を延長する。
+      起動時の `loading` は、最初の読み込みが終わった時点で `false` にし、再試行を待たない。再試行中の配信元への要求は、読み込みを待たずに応答する（配信していない場合は `SourceNotServedError`）。
     decided_by: NFR-1#requirements[配信元の読み込みの再試行の間隔]
   - item: 再試行中の契機
     constraint: |-
@@ -2220,7 +2498,8 @@ constraints:
       | 対象の行の変更・無効化・削除 | 再試行を中止し、読み込み中の結果は破棄する |
       | 結果が設定の違反になる | 違反の扱い（配信しない、または行の除外）にして、再試行を中止する |
       | 結果が行のみに及ぶ失敗になる | 配信していない配信元は、その行を除外して配信を始める。配信中の配信元は、前に除外した行の一部が復帰し、新しく除外する行が無い場合のみ差し替える。どちらも再試行を続ける |
-    notes: 読み込みを始めた時点の端末の設定の行と、結果を反映する時点の行を比べ、異なれば結果を破棄する
+
+      読み込みを始めた時点の端末の設定の行と、結果を反映する時点の行を比べ、異なれば結果を破棄する。
   - item: 配信元の読み込みを待つ上限
     constraint: |-
       配信元の読み込みを待つ上限は、次の表のとおりにする。1 つの要求の中で複数の配信元の読み込みを待つ場合も、要求を受けてからの合計をこの上限に収める。終了しなければ `SourceLoadingError` にし、読み込みは止めずに続ける
@@ -2230,11 +2509,16 @@ constraints:
       | 文書の MCP・読み取り API・端末の設定の API | 端末の設定の `timeouts.source_load_sec` |
       | 書き込みの API | `timeouts.source_load_sec` と、書き込みの期限までの残りの時間の短い方 |
       | 管理の MCP | 端末の設定の `timeouts.admin_mcp_source_load_sec` |
+
+      管理の MCP は、呼び出し側の待ちをプラグインの `.mcp.json` で延長できるため、長い処理の完了を待つ値を別のキーで持つ。
     decided_by: NFR-1#requirements[配信元とワークツリーの読み込みを待つ上限]
-    notes: 管理の MCP は、呼び出し側の待ちをプラグインの `.mcp.json` で延長できるため、長い処理の完了を待つ値を別のキーで持つ
   - item: git の待ちの上限
-    constraint: git の 1 回の呼び出しは端末の設定の `timeouts.git_sec`、リビジョンの書き出しと取り出しの `git archive` は `timeouts.git_archive_sec` で止める。応答の上限を持つ要求（文書の MCP・書き込みの API）の処理の中では、応答の上限までの残りの時間から、止めたプロセスの終了の処理に要る 3 秒を差し引いた時間との短い方で止める。書き込みを取り消して元に戻す処理には、応答の上限を適用しない。裏の処理と配信元の読み込みには、待っている要求の応答の上限を適用しない
-    notes: 要求が時間切れになっても、続く要求が同じ読み込みの結果を使用できるようにするため。終了の処理の時間を残さないと、git の `index.lock` が残って後の書き込みが失敗する
+    constraint: |-
+      git の 1 回の呼び出しは端末の設定の `timeouts.git_sec`、リビジョンの書き出しと取り出しの `git archive` は `timeouts.git_archive_sec` で止める。
+      応答の上限を持つ要求（文書の MCP・書き込みの API）の処理の中では、応答の上限までの残りの時間から、止めたプロセスの終了の処理に要る 3 秒を差し引いた時間との短い方で止める。
+      書き込みを取り消して元に戻す処理には、応答の上限を適用しない。
+      裏の処理と配信元の読み込みには、待っている要求の応答の上限を適用しない。
+      要求が時間切れになっても、続く要求が同じ読み込みの結果を使用できるようにするため。終了の処理の時間を残さないと、git の `index.lock` が残って後の書き込みが失敗する。
   - item: 時間切れの表示
     constraint: 時間切れのエラーと警告のログに、上限値（秒）と、上限を変更する端末の設定のキーを入れる。応答の上限か書き込みの期限までの残りの時間で止めた場合は、残りの秒数と、止める原因になった上限か期限のキーを入れる
 refs:

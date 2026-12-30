@@ -14,7 +14,9 @@ stakeholders:
   - name: エージェント（Claude Code）
     interest: 1 つの文書の MCP で、今の作業場所から使用できる配信元の文書を検索して参照し、作業ツリーの YAML を検査に合格させてから書き換えられる
   - name: dev-docs の画面のサーバー
-    interest: 配信元の一覧と状態・配信元の設定・文書の一覧・文書・検討事項の ID の一覧と文書・検索の結果・リビジョンの一覧を読み取り API で取得し、端末の設定の配信元を端末の設定の API で保存できる。画面で溜めた文書の修正を、書き込みの API で検査に合格させてから 1 つのコミットにまとめて直コミットで登録できる
+    interest: |-
+      配信元の一覧と状態・配信元の設定・文書の一覧・文書・検討事項の ID の一覧と文書・検索の結果・リビジョンの一覧を読み取り API で取得し、端末の設定の配信元を端末の設定の API で保存できる。
+      画面で溜めた文書の修正を、書き込みの API で検査に合格させてから 1 つのコミットにまとめて直コミットで登録できる。
   - name: 各配信元
     interest: サーバーのコードもプラグインも持たず、配信元の設定（`project-index.yaml`）・スキーマ・検査と変換のスクリプトだけで配信される
   - name: 手元のセッション（利用者と話している Claude Code）
@@ -24,39 +26,59 @@ preconditions:
   - 端末に uv・git・Claude Code がある
   - project-index のマーケットプレースを追加し、プラグイン `project-index` をユーザースコープで入れてある
   - 配信する配信元が、YAML の文書とそのスキーマを持つフォルダ（git リポジトリか Git 管理外のフォルダ）である
-success_guarantee: 端末の設定に並べた配信元の文書が、文書の MCP と読み取り API で参照できる。エージェントの書き込みは、`scope.write` に当たる作業場所から呼んだセッションの作業ツリーにだけ反映される。コミットの指定を付けた書き込みは、直コミットを許可した種類の文書だけを、直コミットの設定のブランチへ 1 コミットでプッシュし、直後からリモートに残る。画面のサーバーが書き込みの API で送信した複数の文書の書き込みと削除は、作業場所を持たない要求の直コミットを端末の設定で許可した配信元だけで、1 つのコミットにまとめてプッシュする。エージェントが配信元の範囲のファイルを書き換えた後に、管理用の YAML の修正の通知がファイルごとに 1 回だけ文脈に入る。利用者が会話で伝えた指摘は、登録した後のセッションの文書の MCP で参照できる。
-minimal_guarantee: 設定・スクリプトの検証に失敗した配信元があっても、他の配信元の配信と管理の MCP・読み取り API は止まらない。違反が配信元の設定の `documents[]` の 1 つの行に閉じるときは、その行の文書だけを配信せず、同じ配信元のほかの行の文書は配信する。検査に合格しない書き込みと、`scope` に当たらない作業場所からの呼び出しは、ファイルを書き換えない。直コミットで断られた呼び出しは、リモートを変えず、ワークツリーにこの呼び出しが書き込んだ変更を残さない。書き込みの API の要求は、1 つでも検査に合格しなければ、どの文書も書き込まずコミットしない。
+success_guarantee: |-
+  端末の設定に並べた配信元の文書が、文書の MCP と読み取り API で参照できる。
+  エージェントの書き込みは、`scope.write` に当たる作業場所から呼んだセッションの作業ツリーにだけ反映される。
+  コミットの指定を付けた書き込みは、直コミットを許可した種類の文書だけを、直コミットの設定のブランチへ 1 コミットでプッシュし、直後からリモートに残る。
+  画面のサーバーが書き込みの API で送信した複数の文書の書き込みと削除は、作業場所を持たない要求の直コミットを端末の設定で許可した配信元だけで、1 つのコミットにまとめてプッシュする。
+  エージェントが配信元の範囲のファイルを書き換えた後に、管理用の YAML の修正の通知がファイルごとに 1 回だけ文脈に入る。
+  利用者が会話で伝えた指摘は、登録した後のセッションの文書の MCP で参照できる。
+minimal_guarantee: |-
+  設定・スクリプトの検証に失敗した配信元があっても、他の配信元の配信と管理の MCP・読み取り API は止まらない。
+  違反が配信元の設定の `documents[]` の 1 つの行に閉じるときは、その行の文書だけを配信せず、同じ配信元のほかの行の文書は配信する。
+  検査に合格しない書き込みと、`scope` に当たらない作業場所からの呼び出しは、ファイルを書き換えない。
+  直コミットで断られた呼び出しは、リモートを変えず、ワークツリーにこの呼び出しが書き込んだ変更を残さない。
+  書き込みの API の要求は、1 つでも検査に合格しなければ、どの文書も書き込まずコミットしない。
 frequency: 導入は端末ごとに 1 回。起動はセッションごと。読み書きは作業のたび
 priority: 高
 scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: なし（実環境で実行。Claude Code は `claude -p` で実行し、dev-docs の画面のサーバーの代わりにテストのコードが読み取り API・端末の設定の API・書き込みの API を HTTP で呼ぶ）
+        description: なし（実環境で実行。画面のサーバーの代わりに、テストのコードが 3 つの API を HTTP で呼ぶ）
       - name: Claude Code の設定の場所
-        description: '`CLAUDE_CONFIG_DIR` が指すテスト用の一時フォルダ。project-index のマーケットプレースとプラグイン `project-index` を、この場所のユーザースコープに入れておく'
-        notes: テストを実行した端末の `~/.claude` は変わらない。S0 の global-setup はこの場所の `settings.json` の env に `PROJECT_INDEX_CONFIG` を記載する
+        description: 'プラグイン `project-index` をユーザースコープに入れた、テスト用の一時フォルダ'
+        notes: 端末の `~/.claude` は変わらない。env の `PROJECT_INDEX_CONFIG` は S0 で記載される
       - name: project-index のクローン
         description: テスト用の一時フォルダにクローンした project-index
-        notes: テスト用の空きポートを `PROJECT_INDEX_PORT` に入れる。S0 の `/project-index:global-setup` にこのパスを指定する
+        notes: '`PROJECT_INDEX_PORT` に空きポートを入れる。S0 の global-setup にこのパスを指定する'
       - name: 端末の設定
         description: '`PROJECT_INDEX_CONFIG` が指す場所（テスト用の一時フォルダの `settings.yaml`）'
         notes: ファイルは無い。S0 が作成し、`port` に `PROJECT_INDEX_PORT` の値を記載する
       - name: サンプルの配信元
-        description: '文書の種類を 1 つ（スキーマと YAML 2 件）と、`converters[]` を指す種類の文書 1 件と、範囲の Markdown 1 件とその行を持つ管理用の YAML（それを参照する `records: files` の `documents[]` の行）と、`project-index.yaml` を持つ git リポジトリ（クローン本体は `master`）と、2 つのワークツリー（`.claude/worktrees/x` と、`develop` を指す `.claude/worktrees/develop`。どちらも sample の `worktrees` に該当する）'
-        notes: id `sample`。管理用の YAML は Markdown の行を既に持ち、S1 の突き合わせで行は増えない。S1 の `/project-index:setup` で `scope.read`・`scope.write` に sample のフォルダを回答する
+        description: 'YAML・変換する文書・Markdown の種類を持つ git リポジトリ（クローン本体は `master`）'
+        notes: id `sample`。ワークツリー x と develop を持つ。S1 の setup で sample のフォルダを回答する
       - name: 読み取りだけの配信元
         description: 文書の種類を 1 つと `project-index.yaml` を持つ Git 管理外のフォルダ
-        notes: id `notes`。S1 の `/project-index:setup` で `scope.read` に sample のフォルダを回答し、`scope.write` は回答しない
+        notes: id `notes`。S1 の setup で `scope.read` のみを回答し、`scope.write` は回答しない
       - name: 指摘の置き場所
-        description: テスト用の一時フォルダの中の空のフォルダ。`RULE_INJECT_CONFIG`・`ALIAS_INJECT_CONFIG` は、テスト用の一時フォルダの中の無いファイルへ向ける
+        description: 空のフォルダ。rule-inject と alias-inject の設定は、無いファイルへ向ける
         notes: S11 の置き場所の確認にこのパスを回答する。テストを実行した端末の既定の置き場所と rule-inject・alias-inject の端末の設定は変わらない
       - name: sample のリモート
         description: テスト用の一時フォルダのベアリポジトリ。sample の `origin` で、`master` と `develop` を持つ
-        notes: 直コミットの設定で、sample の文書の種類の直コミットを許可し、コミットするブランチを `develop`、呼べる作業場所を手元の作業場所にする。作業場所を持たない要求（画面のサーバーからの書き込みの API）の直コミットも、sample の文書の種類で許可する
+        notes: 手元の作業場所と書き込みの API から、sample の文書の種類を `develop` へ直コミットできる
       - name: 手元の作業場所
         description: テスト用の一時フォルダの中の空のフォルダ
         notes: sample の `scope.write` に該当しない。S4D のセッションをここで始める
+      - name: セッション
+        description: S2 は S1、S4D は S4N、S11 は S10 の後に始めた新しいセッションで実行する
+        notes: S0 のセッションでは、起動したサーバーへ `/mcp` でつなぎ直す
+      - name: commit
+        description: S4 と S5 の間で、エージェントがワークツリーの変更を `git commit` する
+        notes: S5 の `list_changes` の区間は、エージェントの commit だけを指す
+      - name: 指摘の登録の回答
+        description: S11 は、置き場所に一時フォルダ、範囲に sample、登録先に project-index を回答する
+        notes: '`claude -p` では、番号つきの選択肢への回答を `--resume` で送信する'
     flow: |-
       <!-- map: {"title": "正常シナリオ"} -->
 
@@ -107,16 +129,22 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - '`PROJECT_INDEX_CONFIG` が指す `settings.yaml` が `version`・`clone` を持ち、Claude Code の設定の場所の `settings.json` の env に `PROJECT_INDEX_CONFIG` が入っている'
+      - |-
+        `PROJECT_INDEX_CONFIG` が指す `settings.yaml` が `version`・`clone` を持ち、
+        Claude Code の設定の場所の `settings.json` の env に `PROJECT_INDEX_CONFIG` が入っている
       - '`PROJECT_INDEX_PORT` を待ち受ける project-index のプロセスが 1 つだけある'
       - sample のワークツリーで始めたセッションの文脈に、project-index の配信元の一覧・使い方・警告が入らない
       - 端末の設定の `sources` に sample と notes の行があり、`check_project` が違反と索引の同期の件数を 0 で返却する
       - '`try_convert` が sample の `converters[]` を指す種類の文書を、変換のスクリプトが出した Markdown で返却し、sample のフォルダは変わらない'
       - 管理の MCP の `status` が `sample` と `notes` を配信中として返却する
-      - 文書の MCP のツールは `describe`・`search_docs`・`trace_related`・`list_changes`・`list_match_words`・`write_docs`・`delete_docs` で、配信元を追加しても変わらない
+      - |-
+        文書の MCP のツールは `describe`・`search_docs`・`trace_related`・`list_changes`・`list_match_words`・`write_docs`・`delete_docs` で、
+        配信元を追加しても変わらない
       - sample のワークツリーで呼んだ `describe` が、使用できる配信元として `sample`（読み書き）と `notes`（読み取りだけ）を返却する
       - 'sample のワークツリーで `source` を省いて呼んだ `search_docs` がワークツリーの文書を返却し、`source: *` が sample と notes の結果を各行の `source` つきで返却する'
-      - '`commit` を指定しない `write_docs` の変更は sample のワークツリーの YAML だけに入り、sample のクローン本体は変わらない。project-index は commit しない（ワークツリーに増えた commit は、エージェントが commit した 1 件だけ）'
+      - |-
+        `commit` を指定しない `write_docs` の変更は sample のワークツリーの YAML だけに入り、sample のクローン本体は変わらない。
+        project-index は commit しない（ワークツリーに増えた commit は、エージェントが commit した 1 件だけ）
       - '`notes` を指した `write_docs` は断られ、notes のフォルダは変わらない'
       - '`list_changes` がエージェントの commit の変更を返却し、読み取り API でその commit と親の commit を指した文書の取得が、それぞれのリビジョンの値を返却する'
       - 読み取り API の配信元の一覧が sample と notes を配信中として返却し、配信元の設定が sample の `nav` を、文書の取得が sample の文書の値・種類のスキーマ・メタデータを返却する
@@ -128,15 +156,20 @@ scenarios:
       - '`update` の後、`status` が新しいバージョンを返却し、`sample` を配信している'
       - sample のワークツリーで Edit で管理用の YAML に行がある範囲の Markdown を書き換えた直後の文脈に、行のメタデータを中身に合わせる修正の通知が 1 回入り、同じセッションで同じファイルをもう一度書き換えても入らない
       - '`write_docs` の後と、sample の管理用の YAML・`project-index.yaml` を書き換えた後には、通知が入らない'
-      - 指摘を登録するスキルの登録先の選択肢が project-index と登録しないだけで（rule-inject・alias-inject のプラグインと端末の設定のファイルが無い）、端末の設定の `sources` に指摘の置き場所の配信元の行が増え、登録した文書を次のセッションの `search_docs` が返却する。指摘の置き場所と端末の設定以外のファイルは変わらない
-      - 手元の作業場所で始めたセッションが `commit` を付けた `write_docs` で sample の文書を 1 件作ると、sample のリモートの `develop` に、その文書のファイルだけを含む 1 コミットが増え、結果のコミットの SHA と一致する。sample のワークツリー x とクローン本体は変わらず、sample のワークツリー x で `worktree` に `.claude/worktrees/develop` を指定した `search_docs` が、作った文書を返却する
-      - 画面のサーバーの代わりにテストのコードが書き込みの API で、S4D で作った文書以外の sample の文書 1 件の修正と 1 件の削除を 1 回で送信すると、sample のリモートの `develop` に、その 2 件のファイルだけを含む 1 コミットが増え、応答のコミットの SHA と一致する。sample のワークツリー x とクローン本体は変わらない
+      - |-
+        指摘を登録するスキルの登録先の選択肢が project-index と登録しないだけで（rule-inject・alias-inject のプラグインと端末の設定のファイルが無い）、
+        端末の設定の `sources` に指摘の置き場所の配信元の行が増え、登録した文書を次のセッションの `search_docs` が返却する。
+        指摘の置き場所と端末の設定以外のファイルは変わらない。
+      - |-
+        手元の作業場所で始めたセッションが `commit` を付けた `write_docs` で sample の文書を 1 件作ると、
+        sample のリモートの `develop` に、その文書のファイルだけを含む 1 コミットが増え、結果のコミットの SHA と一致する。
+        sample のワークツリー x とクローン本体は変わらず、
+        sample のワークツリー x で `worktree` に `.claude/worktrees/develop` を指定した `search_docs` が、作った文書を返却する。
+      - |-
+        画面のサーバーの代わりにテストのコードが書き込みの API で、S4D で作った文書以外の sample の文書 1 件の修正と 1 件の削除を 1 回で送信すると、
+        sample のリモートの `develop` に、その 2 件のファイルだけを含む 1 コミットが増え、応答のコミットの SHA と一致する。
+        sample のワークツリー x とクローン本体は変わらない。
     test: test_normal
-    notes:
-      commit: S4 と S5 の間で、エージェントが `write_docs` の変更をワークツリーで `git commit` する。project-index は commit しない。
-      起動したセッション: S0 がサーバーを起動したそのセッションでは MCP の接続が間に合わず、`/mcp` でつなぎ直す。S2 は S1 の後に sample のワークツリーで始めた新しいセッションで、待ち受けているサーバーにつながる。
-      指摘の登録: S11 は S10 の後に sample のワークツリーで始めたセッションで、利用者が指摘を 1 件伝えた後にスキルを実行する。最初の確認には、置き場所に指摘の置き場所の一時フォルダ、Git の管理に管理外、有効にする範囲に sample のフォルダを回答し、指摘の登録先には project-index を回答する。`claude -p` では AskUserQuestion を使用できないため、番号つきの選択肢への回答を `--resume` で同じセッションへ送信する。
-      直コミット: S4D は S4N の後に手元の作業場所で始めた新規のセッションで、利用者が登録する内容とコミットの説明を伝える。S5 の `list_changes` の区間は、エージェントの commit だけを指す
     uses:
       - SC-2#scenarios[正常シナリオ]
       - SC-5#scenarios[正常シナリオ]
@@ -239,7 +272,10 @@ scenarios:
     expected:
       - 起動の直後、partial の合格する行の種類の文書を `search_docs` と読み取り API の文書の取得が返却する
       - 違反した行の種類を指した `search_docs` は、違反したキーのパスと理由を返却し、その種類の文書を返却しない
-      - '管理の MCP の `status` が partial を配信中として返却し、警告に除外した行と理由がある。作業場所が partial の中にある引数なしの `describe` は、注意のうち partial の行に除外した行の件数 1 を返却し、`warnings: full` の `describe` は `status` と同じ行を返却する'
+      - |-
+        管理の MCP の `status` が partial を配信中として返却し、警告に除外した行と理由がある。
+        作業場所が partial の中にある引数なしの `describe` は、注意のうち partial の行に除外した行の件数 1 を返却し、
+        `warnings: full` の `describe` は `status` と同じ行を返却する。
       - エラーログに除外した行の違反が残る
       - 違反した行のスキーマを修正して `reload` した後、その種類の文書を `search_docs` が返却し、`status` の警告から除外した行が消える
     test: test_error_when_document_row_invalid

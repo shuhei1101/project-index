@@ -1,4 +1,7 @@
-"""SQLite の JSON 列の構造の宣言の、参照先の確認と定義の名前の付け替え。"""
+"""SQLite の JSON 列の構造の宣言の、参照先の確認と定義の名前の付け替え。
+
+`config_rows.py` と、`config_rows.py` を参照する `row_check.py` の両方が使用するため、どちらにも配置しない。
+"""
 
 from typing import TYPE_CHECKING, cast
 

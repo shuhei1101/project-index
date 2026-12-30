@@ -1,0 +1,98 @@
+$ python3 docs/pr/479/反映作業/ルール索引の切り替え/疎通確認.py
+knowledge の worktree: ok
+knowledge の origin: ok
+プッシュの権限: ok
+終了コード: 0
+
+$ python3 docs/pr/479/反映作業/ルール索引の切り替え/確認.py
+案内される文書: failed
+project-index: docs/scenario/sample.yaml（schemas/design/scenario.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"kind": "scenario"}（schemas/design/scenario.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: docs/interface/sample.yaml（schemas/design/interface.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"kind": "interface"}（schemas/design/interface.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: docs/module/sample.yaml（schemas/design/module.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"kind": "module"}（schemas/design/module.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: docs/architecture/sample.yaml（schemas/design/architecture.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"kind": "architecture"}（schemas/design/architecture.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: docs/nonfunctional/sample.yaml（schemas/design/nonfunctional.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"kind": "nonfunctional"}（schemas/design/nonfunctional.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: docs/config/sample.yaml（schemas/design/config.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"kind": "config"}（schemas/design/config.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: docs/er/sample.yaml（schemas/design/er.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"kind": "er"}（schemas/design/er.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: docs/data/sample.yaml（schemas/design/data.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"kind": "data"}（schemas/design/data.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: docs/state-transition/sample.yaml（schemas/design/state_transition.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"kind": "state_transition"}（schemas/design/state_transition.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: docs/screen/sample.yaml（schemas/design/screen.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"kind": "screen"}（schemas/design/screen.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: docs/dataflow/sample.yaml（schemas/design/dataflow.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"kind": "dataflow"}（schemas/design/dataflow.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: docs/external-api/sample.yaml（schemas/design/external_api.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"kind": "external_api"}（schemas/design/external_api.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: docs/library/sample.yaml（schemas/design/library.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"kind": "library"}（schemas/design/library.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: docs/test-procedure/sample.yaml（schemas/design/test_procedure.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"kind": "test_procedure"}（schemas/design/test_procedure.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: docs/dev-command/sample.yaml（schemas/design/dev_command.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"kind": "dev_command"}（schemas/design/dev_command.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: docs/component/sample/sample.yaml（schemas/design/component.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"kind": "component"}（schemas/design/component.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: docs/skill/sample.yaml（schemas/design/agent_flow.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"kind": "skill"}（schemas/design/agent_flow.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: docs/sample/index.yaml（schemas/design/index.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: docs/index.yaml（schemas/design/index.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"kind": "index"}（schemas/design/index.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"kind": "glossary"}（schemas/design/glossary.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"kind": "human_escalation"}（schemas/design/human_escalation.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"kind": "review_checklist"}（schemas/design/review_checklist.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"id": "SC-1-1"}（schemas/design/scenario.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"id": "IF-1-1"}（schemas/design/interface.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"id": "MOD-1-1"}（schemas/design/module.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"id": "ARCH-1-1"}（schemas/design/architecture.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"id": "NFR-1-1"}（schemas/design/nonfunctional.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"id": "CFG-1-1"}（schemas/design/config.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"id": "ER-1-1"}（schemas/design/er.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"id": "DATA-1-1"}（schemas/design/data.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"id": "ST-1-1"}（schemas/design/state_transition.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"id": "SCR-1-1"}（schemas/design/screen.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"id": "DF-1-1"}（schemas/design/dataflow.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"id": "API-1-1"}（schemas/design/external_api.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"id": "LIB-1-1"}（schemas/design/library.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"id": "TP-1-1"}（schemas/design/test_procedure.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"id": "CMD-1-1"}（schemas/design/dev_command.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"id": "CMP-1-1"}（schemas/design/component.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"id": "GLO-1-1"}（schemas/design/glossary.schema.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: tests/unit/sample.py（docs/rule/dev-v-model.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: tests/integration/sample.py（docs/rule/dev-v-model.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: tests/e2e/sample.py（docs/rule/dev-v-model.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: tests/nfr/sample.py（docs/rule/dev-v-model.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: tests/external/sample.py（docs/rule/dev-v-model.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: docs/nonfunctional/sample.yaml（docs/rule/dev-v-model.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: docs/architecture/sample.yaml（docs/rule/dev-v-model.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: docs/scenario/sample.yaml（docs/rule/dev-v-model.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: docs/interface/sample.yaml（docs/rule/dev-v-model.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: docs/screen/sample.yaml（docs/rule/dev-v-model.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: docs/module/sample.yaml（docs/rule/dev-v-model.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: docs/component/sample/sample.yaml（docs/rule/dev-v-model.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"kind": "nonfunctional"}（docs/rule/dev-v-model.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"kind": "architecture"}（docs/rule/dev-v-model.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"kind": "scenario"}（docs/rule/dev-v-model.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"kind": "interface"}（docs/rule/dev-v-model.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"kind": "screen"}（docs/rule/dev-v-model.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"kind": "component"}（docs/rule/dev-v-model.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"kind": "module"}（docs/rule/dev-v-model.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"id": "NFR-1-1"}（docs/rule/dev-v-model.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"id": "ARCH-1-1"}（docs/rule/dev-v-model.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"id": "SC-1-1"}（docs/rule/dev-v-model.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"id": "IF-1-1"}（docs/rule/dev-v-model.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"id": "SCR-1-1"}（docs/rule/dev-v-model.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"id": "CMP-1-1"}（docs/rule/dev-v-model.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: write_docs {"id": "MOD-1-1"}（docs/rule/dev-v-model.yaml）: ['design-schemas/v16.0.2']（期待は ['None']）
+project-index: src/sample/service.py（docs/rule/dev-v-model.yaml）: []（期待は ['None']）
+project-index: hooks/run.py（docs/rule/dev-v-model.yaml）: []（期待は ['None']）
+project-index: scripts/sample.py（docs/rule/dev-v-model.yaml）: []（期待は ['None']）
+終了コード: 1
+
+$ python3 docs/pr/479/反映作業/ルール索引の切り替え/切り戻し-import.py
+終了コード: 0

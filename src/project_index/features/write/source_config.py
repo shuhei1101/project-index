@@ -24,7 +24,8 @@ if TYPE_CHECKING:
     from project_index.shared.errors import Violation
     from project_index.shared.json_types import YamlMapping, YamlObject
 
-# 書き込みの API が書き換えを断るトップレベルのキー（コマンドと、許可・書き込む先を決めるキー）
+# 書き込みの API が書き換えを断るトップレベルのキー（コマンドと、許可・書き込む先を決めるキー）。
+# `documents[]` の、スクリプトの `id` を指すキーは含めない
 PROTECTED_KEYS = ("validators", "converters", "generators", "direct_commit", "worktrees")
 # 書き換える配信元の設定の、配信元のフォルダからの相対パス
 SOURCE_CONFIG_FILE = "project-index.yaml"

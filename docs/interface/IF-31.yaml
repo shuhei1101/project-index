@@ -370,7 +370,7 @@ flows:
       - name: 端末の設定
         description: '`sources` に sample と company（`storage.type: disk`）の 2 行'
       - name: 入力
-        description: '`GET /settings/sources` で取得した `version` を `expectedVersion` にし、sample の行を `enabled: false` にした 2 行。どちらの行にも `storage` を含めない'
+        description: '取得した `version` を指定し、sample を `enabled: false` にする。`storage` は含めない'
     flow: |-
       <!-- map: {"title": "正常系（送信しなかった読み書きの方法を残す）"} -->
 
@@ -398,9 +398,9 @@ flows:
       - name: Mock
         description: なし
       - name: 端末の設定
-        description: '`sources` に sample と extra（`direct_commit.scope` と `direct_commit.kinds.note`）の 2 行'
+        description: 'sample と、`direct_commit.scope`・`direct_commit.kinds.note` を持つ extra の 2 行'
       - name: 入力
-        description: '`GET /settings/sources` で取得した `version` を `expectedVersion` にし、sample の行を `enabled: false` にした 2 行。sample の行には `direct_commit` を含めず、extra の行には `direct_commit.scope` だけを別の glob で含める'
+        description: '取得した `version` を指定し、sample は `direct_commit` を省き、extra は `scope` のみ変える'
     flow: |-
       <!-- map: {"title": "正常系（送信しなかった直コミットの作業場所を残す）"} -->
 
@@ -483,7 +483,7 @@ request:
     default: 'ファイルの同じ配信元の行の今の値（同じ配信元の行が無ければ `true`）'
     location: body
     description: '`scope` に当たらない作業場所からも `outside_scope: true` で作業範囲の外（参考）として参照できるか'
-    notes: '`false` の配信元は `scope` の外から一切読めない'
+    constraints: '`false` の配信元は `scope` の外から一切読めない'
   - name: sources[].storage.type
     type: Literal['git', 'disk']
     required: false
@@ -536,14 +536,14 @@ response:
   - name: sources[].errors
     type: 'list[{path: str, reason: str}]'
     description: 検証で除外した理由
-    notes: '`not_served` のときだけ'
+    constraints: '`not_served` のときだけ'
   - name: version
     type: str
     description: 書き換えた後の端末の設定の内容のバージョン
   - name: warnings[].path
     type: str
     description: 端末の設定の最上位の知らないキーのパス
-    notes: 知らないキーが無いときは `warnings` が空の配列
+    constraints: 知らないキーが無いときは `warnings` が空の配列
   - name: warnings[].reason
     type: str
     description: project-index が知らないキーで、値を使わずにファイルに残すこと
@@ -562,22 +562,30 @@ status_codes:
   - code: '403'
     condition: project-index と別のオリジンの `Origin` を持つ要求か、`Origin` が無く `Sec-Fetch-Site` が `cross-site`・`same-site` の要求
   - code: '422'
-    condition: 保存後の端末の設定がスキーマに通らない（`storage.type` が `git`・`disk` 以外を含む。最上位の知らないキーは違反にしない）
-    notes: '`errors[]` に違反したキーのパスと理由を全て並べる'
+    condition: |-
+      保存後の端末の設定がスキーマに通らない（`storage.type` が `git`・`disk` 以外を含む。最上位の知らないキーは違反にしない）。
+      `errors[]` に違反したキーのパスと理由を全て並べる。
   - code: '409'
-    condition: '`expectedVersion` が今の端末の設定の内容のバージョンと違う'
-    notes: problem+json の拡張メンバー `current` に今の内容のバージョンを入れる
+    condition: |-
+      `expectedVersion` が今の端末の設定の内容のバージョンと違う。
+      problem+json の拡張メンバー `current` に今の内容のバージョンを入れる。
   - code: '400'
-    condition: '`expectedVersion` が無い'
-    notes: 要求の型の検証の失敗。起動の『例外の変換の登録』が `InvalidArgumentError` の problem+json にし、`errors[]` にキーのパスと理由を並べる
+    condition: |-
+      `expectedVersion` が無い。
+      要求の型の検証の失敗。起動の『例外の変換の登録』が `InvalidArgumentError` の problem+json にし、`errors[]` にキーのパスと理由を並べる。
   - code: '503'
-    condition: 配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）
-    notes: 何も書き込まない。[起動](id:IF-15) の制約「配信元の読み込みを待つ上限」
-error_format: RFC 9457 の `application/problem+json`。拡張メンバーは camelCase（`nextSteps`・`errors[]`・`current`）。検証の違反は `errors[]` に `{path, reason}` で並べる（`path` は `sources[1].id` の形）
+    condition: |-
+      配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）。
+      何も書き込まない。[起動](id:IF-15) の制約「配信元の読み込みを待つ上限」。
+error_format: |-
+  RFC 9457 の `application/problem+json`。
+  拡張メンバーは camelCase（`nextSteps`・`errors[]`・`current`）。
+  検証の違反は `errors[]` に `{path, reason}` で並べる（`path` は `sources[1].id` の形）
 constraints:
   - item: オリジンの確認
-    constraint: '`Origin` と `Sec-Fetch-Site` をどちらも持たない要求（dev-docs の画面のサーバーなど、サーバーの側からの呼び出し）と、`Origin` が project-index のオリジンと同じ要求だけを受ける'
-    notes: 'ブラウザが別のオリジンから送る書き込みを断るため。dev-docs の画面のサーバーはブラウザの要求を受けてからサーバーの側で呼ぶため、`Origin` を持たない'
+    constraint: |-
+      `Origin` と `Sec-Fetch-Site` をどちらも持たない要求（dev-docs の画面のサーバーなど、サーバーの側からの呼び出し）と、`Origin` が project-index のオリジンと同じ要求だけを受ける。
+      ブラウザが別のオリジンから送る書き込みを断るため。dev-docs の画面のサーバーはブラウザの要求を受けてからサーバーの側で呼ぶため、`Origin` を持たない。
   - item: 書き込みの範囲
     constraint: '`settings.yaml` の `sources` だけを書き換え、他のキーとコメントを保つ。一時ファイルに書いてから置き換える'
   - item: 端末の設定の知らないキー
@@ -593,15 +601,29 @@ constraints:
   - item: operationId
     constraint: '`{tag}-{関数名}` の `settings-put_settings_sources`'
   - item: 送信しなかったキー
-    constraint: 送信した行ごとに、ファイルの同じ配信元の行（`id`、無ければ配信元の設定の `name` で照合する）を探し、行に含めなかった `enabled`・`scope.read`・`scope.write`・`outside_read`・`storage`・`direct_commit.scope`・`direct_commit.kinds`・`direct_commit.write_api_kinds`・`direct_commit.write_api_config` をその行の今の値で埋めてから記載する。`direct_commit` は、既定値（`scope` の `[]`・`kinds` の `{}`・`write_api_kinds` の `[]`・`write_api_config` の `false`）でないキーだけを記載し、全て既定値の行には `direct_commit` を記載しない。同じ配信元の行が無い行は既定値で記載する
-    notes: 取得した行の一部のキーだけを送信する呼び出し側でも、送信しなかったキーが既定値に戻らない
+    constraint: |-
+      送信した行ごとに、ファイルの同じ配信元の行（`id`、無ければ配信元の設定の `name` で照合する）を探し、
+      行に含めなかった次のキーを、その行の今の値で埋めてから記載する。
+
+      - `enabled`・`scope.read`・`scope.write`・`outside_read`・`storage`
+      - `direct_commit.scope`・`direct_commit.kinds`・`direct_commit.write_api_kinds`・`direct_commit.write_api_config`
+
+      `direct_commit` は、既定値（`scope` の `[]`・`kinds` の `{}`・`write_api_kinds` の `[]`・`write_api_config` の `false`）でないキーだけを記載し、
+      全て既定値の行には `direct_commit` を記載しない。
+      同じ配信元の行が無い行は既定値で記載する。
+      取得した行の一部のキーだけを送信する呼び出し側でも、送信しなかったキーが既定値に戻らない。
   - item: 内容のバージョンの照合
-    constraint: '排他ロックを取った後に `settings.yaml` の内容のバージョンと照合し、スキーマの検証より前に断る。フローの `expectedVersion` は、直前に `GET /settings/sources` で取得した `version`'
+    constraint: |-
+      排他ロックを取った後に `settings.yaml` の内容のバージョンと照合し、スキーマの検証より前に断る。
+      フローの `expectedVersion` は、直前に `GET /settings/sources` で取得した `version`。
   - item: 検査とリビジョンの書き出し
-    constraint: 応答は配信元の一覧を差し替えた時点で返し、再読み込みした配信元の検査と `default_ref` の commit の書き出しは裏で実行して待たない。応答の配信元ごとの状態は検査の前の値（`sync` は `null`）
-    notes: 管理の MCP の `reload` と同じ。検査が済んだかは管理の MCP の `status` の `checking` で確かめる
+    constraint: |-
+      応答は配信元の一覧を差し替えた時点で返し、再読み込みした配信元の検査と `default_ref` の commit の書き出しは裏で実行して待たない。応答の配信元ごとの状態は検査の前の値（`sync` は `null`）。
+      管理の MCP の `reload` と同じ。検査が済んだかは管理の MCP の `status` の `checking` で確かめる。
   - item: 衝突したときのスクリプト
-    constraint: 送信した行に `direct_commit.on_conflict` があれば、`sources[{番号}].direct_commit.on_conflict` を送信できないキーとして 422 で断り、ファイルを書き換えない。書き換えるときは、ファイルの同じ配信元の行の `direct_commit.on_conflict` をそのまま残す
+    constraint: |-
+      送信した行に `direct_commit.on_conflict` があれば、`sources[{番号}].direct_commit.on_conflict` を送信できないキーとして 422 で断り、ファイルを書き換えない。
+      書き換えるときは、ファイルの同じ配信元の行の `direct_commit.on_conflict` をそのまま残す。
 test_file: tests/integration/server/test_put_settings_sources.py
 callers:
   - SC-12#scenarios[正常シナリオ]

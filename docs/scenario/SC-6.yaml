@@ -6,8 +6,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。フックが入れる `cwd`・`session_id`・`agent_id` はテストが引数に入れる）
       - name: サンプルの配信元
-        description: 文書の種類を 1 つ（スキーマと YAML 2 件。片方の `related` がもう片方を指す）と `project-index.yaml` を持つ git リポジトリ
-        notes: id `sample`。`scope.read`・`scope.write` は sample のフォルダ。`project-index.yaml` の `when` に 2 行
+        description: 片方の `related` がもう片方を指す YAML 2 件の種類を持つ git リポジトリ
+        notes: id `sample`。作業場所は sample のフォルダ。`when` に 2 行
       - name: 読み取りだけの配信元
         description: 文書の種類を 1 つと `project-index.yaml` を持つ Git 管理外のフォルダ
         notes: id `notes`。`scope.read` は sample のフォルダ。`project-index.yaml` に `when` を記載しない
@@ -222,13 +222,11 @@ scenarios:
     setup:
       - name: Mock
         description: なし（実環境で実行。`cwd` はテストが引数に入れる）
-        notes: '-'
       - name: 管理用の YAML
-        description: 'sample の `src/files.yaml`。`files[]` に `a.py`（`tags: [auth, code]`、`name` なし）・`b.py`（`name: 部品 B`）・`a.md`（`name` なし）の 3 行。`src/a.py`・`src/b.py`・`src/a.md` を置く'
+        description: '`src/files.yaml` に、`name` の有無が異なる `a.py`・`b.py`・`a.md` の 3 行'
         notes: スキーマは `templates/files.schema.yaml`。`a.py` と `a.md` は同じフォルダの同じ名前で拡張子だけが違う
       - name: 文書の行
-        description: 'sample の `project-index.yaml` の行 `src`（`paths: [src/files.yaml]`・`records: files`・`body_file: path`）'
-        notes: '-'
+        description: 'sample の、`src/files.yaml` を指す管理用の YAML の行 `src`'
       - name: project-index
         description: sample を配信している project-index
         notes: '`cwd` は sample のクローン本体'
@@ -255,10 +253,14 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - '`tags` が `auth` の `search_docs` が id `src/a.py`（`body_file` が指すファイルの配信元の直下からのパス。拡張子を含む）の 1 件を返し、`name` が `a`、`tags` が `auth` と `code` になる'
+      - |-
+        `tags` が `auth` の `search_docs` が id `src/a.py`（`body_file` が指すファイルの配信元の直下からのパス。拡張子を含む）の 1 件を返し、
+        `name` が `a`、`tags` が `auth` と `code` になる
       - '`b` の `name` は `部品 B` のまま'
       - '`view: full` の本文が `src/a.py` の内容で、`<document path="{sample のクローン本体}/src/a.py" scope="full">` で包まれる'
-      - '`format: json` の項目の直下（`id`・`source` と同じ階層で `values` の外）が `path`（`src/a.py` の絶対パス）と `scope: full` を持ち、`values.path` は管理用の YAML の `path` 列の値 `a.py` のまま'
+      - |-
+        `format: json` の項目の直下（`id`・`source` と同じ階層で `values` の外）が `path`（`src/a.py` の絶対パス）と `scope: full` を持ち、
+        `values.path` は管理用の YAML の `path` 列の値 `a.py` のまま
       - '同じフォルダの同じ名前の `a.md` の行は id `src/a.md` の別の文書になり、`view: full` の本文が `src/a.md` の内容になる。`name` は `a`'
       - どの `search_docs` の応答の `notes` にも、スキーマの違反（`'files' is a required property` など）が付かない
     test: test_normal_when_files_index
@@ -266,10 +268,9 @@ scenarios:
     setup:
       - name: Mock
         description: なし（実環境で実行。`cwd` はテストが引数に入れる）
-        notes: '-'
       - name: Markdown の文書
-        description: sample の `notes/` に Markdown の文書を 3 件置き、`notes/files.yaml` の `files[]` に `a.md`・`b.md` の 2 行、`notes/archive/files.yaml` の `files[]` に `c.md` の 1 行を載せる。`a.md` は本文に語 `検索` を含む行を 3 行、`b.md` は 1 行、`archive/c.md` は 2 行持つ
-        notes: 'sample の `project-index.yaml` に行 `notes`（`paths: [notes/**/files.yaml]`・`records: files`・`body_file: path`）を持つ'
+        description: 語 `検索` を含む行の数が異なる Markdown 3 件を、2 つの管理用の YAML に記載する
+        notes: '行 `notes` は `paths: [notes/**/files.yaml]` の管理用の YAML'
       - name: project-index
         description: sample を配信している project-index
         notes: '`cwd` は sample のクローン本体'
@@ -297,10 +298,8 @@ scenarios:
     setup:
       - name: Mock
         description: なし（実環境で実行。`cwd`・`session_id` はテストが引数に入れる）
-        notes: '-'
       - name: Markdown の文書
         description: 正常シナリオ（当たった数で並べて絞る）と同じ `notes/a.md`。`## 決まったこと` と、その前後に別の `##` の見出しを持つ
-        notes: '-'
       - name: project-index
         description: sample を配信している project-index
         notes: '`cwd` は sample のクローン本体。`session_id` は `s1`'
@@ -330,13 +329,11 @@ scenarios:
     setup:
       - name: Mock
         description: なし（実環境で実行。`cwd` はテストが引数に入れる）
-        notes: '-'
       - name: 文書
-        description: sample の `docs/rule/` に YAML の文書 `a.yaml`（id `a`）・`Rb.yaml`（id `Rb`）と目次 `index.yaml`（id `rule-index`）を置く
+        description: '`docs/rule/` に、id が `a`・`Rb`・`rule-index` の YAML の文書を置く'
         notes: '`Rb.yaml` は `R` で始まる文書'
       - name: 文書の行
-        description: 'sample の `project-index.yaml` の行 `rule`（`paths: [docs/rule/*.yaml]`・`exclude: [index.yaml]`）と行 `index`（`paths: [docs/**/index.yaml]`）'
-        notes: '-'
+        description: '`index.yaml` を除く行 `rule` と、`index.yaml` のみの行 `index`'
       - name: project-index
         description: sample を配信している project-index
         notes: '`cwd` は sample のクローン本体'
@@ -365,13 +362,11 @@ scenarios:
     setup:
       - name: Mock
         description: なし（実環境で実行。`cwd` はテストが引数に入れる）
-        notes: '-'
       - name: 文書
-        description: 'sample の `decisions/` に、名前を `title` 列、概要文を `meta.summary` 列に持つ YAML の文書 `d1.yaml`（`title: 設定の配置先`）を置く'
+        description: '名前を `title`、概要文を `meta.summary` に持つ `decisions/d1.yaml` を置く'
         notes: '`name`・`description` の列は持たない'
       - name: 文書の行
-        description: 'sample の `project-index.yaml` の行 `decisions`（`paths: [decisions/*.yaml]`・`metadata: {name: title, description: meta.summary}`）'
-        notes: '-'
+        description: '行 `decisions` の `metadata` は `{name: title, description: meta.summary}`'
       - name: project-index
         description: sample を配信している project-index
         notes: '`cwd` は sample のクローン本体'
@@ -394,22 +389,21 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - '`describe(source: sample, kind: decisions)` が、`metadata` に書いた対応（`name` は `title`、`description` は `meta.summary`）と、書かない共通のキーは同じ名前の列であることを返す'
+      - |-
+        `describe(source: sample, kind: decisions)` が、
+        `metadata` に書いた対応（`name` は `title`、`description` は `meta.summary`）と、書かない共通のキーは同じ名前の列であることを返す
       - '`name` が `設定の配置先` の `search_docs` が d1 を返し、概要文が `meta.summary` の値になる'
     test: test_normal_when_metadata_mapped
   - name: 正常シナリオ（設計書を実装するコードを引く）
     setup:
       - name: Mock
         description: なし（実環境で実行。`cwd` はテストが引数に入れる）
-        notes: '-'
       - name: 設計書
-        description: sample の YAML の文書 `design/repo.yaml`（メタデータの `id` に `design/repo` を持つ。タスクのリポジトリの設計書）
-        notes: '-'
+        description: sample の設計書 `design/repo.yaml`（id `design/repo`）
       - name: 管理用の YAML
-        description: 'sample の `src/files.yaml`。`repo.py` の行が `related: [{to: design/repo, type: implements}]`、`test_repo.py` の行が `related: [{to: src/repo.py, type: tests}]` を持つ。`src/repo.py`・`src/test_repo.py` を置く'
-        notes: '-'
+        description: '`repo.py` が設計書を `implements` で、`test_repo.py` が `repo.py` を `tests` で指す'
       - name: 文書の行
-        description: 'sample の `project-index.yaml` の行 `design`（`paths: [design/*.yaml]`）と行 `src`（`paths: [src/files.yaml]`・`records: files`・`body_file: path`）'
+        description: 'sample の、設計書の行 `design` と、管理用の YAML の行 `src`'
         notes: '`related.types[]` を書かず、既定の関連の種類で検査する'
       - name: project-index
         description: sample を配信している project-index
@@ -443,10 +437,9 @@ scenarios:
     setup:
       - name: Mock
         description: なし（実環境で実行。`cwd` はテストが引数に入れる）
-        notes: '-'
       - name: タグ
-        description: sample の文書 1 の `tags` を `[mcp]`、文書 2 を `[MCP, mcp, 設計]`、notes の文書 1 件を `[mcp]` にする
-        notes: 表記だけが違うタグ（`mcp`・`MCP`）を混ぜ、文書 2 には両方を付ける。sample・notes の `project-index.yaml` はタグのマスター（`tags`）を持たない
+        description: 文書 1 は `[mcp]`、文書 2 は `[MCP, mcp, 設計]`、notes の 1 件は `[mcp]` のタグを持つ
+        notes: 文書 2 には、表記のみが違うタグの両方を付ける。タグのマスターは持たない
       - name: project-index
         description: 正常シナリオと同じ sample と notes を配信している project-index
         notes: '`cwd` は sample のクローン本体'
@@ -477,7 +470,7 @@ scenarios:
         description: なし（実環境で実行。`cwd` はテストが引数に入れる）
       - name: 別の配信元
         description: 文書の種類を 1 つと文書 2 件（片方の `related` がもう片方を指す）を持つ Git の配信元
-        notes: id `other`。`scope.read` は other のフォルダだけ。端末の設定の `outside_read` は書かない（既定 `true`）。`project-index.yaml` の `when` に 2 行
+        notes: id `other`。other のフォルダのみから参照できる。`outside_read` は既定。`when` に 2 行
       - name: project-index
         description: sample と other を配信している project-index
         notes: '`cwd` は sample のクローン本体'
@@ -508,7 +501,9 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - '`source` を省いた `describe(outside_scope: true)` が、作業範囲の外で参照できる配信元として other を「作業範囲の外（参考）」の表示付きで返し、`scope` に当たる sample を外の一覧に含めない'
+      - |-
+        `source` を省いた `describe(outside_scope: true)` が、
+        作業範囲の外で参照できる配信元として other を「作業範囲の外（参考）」の表示付きで返し、`scope` に当たる sample を外の一覧に含めない
       - '`source` を省いた `describe(outside_scope: true)` の外の一覧の other の行が、`when` の 2 行を返却する'
       - '`outside_scope: true` の `describe`・`search_docs`・`trace_related`・`list_changes` が other の結果を返す'
       - 返した文書・一覧の行に「作業範囲の外（参考）」の表示が付く
@@ -594,8 +589,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。`cwd` はテストが引数に入れる）
       - name: オブジェクトの配列のタグ
-        description: 'sample の種類の文書が `tags` を `{name, main}` のオブジェクトの配列で持つ。文書 1 は `[{name: mcp, main: true}, {name: 設計}]`、文書 2 は `[{name: MCP}, {name: 設計, main: true}]`'
-        notes: '`project-index.yaml` の documents の行の `metadata` に `tags: tags[].name` と、`main` が真の要素の `name` を共通のキー `main_tags` へ取り出す指定'
+        description: '`tags` を `{name, main}` の配列で持つ文書 2 件。主タグと大文字小文字が異なる'
+        notes: '行の `metadata` は、`tags` を要素の `name` から、`main_tags` を `main` が真の要素から取る'
       - name: project-index
         description: sample を配信している project-index
         notes: '`cwd` は sample のクローン本体'
@@ -630,7 +625,7 @@ scenarios:
         description: なし（実環境で実行。`cwd` はテストが引数に入れる）
       - name: 用語の種類
         description: sample に用語の種類を加え、文書 `作業範囲` を置く。`name` は `作業範囲`、`aliases` は `[scope, 担当範囲]`
-        notes: '`project-index.yaml` の documents の行に `alias_type` を持ち、`metadata` のエイリアスのキーが alias-inject のスキーマに通る'
+        notes: '`alias_type` を持ち、エイリアスのキーが alias-inject のスキーマに合格する'
       - name: 用語を含むほかの文書
         description: sample の文書 1（`alias_type` を持たない行）の本文と `name` に `担当範囲` を含める
       - name: project-index
@@ -664,7 +659,7 @@ scenarios:
         description: なし（実環境で実行）
       - name: project-index
         description: sample と other を配信している project-index
-        notes: '`cwd` は sample のクローン本体。sample のワークツリーに、管理用の YAML の `files` に無いファイルを 1 件置く。sample の `project-index.yaml` の `when` に 2 行'
+        notes: '`cwd` は sample のクローン本体。ワークツリーに行の無いファイルを 1 件置く。`when` に 2 行'
       - name: 別の配信元
         description: 作業範囲の外の配信元
         notes: id `other`。`scope.read` は other のフォルダだけ。`project-index.yaml` の `when` に 1 行
@@ -687,12 +682,19 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - 文書の MCP の instructions のタグの行が、単語まで分けてタグにすること・`action:`・`topic:`・`tool:` の命名・配信元のタグの規約に従うこと・付ける前に `group_by="tags"` で使われているタグを見ることを案内する
+      - |-
+        文書の MCP の instructions のタグの行が、
+        単語まで分けてタグにすること・`action:`・`topic:`・`tool:` の命名・配信元のタグの規約に従うこと・付ける前に `group_by="tags"` で使われているタグを見ることを案内する
       - instructions が、使える配信元は引数なしの `describe()` で引けることを示し、SessionStart を参照しない
       - instructions が、コードや不具合の調査も設計書から参照し、設計書が指すコードを参照することを案内する
-      - 'instructions が、作業場所の外のリポジトリも `source` と `outside_scope: true` で参照でき、外で参照できる配信元の ID は `describe(outside_scope: true)` で引けることを案内し、プロンプトの文面に配信元の ID を固有の値で持たない'
+      - |-
+        instructions が、作業場所の外のリポジトリも `source` と `outside_scope: true` で参照でき、
+        外で参照できる配信元の ID は `describe(outside_scope: true)` で引けることを案内し、プロンプトの文面に配信元の ID を固有の値で持たない
       - 'instructions の配信元と使う場面の一覧が、sample と other の ID と `when` の 1 行目を返却し、`when` を記載しない old を含まない'
-      - '引数なしの `describe()` が、注意のうち作業中の sample の行に索引の同期の件数 1 を返却し、作業中でない old の注意は出さずに、出さなかった配信元の数 1 と `warnings: full`・`check_project` での取得方法を添える。`describe(warnings: full)` は old の設定が古いことの警告を返却する'
+      - |-
+        引数なしの `describe()` が、注意のうち作業中の sample の行に索引の同期の件数 1 を返却し、
+        作業中でない old の注意は出さずに、出さなかった配信元の数 1 と `warnings: full`・`check_project` での取得方法を添える。
+        `describe(warnings: full)` は old の設定が古いことの警告を返却する。
     test: test_normal_when_research_guide_received
   - name: 正常シナリオ（MCP を使う場面の案内を受け取る）
     setup:
@@ -716,7 +718,9 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - instructions が、`search_docs`・`trace_related`・`list_changes`・`write_docs` を使う場面と、grep・Read が向く場面（コードの識別子・文字列の出現箇所、配信の範囲の外のファイル）を案内する
+      - |-
+        instructions が、`search_docs`・`trace_related`・`list_changes`・`write_docs` を使う場面と、
+        grep・Read が向く場面（コードの識別子・文字列の出現箇所、配信の範囲の外のファイル）を案内する
       - instructions が、`describe(source)` で種類と書き方を確かめてから探す・書く順序を案内する
       - instructions が 4,096 字以内に収まる
       - 文書の MCP の各ツールの description が、何をする・いつ使う・いつ使わない・何を返さないを持つ
@@ -749,7 +753,9 @@ scenarios:
       <!-- /map -->
     expected:
       - instructions が 4,096 字以内に収まる
-      - 'instructions の一覧が `src01` から端末の設定の順に並び、一覧に含めなかった配信元の件数と、`describe(outside_scope: true)` で、作業場所から使える配信元と作業範囲の外で参照できる配信元の使う場面を引けることを案内する'
+      - |-
+        instructions の一覧が `src01` から端末の設定の順に並び、一覧に含めなかった配信元の件数と、
+        `describe(outside_scope: true)` で、作業場所から使える配信元と作業範囲の外で参照できる配信元の使う場面を引けることを案内する
       - instructions の一覧の配信元の数と案内の件数の合計が 30 になる
     test: test_normal_when_source_guide_exceeds_limit
   - name: 正常シナリオ（使う場面を書き換えた後に接続する）
@@ -760,7 +766,7 @@ scenarios:
         description: sample を配信している project-index
         notes: sample の `project-index.yaml` の `when` に 1 行
       - name: 裏の確認の待ち方
-        description: commit の後、引数なしの `describe()` を 0.5 秒おきに上限 60 秒まで呼び、sample の `when` が書き換えた値になるまで待つ
+        description: commit の後、sample の `when` が変わるまで、上限 60 秒で `describe()` を繰り返す
         notes: 決め打ちの時間では待たない。上限を超えたら失敗にする
     flow: |-
       <!-- map: {"title": "正常シナリオ（使う場面を書き換えた後に接続する）"} -->
@@ -826,7 +832,7 @@ scenarios:
   - name: 異常シナリオ（ワークツリーの読み込みが上限までに終了しない）
     setup:
       - name: Mock
-        description: project-index を起動する環境の `PATH` の先頭に、待ってから本物の `git` を実行する `git` のスクリプトを配置し、端末の設定でワークツリーを指定した読み取りの上限を短くする
+        description: 待ってから本物を実行する `git` を配置し、ワークツリーの読み取りの上限を短くする
         notes: 待つ時間は読み取りの上限より長く、git の待ち時間の上限より短い
       - name: 作った直後のワークツリー
         description: 正常シナリオ（作った直後のワークツリーを指す）と同じワークツリー y
@@ -857,7 +863,7 @@ scenarios:
   - name: 異常シナリオ（git の実行が失敗する）
     setup:
       - name: Mock
-        description: project-index を起動する環境の `PATH` の先頭に、`archive` の呼び出しだけ git の待ち時間の上限より長く待つ `git` のスクリプトを配置し、端末の設定で `git archive` の待ち時間の上限を短くする
+        description: '`archive` のみ長く待つ `git` を配置し、`git archive` の待ち時間の上限を短くする'
       - name: project-index
         description: sample を配信している project-index
         notes: '`ref` に sample の過去の commit を指定する'
@@ -884,8 +890,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。`cwd` はテストが引数に入れる）
       - name: ローカル運用の配信元
-        description: 起動するの『正常シナリオ（disk を指定した配信元を Git を参照せずに配信する）』と同じ company。YAML の文書 1 と文書 2 を持ち、文書 2 の `related` が文書 1 を指す
-        notes: '文書 1 は `created: 2026-11-01T00:00:00+09:00`・`updated: 2026-11-02T00:00:00+09:00` を持ち、文書 2 は `created`・`updated` を持たない。文書 1 と文書 2 を同じ commit で commit する。`scope.read` は `{company のクローン本体}/**` と sample のフォルダ（ワークツリーを配信元のフォルダとみなさないため）。ワークツリー `.claude/worktrees/x` は project-index のファイルを持たない'
+        description: disk の company。文書 2 の `related` が文書 1 を指す
+        notes: '文書 1 のみ `created`・`updated` を持つ。2 件を同じ commit で commit する'
       - name: 別のリポジトリ
         description: 配信元 sample のクローン本体
         notes: company の外部の作業場所
@@ -971,12 +977,11 @@ scenarios:
     setup:
       - name: Mock
         description: なし（実環境で実行。`cwd` はテストが引数に入れる）
-        notes: '-'
       - name: 入れ子の関連を持つ文書
-        description: sample の `nested/` に YAML の文書を 3 件置く。文書 n1 は最上位の `refs` に n2 への関連を、`functions[0].refs` に n3 への関連を持つ。n2・n3 はどこにも `refs` を持たない
+        description: n1 が、最上位と `functions[0]` の `refs` で n2 と n3 を指す
         notes: '`refs` の要素は `to` と `type: references`（`related.types` の既定の単語）を持つ'
       - name: 文書の行
-        description: 'sample の `project-index.yaml` の行 `nested`（`paths: [nested/*.yaml]`・`schema: nested.schema.yaml`・`metadata: {related: "**.refs[]"}`）'
+        description: '行 `nested` の `metadata` は `{related: "**.refs[]"}`'
         notes: '`nested.schema.yaml` は sample の直下に配置し、最上位の `refs` と `functions[].refs` を持てる'
       - name: project-index
         description: sample を配信している project-index
@@ -1011,8 +1016,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。`cwd` はテストが引数に入れる）
       - name: ワークツリー
-        description: 'sample の `.claude/worktrees/x`。配信元の設定に、クローン本体に無い documents の行 `notes`（`paths: [notes/*.yaml]`）を加え、その行の文書 `notes/N-1.yaml` と、`notes/N-1.yaml` を `related` で指す文書 1 を置いて commit してある'
-        notes: 配信元の設定の `worktrees` は既定（`[./.claude/worktrees/*]`）。`list_changes` は `from` にワークツリーの分岐元の commit を渡す
+        description: 'クローン本体に無い行 `notes` と、その文書を指す文書 1 を commit したワークツリー x'
+        notes: '`worktrees` は既定。`list_changes` の `from` に、ワークツリーの分岐元の commit を指定する'
       - name: project-index
         description: sample を配信している project-index
         notes: 起動した後にワークツリーの設定を変え、`reload` は呼ばない。`cwd` は sample のクローン本体
@@ -1044,7 +1049,7 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。`cwd` はテストが引数に入れる）
       - name: 本文のファイルを持つ行
-        description: "sample の `project-index.yaml` の行 `notes`（`paths: [notes/index.yaml]`・`records: items`・`body_file: path`）。`items[0]` の n1 は `path: n1.md` で `notes/n1.md` を指し、`items[1]` の n2 は `path` の列を持たず、`items[2]` の n3 は `path: ''`、`items[3]` の n4 と `items[4]` の n5 は無いファイル（`n4.md`・`n5.md`）を指す"
+        description: "行 `notes` の 5 つの要素で、本文のファイルの有無と `path` の列の有無を変える"
         notes: n2 の `related` が n1 を指す。行のスキーマは `path` を必須にしない
       - name: project-index
         description: sample を配信している project-index
@@ -1108,7 +1113,9 @@ scenarios:
       - 引数なしの `describe()` は、組み込みの配信元を使用できる配信元の一覧に記載しない
       - '`search_docs` が、クローンの `docs/agent-flow/` の配信元の登録の手順の文書と、`docs/flowchart/` の仮のメタデータを付ける基準の文書を返却する'
       - '仮のメタデータを付ける基準の文書は、ほかの基準（関連の候補・エイリアスなど）の本文を含まない'
-      - 組み込みの配信元が返却するのはクローンの手順書（`docs/guide/`）・エージェントフロー（`docs/agent-flow/`）・判定フローチャート（`docs/flowchart/`）のみで、クローンのほかの設計書・ソースコードは返却しない
+      - |-
+        組み込みの配信元が返却するのはクローンの手順書（`docs/guide/`）・エージェントフロー（`docs/agent-flow/`）・判定フローチャート（`docs/flowchart/`）のみで、
+        クローンのほかの設計書・ソースコードは返却しない
       - '`outside_scope` を省いた `search_docs(source: project-index)` は、異常シナリオ（読めない配信元を指す）と同じエラーを返却する'
     test: test_normal_when_builtin_guide_read
   - name: 正常シナリオ（project-index を登録した端末で手順と基準を参照する）
@@ -1116,7 +1123,7 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。`cwd` はテストが引数に入れる）
       - name: 端末の設定
-        description: '`sources` に、クローンの `project-index.yaml` を `config` に持つ id `project-index` の行がある端末の設定'
+        description: 'クローンの設定を指す id `project-index` の行を持つ端末の設定'
         notes: '`scope.read` はクローンのフォルダ。`cwd` はクローンのフォルダ'
       - name: project-index
         description: その端末の設定で待ち受けている project-index
@@ -1145,8 +1152,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。`cwd` はテストが引数に入れる）
       - name: 端末の設定
-        description: '`sources` に、クローンの `project-index.yaml` を `config` に持つ id `project-index` の行と sample の行がある端末の設定'
-        notes: project-index の行の `scope.read` はクローンのフォルダだけで、`outside_read` は書かない（既定 `true`）。`cwd` は sample のクローン本体
+        description: 'クローンの設定を指す id `project-index` の行と、sample の行を持つ端末の設定'
+        notes: project-index の `scope.read` はクローンのフォルダのみ。`cwd` は sample のクローン本体
       - name: project-index
         description: その端末の設定で待ち受けている project-index
     flow: |-
@@ -1174,7 +1181,7 @@ scenarios:
         description: なし（実環境で実行）
       - name: サンプルの配信元
         description: 文書の種類を 1 つと `project-index.yaml` を持つ git リポジトリ
-        notes: id `sample`。配信元の設定の `worktrees` に該当する worktree を 30 件持ち（ワークツリーのたどった結果を保持する数より多い）、worktree ごとに文書を 50 件持つ
+        notes: id `sample`。50 件の文書を持つ worktree が 30 件（結果を保持する数より多い）
       - name: 端末の設定
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
         notes: '`sources` に sample の 1 行'
@@ -1208,12 +1215,10 @@ scenarios:
     setup:
       - name: Mock
         description: なし（実環境で実行。`cwd` はテストが引数に入れる）
-        notes: '-'
       - name: 文書
-        description: 'sample の `assets/` に YAML の文書 `a1.yaml`（id `a1`・`title: アセット1`・`summary: 使用中のアセット`・`state: active`）と `a2.yaml`（id `a2`・`title: アセット2`・`summary: 使用しなくなったアセット`・`state: inactive`）を配置し、`docs/rule/` の文書 `c.yaml`（id `c`）の `related` に `a1` と `a2` を記載する'
-        notes: '-'
+        description: '`assets/` に使用中の a1 と `inactive` の a2 を置き、文書 c の `related` に両方を記載する'
       - name: 文書の行
-        description: 'sample の `project-index.yaml` の行 `assets`（`paths: [assets/*.yaml]`・`metadata: {status: state, name: title, description: summary}`・`alias_type: term`・`search_exclude: {field: status, op: eq, values: [inactive]}`）'
+        description: '行 `assets` は `alias_type: term` と、`inactive` を除く `search_exclude` を持つ'
         notes: 条件の構造は `search_docs` の `filter` と同じ
       - name: project-index
         description: sample を配信している project-index
@@ -1259,11 +1264,10 @@ scenarios:
     setup:
       - name: Mock
         description: なし（実環境で実行。`cwd` はテストが引数に入れる）
-        notes: '-'
       - name: SQLite のデータベース
-        description: 'sample のクローン本体の `data/notes.db`（Git で追跡しない）。表 `notes` に列 `id`・`title`・`summary`・`tags`（JSON の配列の文字列）・`aliases`（JSON の配列の文字列）・`state` を持ち、`n1`（`tags: ["game"]`・`aliases: ["実況"]`）と `n2`（`tags: ["talk"]`）の 2 行'
+        description: 'Git で追跡しない `data/notes.db`。表 `notes` に、JSON のタグを持つ n1・n2 の 2 行'
       - name: 文書の行
-        description: 'sample の `project-index.yaml` の行 `notes_db`。SQLite のファイル `data/notes.db` と表 `notes` を指し、共通のキーと列の対応（`name` は `title`、`description` は `summary`）・列の説明・`alias_type: term` を記載する'
+        description: '表 `notes` を指す行 `notes_db`。列の対応・列の説明・`alias_type: term` を記載する'
         notes: キーの名前と構造はデータ設計の設定で決める
       - name: project-index
         description: sample を配信している project-index
@@ -1303,10 +1307,8 @@ scenarios:
     setup:
       - name: Mock
         description: なし（実環境で実行。`cwd` はテストが引数に入れる）
-        notes: '-'
       - name: 文書
-        description: sample の `docs/rule/` に、タグ `topic:演出` を持つ YAML の文書 `r1`〜`r6` の 6 件と、タグを持たない `r7` を配置する
-        notes: '-'
+        description: タグ `topic:演出` を持つ `r1`〜`r6` と、タグを持たない `r7` を配置する
       - name: project-index
         description: sample を配信している project-index
         notes: '`cwd` は sample のクローン本体'
@@ -1344,10 +1346,8 @@ scenarios:
     setup:
       - name: Mock
         description: なし（実環境で実行。`cwd`・`session_id`・`agent_id` はテストが引数に入れる）
-        notes: '-'
       - name: 文書
         description: sample の `docs/rule/` に、タグ `topic:演出` を持つ YAML の文書 `r1`〜`r3` の 3 件を配置する
-        notes: '-'
       - name: project-index
         description: sample を配信している project-index
         notes: '`session_id` は `s1`、`agent_id` は空'
@@ -1423,7 +1423,7 @@ scenarios:
   - name: 正常シナリオ（ほかの配信元の読み込み中に検索する）
     setup:
       - name: Mock
-        description: PATH の先頭に包みの git を配置する。作業場所が heavy の worktree のフォルダの配下のときだけ、テストが配置する解除のファイルができるまで待ってから本物の git を呼ぶ
+        description: heavy の worktree での git のみ、解除まで待たせる包みの git を配置する
         notes: 解除のファイルは、sample の検索の応答を確認した後に配置する
       - name: 読み込みに時間がかかる配信元
         description: 文書の種類を 1 つと `project-index.yaml` を持つ git リポジトリと、作った直後のワークツリー
@@ -1431,6 +1431,8 @@ scenarios:
       - name: project-index
         description: sample と heavy を配信している project-index
         notes: '`cwd` は sample のクローン本体'
+      - name: 期待値に含めない値
+        description: CPU の競合による待ち時間は端末の負荷で変わるため、実データの計測で確認する
     flow: |-
       <!-- map: {"title": "正常シナリオ（ほかの配信元の読み込み中に検索する）"} -->
 
@@ -1452,19 +1454,16 @@ scenarios:
       - sample の `search_docs` が、heavy の読み込みの終了を待たずに sample の文書を返却する
       - 解除のファイルを配置した後に、heavy の `search_docs` が heavy の文書を返却する
     test: test_normal_when_other_source_loading
-    notes:
-      CPU の競合: 読み込みの計算と検索が CPU を取り合う場合の待ち時間は、端末の負荷で変わるため期待値に含めず、実データの計測で確認する。
   - name: 正常シナリオ（JSON 列内のキーで検索する）
     setup:
       - name: Mock
         description: なし（実環境で実行。`cwd` はテストが引数に入れる）
-        notes: '-'
       - name: SQLite のデータベース
-        description: 正常シナリオ（SQLite の表の行を引く）と同じ `data/notes.db` の表 `notes` に、JSON オブジェクトの列 `stats`（キー `count`・`projects`）と、JSON オブジェクト配列の列 `actions`（要素のキー `issue.number`）と、文字列の JSON 配列の列 `labels` を加えたもの
-        notes: '`n1` は `stats` が `{"count": 9, "projects": ["game"]}`・`actions` が `[{"issue": {"number": 12}}]`・`labels` が `["draft"]`、`n2` は `stats` が `{"count": 10, "projects": ["game", "talk"]}`・`actions` が `[]`・`labels` が `["done"]`。9 と 10 は、文字列順と数値順が逆になる値'
+        description: 表 `notes` に、JSON の列 `stats`・`actions`・`labels` を加えたもの
+        notes: '`stats.count` は n1 が 9、n2 が 10（文字列順と数値順が逆になる値）'
       - name: 文書の行
-        description: 正常シナリオ（SQLite の表の行を引く）と同じ行 `notes_db` に列 `stats`・`actions`・`labels` を加え、`stats` と `actions` の構造（キーと型）を宣言したもの。`labels` の構造は宣言しない。`stats.count` と `actions[].issue.number` は整数、`stats.projects` は文字列の配列
-        notes: 宣言するキーの名前と構造はデータ設計の設定で決める
+        description: 行 `notes_db` に 3 つの列を加え、`stats` と `actions` の構造を宣言したもの
+        notes: 宣言するキーの名前と構造はデータ設計の設定で決める。`labels` の構造は宣言しない
       - name: project-index
         description: sample を配信している project-index
         notes: '`cwd` は sample のクローン本体'
@@ -1491,7 +1490,9 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - '`describe(source: sample, kind: notes_db)` が、`format: markdown` と `format: json` のどちらでも、`stats.count`・`stats.projects`・`actions[].issue.number` のパスと型を、`search_docs` に指定する書式で返却する'
+      - |-
+        `describe(source: sample, kind: notes_db)` が、`format: markdown` と `format: json` のどちらでも、
+        `stats.count`・`stats.projects`・`actions[].issue.number` のパスと型を、`search_docs` に指定する書式で返却する
       - '`stats.count` が 10 以上の `search_docs` が `n2` の 1 件のみを返却する'
       - '`stats.projects` が `talk` の `search_docs` が `n2` の 1 件のみを返却する'
       - '`actions[].issue.number` があることを条件にした `search_docs` が `n1` の 1 件のみを返却する'
@@ -1503,10 +1504,9 @@ scenarios:
     setup:
       - name: Mock
         description: なし（実環境で実行。`cwd` はテストが引数に入れる）
-        notes: '-'
       - name: 文書の行
         description: 正常シナリオ（JSON 列内のキーで検索する）と同じ `data/notes.db` と行 `notes_db`
-        notes: '`stats` の宣言に無いキー `stats.cnt` と、構造を宣言していない JSON 列 `labels` のキー `labels.name` を指定する'
+        notes: '宣言に無いキー `stats.cnt` と、構造の無い列のキー `labels.name` を指定する'
       - name: project-index
         description: sample を配信している project-index
         notes: '`cwd` は sample のクローン本体'
@@ -1551,7 +1551,12 @@ trigger: エージェントが作業に要る文書を探す
 preconditions:
   - project-index が起動し、配信元を配信している
   - 呼び出しの引数に、フックが作業場所 `cwd` と会話キー `session_id`・`agent_id` を入れている
-success_guarantee: '`scope.read` に当たる配信元の文書だけが返る。配信元の設定の `documents[].search_exclude` に該当する文書は、`include_excluded: true` を付けた呼び出しだけが返却する。同じ会話で同じバージョンの本文は 2 回返らない。内容が同じ文書の解析結果が保存先にある場合は、ワークツリーが異なっても再び解析せずに返却する。無作為の並びは同じ種・同じ条件なら同じ順で返却し、返却済みの除外を指定した呼び出しは、この会話で同じバージョンの本文を返却済みの文書を一覧に含めない。'
+success_guarantee: |-
+  `scope.read` に当たる配信元の文書だけが返る。
+  配信元の設定の `documents[].search_exclude` に該当する文書は、`include_excluded: true` を付けた呼び出しだけが返却する。
+  同じ会話で同じバージョンの本文は 2 回返らない。
+  内容が同じ文書の解析結果が保存先にある場合は、ワークツリーが異なっても再び解析せずに返却する。
+  無作為の並びは同じ種・同じ条件なら同じ順で返却し、返却済みの除外を指定した呼び出しは、この会話で同じバージョンの本文を返却済みの文書を一覧に含めない。
 minimal_guarantee: '読めない配信元・配信していない配信元・誤った条件を指した呼び出し、ワークツリーの読み込みが上限までに終了しない呼び出し、内部の処理が失敗した呼び出しは、`isError: true` で原因と次の手を返し、他の配信元の文書を返さない。'
 frequency: 作業のたび
 priority: 高
