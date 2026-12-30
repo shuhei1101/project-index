@@ -73,7 +73,7 @@ docs:
     updated_at: '2026-12-30T07:35:59.682584+00:00'
   - page: docs/test-procedure/TP-1.yaml
     new: false
-    change: 変更後のスキーマの違反を修正する（違反がある場合のみ）
+    change: 変更後のスキーマの違反を修正し、削除した test_module_docs.py の記載を削除する
     status: done
     updated_by: planner
     updated_at: '2026-12-30T07:35:59.682584+00:00'
@@ -116,7 +116,9 @@ docs:
   - page: tests/files.yaml
     new: false
     change: テストの説明と関連を、照合の削除に合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T08:24:58.973598+00:00'
   - page: docs/glossary/GLO-1.yaml
     new: false
     change: 用語の説明を、変更後のスキーマの上限に合わせて要約する
@@ -162,7 +164,13 @@ scope_out:
     plan: none
   - item: test_retry_queue_replace が、端末の負荷が高い場合に失敗することがある
     reason: 入れ替えの前に、20 ミリ秒後の再試行が実行されることによる。単体で 3 回再実行すると全て合格し、今回の変更とも関係しない
-    plan: to_file
+    plan: '#480'
+  - item: test_document_store_load_when_commit が、準備の git commit で失敗することがある
+    reason: 単体テストの実行中に確認した。今回の変更と関係せず、要望に含まれない
+    plan: '#481'
+  - item: リビジョンの書き出しが、裏の処理による空のフォルダの削除と競合して失敗することがある
+    reason: 単体テストの実行中に確認した以前からの不具合。今回の変更と関係せず、要望に含まれない
+    plan: '#482'
 use_cases:
   - kind: composite
     scenario: docs/scenario/SC-1.yaml

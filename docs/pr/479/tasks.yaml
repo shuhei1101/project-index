@@ -90,11 +90,19 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T08:03:18.095123+00:00'
   - process: 単体テスト作成
-    status: todo
+    status: done
     note: test_module_docs.py の削除と、test_query.py の CFG-1 の照合の削除
+    updated_by: planner
+    updated_at: '2026-12-30T08:24:56.406334+00:00'
   - process: 実装
-    status: todo
+    status: skipped
     note: 既定値・固定値の理由のコメントはドキュメント修正で追加済み。lint・単体テストの全件の合格と、結合テストの実行範囲の判定
+    reason: 計画した変更（理由・制約のコメントと反映作業のスクリプト）は 0a904e04 で全て入っている。処理は変更しない
+    updated_by: planner
+    updated_at: '2026-12-30T08:24:56.406334+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: skipped
     note: 新規のテストは作成しない。全件を実行する
+    reason: 処理と入出力を変更せず、新規のテストは不要。変更が影響する結合テストも無い（計画書の実行範囲の表）
+    updated_by: planner
+    updated_at: '2026-12-30T08:24:56.406334+00:00'
