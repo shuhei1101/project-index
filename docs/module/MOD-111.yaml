@@ -61,5 +61,6 @@ diagrams:
       <!-- /map -->
 notes:
   受け持つこと: |-
-    過去のリビジョンは `git archive` で `state_dir` に書き出し、作業ツリーと同じ読み方で参照できるようにする。文書の一覧は書き出さずに、commit の blob を `git cat-file --batch` で読む。
+    過去のリビジョンは `git archive` で `state_dir` に書き出し、作業ツリーと同じ読み方で参照できるようにする。
+    文書の一覧は書き出さずに、commit の blob を `git cat-file --batch` で読む。
 visibility: internal

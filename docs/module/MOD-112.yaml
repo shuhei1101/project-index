@@ -99,5 +99,8 @@ diagrams:
 notes:
   受け持つこと: |-
     各ツールの引数を要求のモデルで受け、サービスを呼んで `format` の形式で返し、`ProjectIndexError` を `isError` の結果にする。
-  ツールの表: ツールの名前・注釈・要求のモデル・サービスの呼び出し・描画は、文書の MCP は [docs_tools.py](id:MOD-241) の `DOCS_TOOLS`、管理の MCP は [admin.py](id:MOD-93) の `ADMIN_TOOLS` の 1 行に持ち、プロンプトの ID の並び（[prompt_ids.py](id:MOD-242)）と組み立ては表から作る。ツールの数を docstring・設計書の概要・テストに記載せず、表の行の数で比べる
+  ツールの表: |-
+    ツールの名前・注釈・要求のモデル・サービスの呼び出し・描画は、文書の MCP は [docs_tools.py](id:MOD-241) の `DOCS_TOOLS`、
+    管理の MCP は [admin.py](id:MOD-93) の `ADMIN_TOOLS` の 1 行に持ち、プロンプトの ID の並び（[prompt_ids.py](id:MOD-242)）と組み立ては表から作る。
+    ツールの数を docstring・設計書の概要・テストに記載せず、表の行の数で比べる
 visibility: internal

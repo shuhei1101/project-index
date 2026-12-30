@@ -51,16 +51,19 @@ diagrams:
       <!-- /map -->
 notes:
   例外の配置先: |-
-    どの分類の関数も、呼び出し側へ返す失敗は `shared/errors.py` の子クラス（直コミットのエラーは `shared/commit_errors.py`）で送る。スクリプトの実行の失敗（共通の child_process.py）と YAML を読めないことは、それぞれの分類の例外で送り、呼び出し側が `Violation` か本文の誤りに変える。
+    どの分類の関数も、呼び出し側へ返す失敗は `shared/errors.py` の子クラス（直コミットのエラーは `shared/commit_errors.py`）で送る。
+    スクリプトの実行の失敗（共通の child_process.py）と YAML を読めないことは、それぞれの分類の例外で送り、呼び出し側が `Violation` か本文の誤りに変える。
   受け持つこと: 端末の設定の API への書き込みの要求のオリジンの確認も受け持つ。
   名前の付いた型: |-
-    YAML・JSON から読み込んだ値は `Any` でなく [YAML の値](id:MOD-266#data_models[YamlValue])・[YAML のオブジェクト](id:MOD-266#data_models[YamlObject])・[YAML の読み取り専用のマッピング](id:MOD-266#data_models[YamlMapping]) で受ける。
+    YAML・JSON から読み込んだ値は `Any` でなく [YAML の値](id:MOD-266#data_models[YamlValue])・
+    [YAML のオブジェクト](id:MOD-266#data_models[YamlObject])・[YAML の読み取り専用のマッピング](id:MOD-266#data_models[YamlMapping]) で受ける。
     書き換える引数は `YamlObject`、読むだけの引数は `YamlMapping` で受ける。
     構造が決定する値は、受けた後にモデルか `TypedDict` へ変換する。
     JSON に書き出すだけの値（エラーの詳細・problem+json の追加の値・MCP の結果の項目の値・プロンプトの変数）は `dict[str, object]`・`Mapping[str, object]` で受ける。
     `src/`・`tests/`・`plugins/project-index/hooks/` は明示した `Any` を持たない。
     既存の違反は knowledge の規約『スタイル』の『既存の違反はベースラインで減らす』（`python-core-style#any-detection-02`）のとおり basedpyright のベースライン（`.basedpyright/baseline.json`）に記録し、ベースラインに無い違反を作らない。
-    取りうる値が固定の値は knowledge の規約『型ヒント』の『Any は最終手段』（`python-core-type-hint#basic-03`）のとおり `Literal`・`StrEnum` で受け、その値で分ける処理は `match` と `assert_never` で網羅する。
+    取りうる値が固定の値は knowledge の規約『型ヒント』の『Any は最終手段』（`python-core-type-hint#basic-03`）のとおり `Literal`・`StrEnum` で受け、
+    その値で分ける処理は `match` と `assert_never` で網羅する。
     抑止は規則名を付けた `# pyright: ignore[...]` で記載する。
   設定と環境変数: プロセスの環境変数を参照するのは [設定](id:MOD-347-2#data_models[Settings]) と [子プロセスの環境変数](id:MOD-347-3#functions[child_process_env]) だけにする。ruff の `TID251` の `banned-api` で `os.environ` を禁止し、`project_index/shared/settings.py`・`project_index/shared/child_env.py`・`plugins/project-index/hooks/`（標準ライブラリだけで動くフック）を `per-file-ignores` で除外する。ログは [JSON Lines のフォーマッタ](id:MOD-347-1#data_models[JsonLinesFormatter]) で出力する
   ファイルの分け方: |-

@@ -13,7 +13,7 @@ catalogs:
     entries:
       - name: Environment
         kind: クラス
-        purpose: '`undefined=StrictUndefined`・`trim_blocks=True`・`lstrip_blocks=True`・`autoescape=False` で部品の本文を描く環境を作る'
+        purpose: '未定義の変数をエラーにし、空白を詰め、エスケープせずに部品の本文を描く環境を作る'
       - name: Environment.from_string
         kind: 関数
         purpose: 部品の本文と `when` の式をテンプレートにする
@@ -44,7 +44,10 @@ used_in:
 verification:
   state: 済
   date: '2026-10-31'
-  detail: pyproject.toml・uv.lock に 3.1.6 を追加し、`StrictUndefined`・`trim_blocks`・`lstrip_blocks`・`keep_trailing_newline`・`autoescape=False`・`finalize` の Environment で、`{% for %}` の描画が `- a\n` になること、未定義の変数が `UndefinedError` になること、`compile_expression` の式が真偽を返すこと、`meta.find_undeclared_variables` が最上位の変数名を返すことを確かめた
+  detail: |-
+    pyproject.toml・uv.lock に 3.1.6 を追加し、`StrictUndefined`・`trim_blocks`・
+    `lstrip_blocks`・`keep_trailing_newline`・`autoescape=False`・`finalize` の Environment で、`{% for %}` の描画が `- a\n` になること、
+    未定義の変数が `UndefinedError` になること、`compile_expression` の式が真偽を返すこと、`meta.find_undeclared_variables` が最上位の変数名を返すことを確かめた
 selection:
   candidates: 比べていない。
   decision: プロンプトの部品の本文が Jinja2 の構文で書かれ（knowledge の `schemas/prompt.schema.yaml`）、プロンプトを実際に描画する側と同じエンジンで描かないと字数と描画結果がずれるため。

@@ -22,8 +22,10 @@ tools:
   - name: write_nav
     interface: IF-14#
 notes:
-  接続: プラグインの `.mcp.json` が配る。接続先のポートは [文書の MCP](id:MCP-1) と同じ `PROJECT_INDEX_PORT` で決定する。`127.0.0.1` だけで待ち受け、作業場所では絞らない。instructions は持たない。
-  ツールの種類: |-
+  接続とツールの種類: |-
+    プラグインの `.mcp.json` が配る。接続先のポートは [文書の MCP](id:MCP-1) と同じ `PROJECT_INDEX_PORT` で決定する。
+    `127.0.0.1` だけで待ち受け、作業場所では絞らない。instructions は持たない。
+
     `status`・`check_project`・`try_convert` は `readOnlyHint: true` を持つ。
     `reload`・`write_nav` は `destructiveHint: false`、`restart`・`update` は `destructiveHint: true` を持つ。
   引数と返却の形式: |-
@@ -34,7 +36,8 @@ notes:
     ただし、ほかのエラーでない例外は `UnexpectedError` にせず、サーバーのログに残してから、MCP の SDK のエラーの応答に任せる。
   実行スロットと制限時間: |-
     文書の MCP・読み取り API と別の実行スロットで動かすため、文書の MCP の要求が詰まっている間も `status`・`restart` は応答する。
-    サーバーは、ツール全体のタイムアウトを設けない。配信元の読み込みの待ちは `timeouts.admin_mcp_source_load_sec`、配信元のスクリプトは `timeouts.script_sec`、`update` が実行するコマンドは [更新](id:IF-11) の制約の秒数で打ち切る。
+    サーバーは、ツール全体のタイムアウトを設けない。配信元の読み込みの待ちは `timeouts.admin_mcp_source_load_sec`、
+    配信元のスクリプトは `timeouts.script_sec`、`update` が実行するコマンドは [更新](id:IF-11) の制約の秒数で打ち切る。
   設定のバージョンの比較: |-
     `status`・`check_project` は、設定の `version` を project-index が参照できるバージョンと比べて、次の値を返却する。
 

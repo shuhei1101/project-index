@@ -16,7 +16,7 @@ catalogs:
         purpose: MCP のツールの引数・読み取り API の本文を要求のモデルとして検証する
       - name: ConfigDict
         kind: クラス
-        purpose: '`extra="forbid"`・`populate_by_name` など要求のモデルの設定と、配信元の設定のモデルを属性名でも組み立てる `validate_by_name`'
+        purpose: '余計なキーの拒否など要求のモデルの設定と、属性名でも組み立てる `validate_by_name`'
       - name: Field
         kind: 関数
         purpose: '`from_` の別名 `from`・`schema_path` の別名 `schema` と既定値・範囲を付ける'
@@ -54,7 +54,13 @@ used_in:
 verification:
   state: 済
   date: '2026-10-28'
-  detail: 'pydantic 2.14.1・mcp 2.3.0・Python 3.14 で、`ConfigDict(extra="forbid")` のモデルが余計なキーを `extra_forbidden` で弾くこと、`MCPServer` のツールの引数を `Annotated[str | None, Field(validation_alias="from")]` にすると入力のスキーマに `from` が出て関数には `from_` で渡ること、`Literal` の引数が `enum` になり外れた値が検証の誤りになることを確かめた'
+  detail: |-
+    pydantic 2.14.1・mcp 2.3.0・Python 3.14 で、次を確かめた。
+
+    - `ConfigDict(extra="forbid")` のモデルが、余計なキーを `extra_forbidden` で弾く
+    - `MCPServer` のツールの引数を `Annotated[str | None, Field(validation_alias="from")]` にすると、
+      入力のスキーマに `from` が出て、関数には `from_` で渡る
+    - `Literal` の引数が `enum` になり、外れた値が検証の誤りになる
 install: |-
   ```bash
   uv add 'pydantic>=2.14.1'

@@ -1,6 +1,6 @@
 id: skill-global-setup
 type: skill
-summary: 端末ごとに 1 回、project-index のクローン・依存・端末の設定・Claude Code の env・起動を用意する。再インストール・端末の移行・project-index の更新のあとにも使用する
+summary: 端末ごとに 1 回、クローン・依存・設定・起動を用意する。移行や更新のあとにも使用する
 skill:
   path: plugins/project-index/skills/global-setup/SKILL.md
   arguments:
@@ -14,7 +14,9 @@ skill:
 steps:
   - name: 端末の設定のパスを決める
     body: |-
-      環境変数 `PROJECT_INDEX_CONFIG` があればその値、無ければ `${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml`（`XDG_CONFIG_HOME` が空の文字列か相対パスなら `~/.config/project-index/settings.yaml`）にし、ファイルがあるかを確認する。
+      環境変数 `PROJECT_INDEX_CONFIG` があればその値、無ければ `${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml` にする。
+      `XDG_CONFIG_HOME` が空の文字列か相対パスなら、`~/.config/project-index/settings.yaml` にする。
+      続けて、ファイルがあるかを確認する。
       この後の工程の質問は AskUserQuestion で、既定値を推奨の選択肢にして聞く。
   - name: 移し替えの手順を確認する
     when: 端末の設定があるとき
@@ -66,7 +68,9 @@ steps:
   - name: 結果を示す
     body: |-
       作ったもの（端末の設定のパス・env に記載したキー）と、つながった結果を出す。
-      mdmark の CLI が無かったときは、`npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/{mdmark_ref}`（`{mdmark_ref}` は端末の設定の `mdmark_ref`。無ければ `v0.17.2`。Node 24 以降）で入れると `write_docs` が Markdown の値を点検することを案内する。
+      mdmark の CLI が無かったときは、次のコマンドで入れると `write_docs` が Markdown の値を点検することを案内する。
+      `npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/{mdmark_ref}`
+      （`{mdmark_ref}` は端末の設定の `mdmark_ref`。無ければ `v0.17.2`。Node 24 以降）
       このセッションで文書の MCP を使用するには `/mcp` で再接続することと、配信元を登録する `/project-index:setup` を案内する。
       端末の設定の `port` か `env` の `PROJECT_INDEX_PORT` を書き換えたときは、記載・除いたキーと、接続先を切り替えるには Claude Code を起動し直すことを案内する。
 refs:

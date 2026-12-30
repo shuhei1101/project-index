@@ -1,6 +1,6 @@
 id: skill-feedback
 type: skill
-summary: 今の会話で利用者が AI に伝えた指摘（守ってほしいこと・単語の意味・経緯や判断の理由）を、rule-inject のルール・alias-inject の用語・project-index の文書として登録する。会話の後に、同じ指摘を次の会話で繰り返さずに済むようにしたいときに使用する
+summary: 会話で利用者が伝えた指摘を、ルール・用語・文書として登録し、次の会話で繰り返さずに済むようにする
 skill:
   path: plugins/project-index/skills/feedback/SKILL.md
 steps:

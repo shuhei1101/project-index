@@ -25,7 +25,7 @@ fields:
     title: 文書の値のハッシュ
     type: string
     required: true
-    description: 1 ファイル 1 文書の種類は、ファイルの内容の SHA。`records` の種類は、要素の値の SHA-256 の全ての桁。求め方は補足の「文書の値のハッシュの求め方」のとおり
+    description: 文書の値のハッシュ。求め方は補足の「文書の値のハッシュの求め方」のとおり
     unique: '`source_id`・`path`・`table_hash` の組の中'
   - key: document_id
     title: 文書の ID
@@ -42,7 +42,7 @@ fields:
     title: 共通のメタデータ
     type: object
     required: true
-    description: '`table_hash` の行の `metadata` の対応で決めた、共通のキーの値。`name` に対応する項目が無い文書は名前を持たず、取得の時点で決める（補足の「名前とパス」のとおり）'
+    description: '行の `metadata` の対応で決めた共通のキーの値。名前が無い場合は、補足の「名前とパス」のとおり'
   - key: body_path
     title: 本文のファイルのパス
     type: string
@@ -53,7 +53,7 @@ fields:
     title: 自身の本文の SHA
     type: ref
     required: false
-    description: '`body_path` を持たない文書のみが持つ、本文を指す値。本文は、1 ファイル 1 文書の種類ではファイルの内容、`records` の種類では要素を書き出した YAML'
+    description: '`body_path` を持たない文書のみが持つ、本文を指す値（ファイルの内容か、要素の YAML）'
     ref: DATA-422-3#fields[content_sha]
   - key: versions[]
     title: バージョンの並び

@@ -9,7 +9,8 @@ steps:
     body: |-
       `{clone}` は端末の設定の `clone`、`{path}` は配信元のフォルダ。
 
-      - `records: files` の行ごとに `{clone}/.venv/bin/python -m project_index changed --root {path} --files-yaml {管理用の YAML}` で、確認の時点の後に中身が変わった行のファイルを求める
+      - `records: files` の行ごとに `{clone}/.venv/bin/python -m project_index changed --root {path} --files-yaml {管理用の YAML}` で、
+        確認の時点の後に中身が変わった行のファイルを求める
       - 出力の `files` を対象にし、`files` に無いファイルは読まない
       - 標準エラーに起点を切り替えた旨が出たら、候補の表と一緒に示す
   - name: メタデータの案を作る

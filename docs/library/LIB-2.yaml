@@ -45,7 +45,8 @@ verification:
   state: 済
   date: '2026-10-27'
   detail: |-
-    Python 3.14 で `MCPServer` を 2 つ作り `streamable_http_app(streamable_http_path="/")` を fastapi の `/mcp`・`/_admin/mcp` にマウントし、`streamable_http_client` と `ClientSession` から呼んだ。
+    Python 3.14 で `MCPServer` を 2 つ作り `streamable_http_app(streamable_http_path="/")` を fastapi の `/mcp`・
+    `/_admin/mcp` にマウントし、`streamable_http_client` と `ClientSession` から呼んだ。
     `$defs` の `$ref` で自分を指す Pydantic のモデルを引数に持つツールの入力スキーマが `$ref` のまま返り、3 段の木で呼べた。
     `ToolError` を投げると `is_error: true` になった。
     フックの値の注入は [PoC の PR #13](https://github.com/shuhei1101/project-index/pull/13) で確かめた。

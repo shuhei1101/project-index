@@ -30,7 +30,8 @@ steps:
   - name: 指摘ごとに案と登録先を確認する
     body: |-
       - 登録先ごとに近い既存の登録を検索する。
-        ルールは rule-inject の `list_rules`、用語は文書の MCP の `search_docs`（`source: "*"`・`term`）、文書は `search_docs`（`source: "*"`）で検索する。
+        ルールは rule-inject の `list_rules`、
+        用語は文書の MCP の `search_docs`（`source: "*"`・`term`）、文書は `search_docs`（`source: "*"`）で検索する。
       - 近いものがあれば、判定フローチャート『文書の新規作成と修正』（`flowchart-document-edit`）で追加か書き換えかを決め、書き換えなら前と後の内容を並べて示す
       - 案と登録先（「rule-inject・alias-inject が入っているかを判定する」の工程で入っているものと、project-index・登録しない）を確認する
       - 利用者が自由記述で別の置き場所を指定した指摘は、その置き場所を `{place}` にして「置き場所を用意する」「登録先の設定に置き場所を登録する」の工程を進める
@@ -60,10 +61,12 @@ steps:
   - name: 置き場所を用意する
     body: |-
       - 端末の設定の `clone` の値を `{clone}` と呼ぶ
-      - `{clone}/templates/feedback/project-index.yaml` を `{place}/project-index.yaml` にコピーし、1 行目のタグを `{clone}/.venv/bin/python -m project_index --version` の番号に `v` を付けた値にする。
+      - `{clone}/templates/feedback/project-index.yaml` を `{place}/project-index.yaml` にコピーし、
+        1 行目のタグを `{clone}/.venv/bin/python -m project_index --version` の番号に `v` を付けた値にする。
         alias-inject が入っていないときは、`terms` の行と `nav` の用語集のタブを削除する。
       - `{clone}/templates/files.schema.yaml` を `{place}/schemas/files.schema.yaml` にコピーする。
-        alias-inject が入っているときは、`{clone}/templates/feedback/terms.schema.yaml` と `terms.yaml` も `{place}/schemas/`・`{place}/` にコピーする。
+        alias-inject が入っているときは、
+        `{clone}/templates/feedback/terms.schema.yaml` と `terms.yaml` も `{place}/schemas/`・`{place}/` にコピーする。
       - rule-inject が入っているときは、`{clone}/templates/feedback/rules.yaml` を `{place}/rules.yaml` にコピーする
       - 作ったファイルの行を、エージェントフロー『配信元を登録する手順』（`register-source`）の「確認が済んだものを記載する」の工程の、登録前の配信元と同じく `{place}/files.yaml` に直接記載する
       - Git で管理するときは、`git -C {place} init` の後に作ったファイルを commit する
@@ -73,8 +76,10 @@ steps:
     when: '`{place}` に配信元の設定が無い場合'
   - name: 登録先の設定に置き場所を登録する
     body: |-
-      - rule-inject: 端末の設定の、効かせる範囲が全ての作業場所なら `global.indexes`、今の作業場所だけなら `match` がその作業場所の `projects[]` の `indexes` に、`{place}/rules.yaml` の行が無ければ追加し、rule-inject の `reload_settings` を呼ぶ
-      - alias-inject: 端末の設定の、同じく `global.repositories` か `projects[].repositories` に、`config` が `{place}/project-index.yaml` の行が無ければ追加する
+      - rule-inject: 端末の設定の、効かせる範囲が全ての作業場所なら `global.indexes`、今の作業場所だけなら `match` がその作業場所の `projects[]` の `indexes` に、
+        `{place}/rules.yaml` の行が無ければ追加し、rule-inject の `reload_settings` を呼ぶ
+      - alias-inject: 端末の設定の、同じく `global.repositories` か `projects[].repositories` に、
+        `config` が `{place}/project-index.yaml` の行が無ければ追加する
       - 端末の設定のファイルを書き換える前に、同じフォルダに `{ファイル名}.bak-{YYYYMMDD-HHMMSS}` のバックアップを取る
   - name: 選んだ登録先に書き込む
     body: |-
