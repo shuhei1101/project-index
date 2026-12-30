@@ -35,8 +35,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T18:07:10.822227+00:00'
   - process: 単一ユースケース設計
-    status: todo
+    status: done
     note: SC-7 に、ファイルで指定した文字列の書き込みの正常系と、読み込めないファイルの異常系を追加する
+    updated_by: planner
+    updated_at: '2026-12-30T18:10:38.663945+00:00'
   - process: モック作成
     status: skipped
     reason: 画面を持たない変更のため対象外
