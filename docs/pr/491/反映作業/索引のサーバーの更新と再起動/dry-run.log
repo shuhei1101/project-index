@@ -1,0 +1,12 @@
+前提確認: ok
+稼働中のプロセス: pid 4248・起動した commit 419cb9dd83f9113f3d006018e49368741a9f5696
+クローンの HEAD: f423818979d8169aeae0ec2de115c897870874cb
+リモートの develop: f423818979d8169aeae0ec2de115c897870874cb
+update の引数の照合: ok
+restart の引数の照合: ok
+稼働中のプロセスが更新前か: ok（更新前）
+配信元の設定の検査: ok
+記録する状態: 配信中の配信元 38 件・除外した行 0 件 → /tmp/project-index-pr491-before.json
+再起動の前の状態の記録: changed
+適用: update を 1 回呼び、restarting: false で移し替えも要らなければ restart を呼ぶ
+索引のサーバーの更新と再起動: changed

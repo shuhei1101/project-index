@@ -1,0 +1,10 @@
+$ python3 docs/pr/491/反映作業/索引のサーバーの更新と再起動/疎通確認.py
+管理の MCP の status: ok
+クローンの HEAD: ok
+リモートの develop: ok
+終了コード: 0
+
+$ python3 docs/pr/491/反映作業/索引のサーバーの更新と再起動/確認.py
+クローンの HEAD: failed
+f423818979d8169aeae0ec2de115c897870874cb に src/project_index/server/mcp/docs_tools.py の変更が無い（マージした変更を取り込んでいない）
+終了コード: 1
