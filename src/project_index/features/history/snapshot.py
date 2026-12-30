@@ -8,9 +8,18 @@ import shutil
 import tarfile
 import threading
 import time
-from dataclasses import dataclass
+import uuid
 from typing import TYPE_CHECKING
 
+from project_index.features.history.snapshot_folders import (
+    DELETED_SUFFIX,
+    TEMP_SUFFIX,
+    PruneTally,
+    collect_repos,
+    folder_bytes,
+    mtime_of,
+    remove_empty_repos,
+)
 from project_index.integrations.git import GitError, run_git
 from project_index.shared.background import BackgroundGate
 from project_index.shared.errors import RevisionExportTimeoutError
@@ -20,15 +29,12 @@ from project_index.shared.use_order import UseOrder
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from project_index.features.history.snapshot_folders import Repos
+
 logger = logging.getLogger(__name__)
 
 # 1 日の秒数（期限の日数を秒にする）
 _DAY_SEC = 24 * 60 * 60
-# 書き出しの途中のフォルダの名前の末尾
-_TEMP_SUFFIX = ".tmp"
-
-# repo のフォルダ → （commit のフォルダの並び, 書き出しの途中のフォルダの並び）
-type _Repos = dict[Path, tuple[list[Path], list[Path]]]
 
 __all__ = ["SnapshotStore", "run_git"]
 
@@ -53,7 +59,10 @@ class SnapshotStore:
         # 裏の書き出しを、要求の応答中は commit 1 件ごとに休ませる関所
         self.gate = gate if gate is not None else BackgroundGate()
         self._locks: dict[Path, threading.Lock] = {}
+        # 書き出しの作成・使用と、裏の削除の名前の変更を重ねない排他。展開やファイルの削除の間は保持しない
         self._guard = threading.Lock()
+        # 書き出し中の `{commit}.tmp`（_guard で読み書きする）
+        self._writing: set[Path] = set()
         # 裏の書き出しの開始が起こして終えていないスレッドの数
         self._background = 0
         # 書き出しのフォルダをこのプロセスで使用した順（削除する順を決める）
@@ -138,52 +147,27 @@ class SnapshotStore:
         """commit のファイルを書き出したフォルダを返す。"""
         repo_dir = self.dir / hashlib.sha256(str(repo_root).encode("utf-8")).hexdigest()[:12]
         target = repo_dir / commit
-        if target.is_dir():
-            os.utime(target)
-            self._order.touch(target)
+        if self._use(target):
             return target
         with self._lock_for(target):
             # 排他を待つ間に、他のスレッドが書き出したかもしれない
-            if target.is_dir():
-                os.utime(target)
-                self._order.touch(target)
+            if self._use(target):
                 return target
-            temp = repo_dir / f"{commit}.tmp"
-            shutil.rmtree(temp, ignore_errors=True)
-            temp.mkdir(parents=True)
-            archive_sec, archive_key = timeout_limit("git_archive_sec")
+            temp = repo_dir / f"{commit}{TEMP_SUFFIX}"
+            # 登録の後は、裏の削除が temp を削除しない
+            with self._guard:
+                self._writing.add(temp)
             try:
-                data = run_git(
-                    ["archive", "--format=tar", commit],
-                    cwd=repo_root,
-                    binary=True,
-                    timeout=archive_sec,
-                    limit_key=archive_key,
-                )
-                if not isinstance(data, bytes):
-                    msg = "git archive の出力がバイト列ではありません"
-                    raise RuntimeError(msg)
-                with tarfile.open(fileobj=io.BytesIO(data)) as archive:
-                    archive.extractall(temp, filter="data")
-            except GitError as error:
-                shutil.rmtree(temp, ignore_errors=True)
-                # 待ち時間の上限を超えたときは、止めた処理と理由を持つエラーにして送る
-                if error.timed_out:
-                    raise RevisionExportTimeoutError(
-                        message=(
-                            f"リビジョンの書き出し（{commit}）が"
-                            f"上限（{limit_text(error.limit_sec, error.limit_key)}）を"
-                            "超えたため止めました"
-                        ),
-                        next_steps=["時間を空けて同じ呼び出しを再実行してください"],
-                        commit=commit,
-                        limit_sec=error.limit_sec,
-                        limit_key=error.limit_key,
-                    ) from error
-                raise
-            temp.rename(target)
-            os.utime(target)
-            self._order.touch(target)
+                self._export(repo_root, commit, temp)
+                with self._guard:
+                    temp.rename(target)
+                    self._mark_used(target)
+                    # 裏の削除を予約する前に始まった別の削除からも、書き出した直後のフォルダを残す
+                    if self._limited:
+                        self._prune_protect.add(target)
+            finally:
+                with self._guard:
+                    self._writing.discard(temp)
             logger.info(
                 "リビジョンを書き出した（%s・%s・%s ファイル）",
                 repo_root,
@@ -193,6 +177,55 @@ class SnapshotStore:
             # 削除は裏のスレッドに任せ、要求のスレッドは待たない
             self._prune_later(target)
         return target
+
+    def _use(self, target: Path) -> bool:
+        """書き出しがあれば、使用を記録して `True` を返却する。"""
+        with self._guard:
+            if not target.is_dir():
+                return False
+            self._mark_used(target)
+            return True
+
+    def _mark_used(self, target: Path) -> None:
+        """書き出しを最後に使用したものとして記録する（_guard を保持して呼ぶ）。"""
+        os.utime(target)
+        self._order.touch(target)
+
+    def _export(self, repo_root: Path, commit: str, temp: Path) -> None:
+        """commit のファイルを、作り直した `temp` に展開する。"""
+        shutil.rmtree(temp, ignore_errors=True)
+        with self._guard:
+            temp.mkdir(parents=True)
+        archive_sec, archive_key = timeout_limit("git_archive_sec")
+        try:
+            data = run_git(
+                ["archive", "--format=tar", commit],
+                cwd=repo_root,
+                binary=True,
+                timeout=archive_sec,
+                limit_key=archive_key,
+            )
+            if not isinstance(data, bytes):
+                msg = "git archive の出力がバイト列ではありません"
+                raise RuntimeError(msg)
+            with tarfile.open(fileobj=io.BytesIO(data)) as archive:
+                archive.extractall(temp, filter="data")
+        except GitError as error:
+            shutil.rmtree(temp, ignore_errors=True)
+            # 待ち時間の上限を超えたときは、止めた処理と理由を持つエラーにして送る
+            if error.timed_out:
+                raise RevisionExportTimeoutError(
+                    message=(
+                        f"リビジョンの書き出し（{commit}）が"
+                        f"上限（{limit_text(error.limit_sec, error.limit_key)}）を"
+                        "超えたため止めました"
+                    ),
+                    next_steps=["時間を空けて同じ呼び出しを再実行してください"],
+                    commit=commit,
+                    limit_sec=error.limit_sec,
+                    limit_key=error.limit_key,
+                ) from error
+            raise
 
     def _prune_later(self, target: Path) -> None:
         """書き出したフォルダを残す裏の削除を予約し、待たずに戻る。"""
@@ -230,17 +263,26 @@ class SnapshotStore:
         with self._prune_guard:
             if not self.dir.is_dir():
                 return
-            repos = _collect(self.dir)
-            tally = _Tally()
+            repos = collect_repos(self.dir)
+            tally = PruneTally(
+                numbers={
+                    c: self._order.number_of(c) for commits, _ in repos.values() for c in commits
+                }
+            )
+            # 前の削除の途中で残ったフォルダは、上限によらず削除する
+            for _, temps in repos.values():
+                for folder in [f for f in temps if f.name.endswith(DELETED_SUFFIX)]:
+                    self._remove_one(folder, tally)
+                    temps.remove(folder)
             # 件数 → 期限 → 書き出しの無くなった repo のフォルダ → 容量の順に判定する
             if self.keep is not None:
                 self._prune_over_keep(repos, protect, self.keep, tally)
             if self.retention_days is not None:
                 self._prune_expired(repos, protect, self.retention_days, tally)
-            tally.deleted += self._remove_empty_repos(repos)
+            tally.deleted += remove_empty_repos(repos, self._guard)
             if self.max_bytes is not None:
                 self._prune_over_capacity(repos, protect, self.max_bytes, tally)
-                tally.deleted += self._remove_empty_repos(repos)
+                tally.deleted += remove_empty_repos(repos, self._guard)
             if tally.deleted:
                 logger.info(
                     "リビジョンの書き出しを削除した（%s フォルダ・%s バイト）",
@@ -249,19 +291,45 @@ class SnapshotStore:
                     extra={"deleted": tally.deleted, "freed_bytes": tally.freed},
                 )
 
-    def _remove_one(self, folder: Path, tally: _Tally) -> bool:
-        """フォルダ 1 つを裏の処理の 1 件として削除し、削除できたかを返却する。"""
+    def _remove_one(self, folder: Path, tally: PruneTally) -> bool:
+        """フォルダ 1 つを裏の処理の 1 件として削除し、元の名前のフォルダが無くなったかを返却する。"""
         with self.gate.unit():
-            size = self._delete(folder)
-        # 削除できなかった: 数えずに残す
-        if size is None:
-            return False
-        tally.deleted += 1
-        tally.freed += size
+            size = self._size_of(folder)
+            retired = self._retire(folder, tally)
+            # 使用されたか、名前を変えられなかった: 残す
+            if retired is None:
+                return False
+            # 削除できなかった: 数えずに、次の削除に任せる
+            if self._delete(retired):
+                tally.deleted += 1
+                tally.freed += size
         return True
 
+    def _retire(self, folder: Path, tally: PruneTally) -> Path | None:
+        """使用されていないフォルダを削除用の名前に変え、変えた後のパスを返却する。"""
+        # 前の削除で名前を変えたフォルダ: そのまま削除する
+        if folder.name.endswith(DELETED_SUFFIX):
+            return folder
+        retired = folder.with_name(f"{folder.name}.{uuid.uuid4().hex}{DELETED_SUFFIX}")
+        with self._guard:
+            # 書き出し中か、書き出した直後か、判定を始めた後に使用された: 削除しない
+            if (
+                folder in self._writing
+                or folder in self._prune_protect
+                or self._order.number_of(folder) != tally.numbers.get(folder)
+            ):
+                return None
+            try:
+                folder.rename(retired)
+            except OSError as error:
+                logger.warning("リビジョンの書き出しを削除できなかった（%s・%s）", folder, error)
+                return None
+            self._order.forget(folder)
+        self._sizes.pop(folder, None)
+        return retired
+
     def _prune_over_keep(
-        self, repos: _Repos, protect: frozenset[Path], keep: int, tally: _Tally
+        self, repos: Repos, protect: frozenset[Path], keep: int, tally: PruneTally
     ) -> None:
         """repo ごとに、残す書き出し以外を使用した順の古いものから `keep` を超えた数だけ削除する。"""
         for commits, _ in repos.values():
@@ -273,18 +341,18 @@ class SnapshotStore:
                     commits.remove(folder)
 
     def _prune_expired(
-        self, repos: _Repos, protect: frozenset[Path], retention_days: int, tally: _Tally
+        self, repos: Repos, protect: frozenset[Path], retention_days: int, tally: PruneTally
     ) -> None:
         """更新日時が期限より前の commit のフォルダと書き出しの途中のフォルダを削除する。"""
         limit = time.time() - retention_days * _DAY_SEC
         for commits, temps in repos.values():
             for group in (commits, temps):
-                for folder in [f for f in group if f not in protect and _mtime(f) < limit]:
+                for folder in [f for f in group if f not in protect and mtime_of(f) < limit]:
                     if self._remove_one(folder, tally):
                         group.remove(folder)
 
     def _prune_over_capacity(
-        self, repos: _Repos, protect: frozenset[Path], max_bytes: int, tally: _Tally
+        self, repos: Repos, protect: frozenset[Path], max_bytes: int, tally: PruneTally
     ) -> None:
         """合計が `max_bytes` を超えていれば、使用した順の古い commit のフォルダから上限以下になるまで削除する。"""
         sizes = self._measure(repos)
@@ -294,12 +362,13 @@ class SnapshotStore:
         for folder in self._order.oldest_first(candidates):
             if total <= max_bytes:
                 return
+            freed = tally.freed
             if not self._remove_one(folder, tally):
                 continue
-            total -= sizes[folder]
+            total -= tally.freed - freed
             repos[folder.parent][0].remove(folder)
 
-    def _measure(self, repos: _Repos) -> dict[Path, int]:
+    def _measure(self, repos: Repos) -> dict[Path, int]:
         """commit のフォルダと書き出しの途中のフォルダの大きさを、フォルダ 1 つずつ裏の処理の 1 件として数える。"""
         sizes: dict[Path, int] = {}
         for folder in [f for commits, temps in repos.values() for f in (*commits, *temps)]:
@@ -307,79 +376,22 @@ class SnapshotStore:
                 sizes[folder] = self._size_of(folder)
         return sizes
 
-    def _remove_empty_repos(self, repos: _Repos) -> int:
-        """書き出しの無くなった repo のフォルダを削除し、削除した数を返却する。"""
-        removed = 0
-        for repo_dir, (commits, temps) in list(repos.items()):
-            if commits or temps:
-                continue
-            # 中に書き出し以外の物が残っていれば削除しない
-            try:
-                repo_dir.rmdir()
-            except OSError:
-                continue
-            del repos[repo_dir]
-            removed += 1
-        return removed
-
-    def _delete(self, folder: Path) -> int | None:
-        """書き出しのフォルダを削除し、解放したバイト数を返却する。"""
-        size = self._size_of(folder)
+    def _delete(self, folder: Path) -> bool:
+        """フォルダを中身ごと削除し、削除できたかを返却する。"""
         try:
             shutil.rmtree(folder)
         except OSError as error:
             logger.warning("リビジョンの書き出しを削除できなかった（%s・%s）", folder, error)
-            return None
-        self._order.forget(folder)
-        self._sizes.pop(folder, None)
-        return size
+            return False
+        return True
 
     def _size_of(self, folder: Path) -> int:
         """フォルダの中のファイルの大きさの合計を返却する。"""
         cached = self._sizes.get(folder)
         if cached is not None:
             return cached
-        total = 0
-        for current, _, names in os.walk(folder):
-            for name in names:
-                # たどる間に消えたファイルは数えない
-                try:
-                    total += os.lstat(os.path.join(current, name)).st_size
-                except OSError:
-                    continue
+        total = folder_bytes(folder)
         # 書き出しの途中のフォルダは大きさが変わるため覚えない
-        if not folder.name.endswith(_TEMP_SUFFIX):
+        if not folder.name.endswith(TEMP_SUFFIX):
             self._sizes[folder] = total
         return total
-
-
-@dataclass(slots=True, kw_only=True)
-class _Tally:
-    """書き出しの削除で、削除したフォルダの数と解放したバイト数を数える。"""
-
-    deleted: int = 0
-    freed: int = 0
-
-
-def _collect(dir: Path) -> _Repos:
-    """repo のフォルダごとに、commit のフォルダと書き出しの途中のフォルダを集めて返却する。"""
-    repos: _Repos = {}
-    for repo_dir in dir.iterdir():
-        if not repo_dir.is_dir():
-            continue
-        commits: list[Path] = []
-        temps: list[Path] = []
-        for item in repo_dir.iterdir():
-            if not item.is_dir():
-                continue
-            (temps if item.name.endswith(_TEMP_SUFFIX) else commits).append(item)
-        repos[repo_dir] = (commits, temps)
-    return repos
-
-
-def _mtime(path: Path) -> float:
-    """パスの更新日時を返却する（取れなければ今の時刻にして削除しない）。"""
-    try:
-        return path.stat().st_mtime
-    except OSError:
-        return time.time()
