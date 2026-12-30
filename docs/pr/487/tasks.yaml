@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T11:06:22.685003+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
     note: 機能の依存と分割は変えない。worktree の検証と解決をまとめる関数と、絶対パスの判定の定義のみのコードを作成する
+    updated_by: planner
+    updated_at: '2026-12-30T11:24:57.533876+00:00'
   - process: ドキュメント修正
     status: todo
     note: guide-source-scope の WorktreeNotMatchedError の対処と、ワークツリーのパスの指定方法
