@@ -1,0 +1,602 @@
+実行範囲の表の 10 ファイル（339 件）を、重ならない 7 つに分けて実行した。全て pass
+- GitHub Actions は利用制限中（2027-01-01 まで）のため、手元で実行した
+- 所要時間を短縮するため、最大 4 つのプロセスを同時に実行した。テストは一時フォルダとプロセス内のサーバーを使用し、固定のポートとパスを共有しない
+- 初回の実行（9159dd46）で test_search_docs.py::test_error_when_worktree_not_matched のみが fail した。原因はテストの期待値で、YAML の長い値の折り返しを考慮していなかった。5949afeb で修正し、test_search_docs.py と test_list_match_words.py の全件を再実行した。ほかの 8 ファイルは初回の実行の結果で、その後に変更したのは test_search_docs.py のみ
+
+$ uv run --with-editable /home/shuhei2441/repo/observability/.claude/worktrees/develop pytest -v tests/integration/server/test_write_docs.py -k not direct_commit
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpy8JKeV/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-access-reject-invalid-worktree-path
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 138 items / 25 deselected / 113 selected
+
+tests/integration/server/test_write_docs.py::test_normal PASSED          [  0%]
+tests/integration/server/test_write_docs.py::test_normal_when_create PASSED [  1%]
+tests/integration/server/test_write_docs.py::test_normal_when_kind_added_in_worktree PASSED [  2%]
+tests/integration/server/test_write_docs.py::test_normal_when_schema_ref_changed_in_worktree PASSED [  3%]
+tests/integration/server/test_write_docs.py::test_normal_when_operations_combined PASSED [  4%]
+tests/integration/server/test_write_docs.py::test_normal_when_dry_run PASSED [  5%]
+tests/integration/server/test_write_docs.py::test_normal_when_not_atomic PASSED [  6%]
+tests/integration/server/test_write_docs.py::test_normal_when_non_git_source PASSED [  7%]
+tests/integration/server/test_write_docs.py::test_normal_when_non_git_source_without_dates PASSED [  7%]
+tests/integration/server/test_write_docs.py::test_error_when_validation_failed PASSED [  8%]
+tests/integration/server/test_write_docs.py::test_error_when_source_not_writable PASSED [  9%]
+tests/integration/server/test_write_docs.py::test_error_when_target_is_clone PASSED [ 10%]
+tests/integration/server/test_write_docs.py::test_error_when_target_is_clone_and_config_in_worktree PASSED [ 11%]
+tests/integration/server/test_write_docs.py::test_error_when_version_mismatch PASSED [ 12%]
+tests/integration/server/test_write_docs.py::test_normal_when_text_edits_ref_path PASSED [ 13%]
+tests/integration/server/test_write_docs.py::test_error_when_text_edits_ref_path_unresolved[no_x_key] PASSED [ 14%]
+tests/integration/server/test_write_docs.py::test_error_when_text_edits_ref_path_unresolved[missing] PASSED [ 15%]
+tests/integration/server/test_write_docs.py::test_error_when_text_edits_ref_path_unresolved[order] PASSED [ 15%]
+tests/integration/server/test_write_docs.py::test_error_when_text_edits_ref_path_unresolved[no_key] PASSED [ 16%]
+tests/integration/server/test_write_docs.py::test_error_when_text_edits_ref_path_unresolved[unbalanced_brackets] PASSED [ 17%]
+tests/integration/server/test_write_docs.py::test_normal_when_add_to_ref_path PASSED [ 18%]
+tests/integration/server/test_write_docs.py::test_normal_when_set_ref_path PASSED [ 19%]
+tests/integration/server/test_write_docs.py::test_normal_when_remove_from_x_key PASSED [ 20%]
+tests/integration/server/test_write_docs.py::test_error_when_unknown_kind PASSED [ 21%]
+tests/integration/server/test_write_docs.py::test_error_when_kind_excluded PASSED [ 22%]
+tests/integration/server/test_write_docs.py::test_error_when_document_not_found PASSED [ 23%]
+tests/integration/server/test_write_docs.py::test_error_when_invalid_argument PASSED [ 23%]
+tests/integration/server/test_write_docs.py::test_error_when_source_not_served PASSED [ 24%]
+tests/integration/server/test_write_docs.py::test_error_when_worktree_not_matched PASSED [ 25%]
+tests/integration/server/test_write_docs.py::test_error_when_worktree_path_invalid PASSED [ 26%]
+tests/integration/server/test_write_docs.py::test_error_when_placement_excluded PASSED [ 27%]
+tests/integration/server/test_write_docs.py::test_error_when_placement_undecided PASSED [ 28%]
+tests/integration/server/test_write_docs.py::test_normal_when_metadata_mapped PASSED [ 29%]
+tests/integration/server/test_write_docs.py::test_normal_when_tool_description PASSED [ 30%]
+tests/integration/server/test_write_docs.py::test_normal_when_tags_are_objects PASSED [ 30%]
+tests/integration/server/test_write_docs.py::test_normal_when_quotes_preserved PASSED [ 31%]
+tests/integration/server/test_write_docs.py::test_normal_when_indent_preserved PASSED [ 32%]
+tests/integration/server/test_write_docs.py::test_normal_when_mdmark_unavailable PASSED [ 33%]
+tests/integration/server/test_write_docs.py::test_error_when_mdmark_warning PASSED [ 34%]
+tests/integration/server/test_write_docs.py::test_normal_when_parallel_mdmark_times_out PASSED [ 35%]
+tests/integration/server/test_write_docs.py::test_normal_when_relative_ref_in_defs PASSED [ 36%]
+tests/integration/server/test_write_docs.py::test_normal_when_ref_has_sibling_keywords PASSED [ 37%]
+tests/integration/server/test_write_docs.py::test_error_when_ref_sibling_keyword_violated PASSED [ 38%]
+tests/integration/server/test_write_docs.py::test_normal_when_cyclic_ref_in_other_file PASSED [ 38%]
+tests/integration/server/test_write_docs.py::test_error_when_schema_ref_unresolvable PASSED [ 39%]
+tests/integration/server/test_write_docs.py::test_error_when_write_deadline_exceeded PASSED [ 40%]
+tests/integration/server/test_write_docs.py::test_error_when_validator_timed_out PASSED [ 41%]
+tests/integration/server/test_write_docs.py::test_normal_when_batch_validator PASSED [ 42%]
+tests/integration/server/test_write_docs.py::test_error_when_batch_validator_failed PASSED [ 43%]
+tests/integration/server/test_write_docs.py::test_normal_when_validators_run_in_parallel PASSED [ 44%]
+tests/integration/server/test_write_docs.py::test_error_when_parallel_validators_failed PASSED [ 45%]
+tests/integration/server/test_write_docs.py::test_error_when_earlier_operation_on_same_document_failed PASSED [ 46%]
+tests/integration/server/test_write_docs.py::test_error_when_parallel_validators_exceed_deadline PASSED [ 46%]
+tests/integration/server/test_write_docs.py::test_normal_when_body_file PASSED [ 47%]
+tests/integration/server/test_write_docs.py::test_normal_when_body_file_absent PASSED [ 48%]
+tests/integration/server/test_write_docs.py::test_error_when_body_without_body_file PASSED [ 49%]
+tests/integration/server/test_write_docs.py::test_error_when_body_file_outside_source PASSED [ 50%]
+tests/integration/server/test_write_docs.py::test_error_when_body_not_accepted PASSED [ 51%]
+tests/integration/server/test_write_docs.py::test_normal_when_existing_body_file_adopted PASSED [ 52%]
+tests/integration/server/test_write_docs.py::test_error_when_existing_body_file_not_adoptable PASSED [ 53%]
+tests/integration/server/test_write_docs.py::test_normal_when_disk_storage PASSED [ 53%]
+tests/integration/server/test_write_docs.py::test_error_when_recursive_metadata_key_written PASSED [ 54%]
+tests/integration/server/test_write_docs.py::test_normal_when_rename PASSED [ 55%]
+tests/integration/server/test_write_docs.py::test_normal_when_rename_path_only PASSED [ 56%]
+tests/integration/server/test_write_docs.py::test_normal_when_rename_body_file PASSED [ 57%]
+tests/integration/server/test_write_docs.py::test_error_when_rename_id_exists PASSED [ 58%]
+tests/integration/server/test_write_docs.py::test_error_when_rename_path_invalid[outside_paths] PASSED [ 59%]
+tests/integration/server/test_write_docs.py::test_error_when_rename_path_invalid[exists] PASSED [ 60%]
+tests/integration/server/test_write_docs.py::test_normal_when_create_with_new_path PASSED [ 61%]
+tests/integration/server/test_write_docs.py::test_error_when_create_path_invalid[outside_paths] PASSED [ 61%]
+tests/integration/server/test_write_docs.py::test_error_when_create_path_invalid[excluded] PASSED [ 62%]
+tests/integration/server/test_write_docs.py::test_error_when_create_path_invalid[exists] PASSED [ 63%]
+tests/integration/server/test_write_docs.py::test_error_when_create_path_invalid[parent] PASSED [ 64%]
+tests/integration/server/test_write_docs.py::test_error_when_create_path_invalid[absolute] PASSED [ 65%]
+tests/integration/server/test_write_docs.py::test_normal_when_create_records_with_new_path PASSED [ 66%]
+tests/integration/server/test_write_docs.py::test_normal_when_not_atomic_records PASSED [ 67%]
+tests/integration/server/test_write_docs.py::test_normal_when_create_records_without_id_key[with_ids_format] PASSED [ 68%]
+tests/integration/server/test_write_docs.py::test_normal_when_create_records_without_id_key[without_ids_format] PASSED [ 69%]
+tests/integration/server/test_write_docs.py::test_error_when_create_records_id_not_allowed PASSED [ 69%]
+tests/integration/server/test_write_docs.py::test_error_when_create_records_path_invalid[outside_paths] PASSED [ 70%]
+tests/integration/server/test_write_docs.py::test_error_when_create_records_path_invalid[excluded] PASSED [ 71%]
+tests/integration/server/test_write_docs.py::test_error_when_create_records_path_invalid[absent] PASSED [ 72%]
+tests/integration/server/test_write_docs.py::test_error_when_create_records_path_invalid[parent] PASSED [ 73%]
+tests/integration/server/test_write_docs.py::test_error_when_rename_path_outside_source[parent] PASSED [ 74%]
+tests/integration/server/test_write_docs.py::test_error_when_rename_path_outside_source[parent_after_normalize] PASSED [ 75%]
+tests/integration/server/test_write_docs.py::test_error_when_rename_path_outside_source[absolute] PASSED [ 76%]
+tests/integration/server/test_write_docs.py::test_normal_when_replace_text PASSED [ 76%]
+tests/integration/server/test_write_docs.py::test_error_when_replace_text_validation_failed PASSED [ 77%]
+tests/integration/server/test_write_docs.py::test_error_when_builtin_source_written PASSED [ 78%]
+tests/integration/server/test_write_docs.py::test_error_when_branch_not_allowed PASSED [ 79%]
+tests/integration/server/test_write_docs.py::test_error_when_commit_worktree_not_found PASSED [ 80%]
+tests/integration/server/test_write_docs.py::test_error_when_unpushed_commits PASSED [ 81%]
+tests/integration/server/test_write_docs.py::test_error_when_uncommitted_changes PASSED [ 82%]
+tests/integration/server/test_write_docs.py::test_error_when_fetch_failed PASSED [ 83%]
+tests/integration/server/test_write_docs.py::test_error_when_push_rejected PASSED [ 84%]
+tests/integration/server/test_write_docs.py::test_error_when_push_failed PASSED [ 84%]
+tests/integration/server/test_write_docs.py::test_normal_when_operation_skipped PASSED [ 85%]
+tests/integration/server/test_write_docs.py::test_error_when_sqlite_kind_written PASSED [ 86%]
+tests/integration/server/test_write_docs.py::test_error_when_source_lock_wait_exceeds_deadline PASSED [ 87%]
+tests/integration/server/test_write_docs.py::test_error_when_source_lock_waiters_exceed_execution_slots PASSED [ 88%]
+tests/integration/server/test_write_docs.py::test_normal_when_flow_style_preserved PASSED [ 89%]
+tests/integration/server/test_write_docs.py::test_error_when_flow_mapping_entry_without_value PASSED [ 90%]
+tests/integration/server/test_write_docs.py::test_error_when_flow_mapping_split_key_remains PASSED [ 91%]
+tests/integration/server/test_write_docs.py::test_normal_when_replace_content PASSED [ 92%]
+tests/integration/server/test_write_docs.py::test_error_when_replace_content_unparseable PASSED [ 92%]
+tests/integration/server/test_write_docs.py::test_error_when_replace_content_invalid_argument PASSED [ 93%]
+tests/integration/server/test_write_docs.py::test_normal_when_worktree_not_loaded PASSED [ 94%]
+tests/integration/server/test_write_docs.py::test_normal_when_parse_result_not_registered PASSED [ 95%]
+tests/integration/server/test_write_docs.py::test_normal_when_renamed_ids_given PASSED [ 96%]
+tests/integration/server/test_write_docs.py::test_normal_when_updated_then_renamed PASSED [ 97%]
+tests/integration/server/test_write_docs.py::test_normal_when_some_renames_failed PASSED [ 98%]
+tests/integration/server/test_write_docs.py::test_error_when_reference_to_renamed_id_remains PASSED [ 99%]
+tests/integration/server/test_write_docs.py::test_normal_when_rename_with_sqlite_rows PASSED [100%]
+
+================ 113 passed, 25 deselected in 184.00s (0:03:03) ================
+
+real	2m57.664s
+user	0m49.499s
+sys	0m9.358s
+終了コード: 0
+
+$ uv run --with-editable /home/shuhei2441/repo/observability/.claude/worktrees/develop pytest -v tests/integration/server/test_write_docs.py -k direct_commit
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpZ6gztM/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-access-reject-invalid-worktree-path
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 138 items / 113 deselected / 25 selected
+
+tests/integration/server/test_write_docs.py::test_normal_when_direct_commit PASSED [  4%]
+tests/integration/server/test_write_docs.py::test_normal_when_direct_commit_keeps_other_changes PASSED [  8%]
+tests/integration/server/test_write_docs.py::test_normal_when_direct_commit_branch_overridden PASSED [ 12%]
+tests/integration/server/test_write_docs.py::test_normal_when_direct_commit_remote_ahead PASSED [ 16%]
+tests/integration/server/test_write_docs.py::test_normal_when_direct_commit_push_rejected_once PASSED [ 20%]
+tests/integration/server/test_write_docs.py::test_normal_when_direct_commit_dry_run PASSED [ 24%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_not_configured[absent] PASSED [ 28%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_not_configured[missing-kind] PASSED [ 32%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_not_configured[disk] PASSED [ 36%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_kind_not_allowed PASSED [ 40%]
+tests/integration/server/test_write_docs.py::test_normal_when_direct_commit_metadata_only PASSED [ 44%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_body_not_allowed[set-body] PASSED [ 48%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_body_not_allowed[text-edits-body] PASSED [ 52%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_body_not_allowed[rename-new-path] PASSED [ 56%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_body_not_allowed[rename-referrer] PASSED [ 60%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_body_not_allowed[replace-text] PASSED [ 64%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_rewrites_other_kind PASSED [ 68%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_contains_secret[github-token] PASSED [ 72%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_contains_secret[email-address] PASSED [ 76%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_not_permitted[other-folder] PASSED [ 80%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_not_permitted[scope-write] PASSED [ 84%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_not_permitted[kind-glob] PASSED [ 88%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_invalid_arguments[not-atomic] PASSED [ 92%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_invalid_arguments[worktree] PASSED [ 96%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_generator_failed PASSED [100%]
+
+===================== 25 passed, 113 deselected in 48.44s ======================
+
+real	0m50.831s
+user	0m12.377s
+sys	0m2.707s
+終了コード: 0
+
+$ uv run --with-editable /home/shuhei2441/repo/observability/.claude/worktrees/develop pytest -v tests/integration/server/test_delete_docs.py tests/integration/server/test_describe.py tests/integration/server/test_list_changes.py tests/integration/server/test_trace_related.py tests/integration/server/test_check_project.py tests/integration/server/test_try_convert.py tests/integration/server/test_write_nav.py
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpFIYyUC/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-access-reject-invalid-worktree-path
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 121 items
+
+tests/integration/server/test_delete_docs.py::test_normal PASSED         [  0%]
+tests/integration/server/test_delete_docs.py::test_normal_when_unlink PASSED [  1%]
+tests/integration/server/test_delete_docs.py::test_normal_when_dry_run PASSED [  2%]
+tests/integration/server/test_delete_docs.py::test_error_when_referenced PASSED [  3%]
+tests/integration/server/test_delete_docs.py::test_error_when_version_mismatch PASSED [  4%]
+tests/integration/server/test_delete_docs.py::test_error_when_source_not_writable PASSED [  4%]
+tests/integration/server/test_delete_docs.py::test_error_when_target_is_clone PASSED [  5%]
+tests/integration/server/test_delete_docs.py::test_error_when_delete_not_allowed PASSED [  6%]
+tests/integration/server/test_delete_docs.py::test_error_when_document_not_found PASSED [  7%]
+tests/integration/server/test_delete_docs.py::test_normal_when_unlink_quotes_preserved PASSED [  8%]
+tests/integration/server/test_delete_docs.py::test_normal_when_body_file PASSED [  9%]
+tests/integration/server/test_delete_docs.py::test_normal_when_body_file_absent PASSED [  9%]
+tests/integration/server/test_delete_docs.py::test_error_when_disk_storage_delete_not_allowed PASSED [ 10%]
+tests/integration/server/test_delete_docs.py::test_normal_when_unlink_nested_related PASSED [ 11%]
+tests/integration/server/test_delete_docs.py::test_normal_when_direct_commit PASSED [ 12%]
+tests/integration/server/test_delete_docs.py::test_error_when_direct_commit_body_delete_not_allowed PASSED [ 13%]
+tests/integration/server/test_delete_docs.py::test_error_when_direct_commit_kind_not_allowed PASSED [ 14%]
+tests/integration/server/test_delete_docs.py::test_error_when_delete_validator_fails PASSED [ 14%]
+tests/integration/server/test_delete_docs.py::test_error_when_delete_validator_fails_retry PASSED [ 15%]
+tests/integration/server/test_delete_docs.py::test_error_when_sqlite_kind_deleted PASSED [ 16%]
+tests/integration/server/test_delete_docs.py::test_normal_when_parse_result_kept PASSED [ 17%]
+tests/integration/server/test_delete_docs.py::test_normal_when_unlink_with_sqlite_rows PASSED [ 18%]
+tests/integration/server/test_describe.py::test_normal PASSED            [ 19%]
+tests/integration/server/test_describe.py::test_normal_when_warned PASSED [ 19%]
+tests/integration/server/test_describe.py::test_normal_when_no_source_available PASSED [ 20%]
+tests/integration/server/test_describe.py::test_normal_when_rechecked_after_write PASSED [ 21%]
+tests/integration/server/test_describe.py::test_normal_when_source PASSED [ 22%]
+tests/integration/server/test_describe.py::test_normal_when_kind PASSED  [ 23%]
+tests/integration/server/test_describe.py::test_error_when_source_not_readable PASSED [ 23%]
+tests/integration/server/test_describe.py::test_error_when_source_not_served PASSED [ 24%]
+tests/integration/server/test_describe.py::test_error_when_unknown_kind PASSED [ 25%]
+tests/integration/server/test_describe.py::test_normal_when_document_row_excluded PASSED [ 26%]
+tests/integration/server/test_describe.py::test_error_when_kind_excluded PASSED [ 27%]
+tests/integration/server/test_describe.py::test_normal_when_outside_scope PASSED [ 28%]
+tests/integration/server/test_describe.py::test_error_when_outside_read_disabled PASSED [ 28%]
+tests/integration/server/test_describe.py::test_normal_when_outside_list PASSED [ 29%]
+tests/integration/server/test_describe.py::test_normal_when_source_when_changed PASSED [ 30%]
+tests/integration/server/test_describe.py::test_normal_when_refs_and_worktrees PASSED [ 31%]
+tests/integration/server/test_describe.py::test_normal_when_kind_from_other_source PASSED [ 32%]
+tests/integration/server/test_describe.py::test_normal_when_disk_storage PASSED [ 33%]
+tests/integration/server/test_describe.py::test_normal_when_direct_commit_workplace PASSED [ 33%]
+tests/integration/server/test_describe.py::test_normal_when_sqlite_kind PASSED [ 34%]
+tests/integration/server/test_describe.py::test_normal_when_json_column_schema_declared PASSED [ 35%]
+tests/integration/server/test_list_changes.py::test_normal PASSED        [ 36%]
+tests/integration/server/test_list_changes.py::test_normal_when_range_by_date_and_branch PASSED [ 37%]
+tests/integration/server/test_list_changes.py::test_normal_when_since_last_read PASSED [ 38%]
+tests/integration/server/test_list_changes.py::test_error_when_ref_not_found PASSED [ 38%]
+tests/integration/server/test_list_changes.py::test_error_when_last_read_not_found PASSED [ 39%]
+tests/integration/server/test_list_changes.py::test_error_when_invalid_argument PASSED [ 40%]
+tests/integration/server/test_list_changes.py::test_error_when_source_not_readable PASSED [ 41%]
+tests/integration/server/test_list_changes.py::test_normal_when_contains PASSED [ 42%]
+tests/integration/server/test_list_changes.py::test_normal_when_outside_scope PASSED [ 42%]
+tests/integration/server/test_list_changes.py::test_normal_when_disk_storage PASSED [ 43%]
+tests/integration/server/test_list_changes.py::test_error_when_range_given_to_disk_source PASSED [ 44%]
+tests/integration/server/test_list_changes.py::test_normal_when_search_excluded PASSED [ 45%]
+tests/integration/server/test_list_changes.py::test_normal_when_sqlite_rows_excluded PASSED [ 46%]
+tests/integration/server/test_trace_related.py::test_normal PASSED       [ 47%]
+tests/integration/server/test_trace_related.py::test_normal_when_direction_in PASSED [ 47%]
+tests/integration/server/test_trace_related.py::test_normal_when_code_paths PASSED [ 48%]
+tests/integration/server/test_trace_related.py::test_normal_when_suggest PASSED [ 49%]
+tests/integration/server/test_trace_related.py::test_normal_when_seen PASSED [ 50%]
+tests/integration/server/test_trace_related.py::test_error_when_document_not_found PASSED [ 51%]
+tests/integration/server/test_trace_related.py::test_error_when_invalid_argument PASSED [ 52%]
+tests/integration/server/test_trace_related.py::test_error_when_source_not_readable PASSED [ 52%]
+tests/integration/server/test_trace_related.py::test_normal_when_outside_scope PASSED [ 53%]
+tests/integration/server/test_trace_related.py::test_normal_when_disk_storage PASSED [ 54%]
+tests/integration/server/test_trace_related.py::test_normal_when_nested_related PASSED [ 55%]
+tests/integration/server/test_trace_related.py::test_normal_when_worktree_metadata_changed PASSED [ 56%]
+tests/integration/server/test_trace_related.py::test_normal_when_search_excluded PASSED [ 57%]
+tests/integration/server/test_check_project.py::test_normal PASSED       [ 57%]
+tests/integration/server/test_check_project.py::test_normal_when_files_excluded PASSED [ 58%]
+tests/integration/server/test_check_project.py::test_normal_when_file_belongs_to_other_row PASSED [ 59%]
+tests/integration/server/test_check_project.py::test_normal_when_rows_share_file PASSED [ 60%]
+tests/integration/server/test_check_project.py::test_normal_when_ids_overlap PASSED [ 61%]
+tests/integration/server/test_check_project.py::test_normal_when_common_key_type_mismatch PASSED [ 61%]
+tests/integration/server/test_check_project.py::test_normal_when_nested_index_and_exclude_path PASSED [ 62%]
+tests/integration/server/test_check_project.py::test_normal_when_related_unresolved PASSED [ 63%]
+tests/integration/server/test_check_project.py::test_normal_when_records_schema_mismatch PASSED [ 64%]
+tests/integration/server/test_check_project.py::test_normal_when_config_has_violations PASSED [ 65%]
+tests/integration/server/test_check_project.py::test_normal_when_config_legacy PASSED [ 66%]
+tests/integration/server/test_check_project.py::test_normal_when_legacy_config_name PASSED [ 66%]
+tests/integration/server/test_check_project.py::test_error_when_config_not_found PASSED [ 67%]
+tests/integration/server/test_check_project.py::test_error_when_config_unparsable PASSED [ 68%]
+tests/integration/server/test_check_project.py::test_error_when_path_not_absolute[relative] PASSED [ 69%]
+tests/integration/server/test_check_project.py::test_error_when_path_not_absolute[home] PASSED [ 70%]
+tests/integration/server/test_check_project.py::test_error_when_path_not_absolute[relative-with-config] PASSED [ 71%]
+tests/integration/server/test_check_project.py::test_normal_when_alias_and_nav_checked PASSED [ 71%]
+tests/integration/server/test_check_project.py::test_normal_when_schema_from_other_source PASSED [ 72%]
+tests/integration/server/test_check_project.py::test_normal_when_schema_ref_not_found PASSED [ 73%]
+tests/integration/server/test_check_project.py::test_normal_when_paths_base_or_paths_out_of_range PASSED [ 74%]
+tests/integration/server/test_check_project.py::test_normal_when_disk_storage PASSED [ 75%]
+tests/integration/server/test_check_project.py::test_normal_when_local_files_excluded PASSED [ 76%]
+tests/integration/server/test_check_project.py::test_normal_when_git_file_and_ignored_files PASSED [ 76%]
+tests/integration/server/test_check_project.py::test_normal_when_direct_commit_checked[type] PASSED [ 77%]
+tests/integration/server/test_check_project.py::test_normal_when_direct_commit_checked[missing-kind] PASSED [ 78%]
+tests/integration/server/test_check_project.py::test_normal_when_direct_commit_checked[body-type] PASSED [ 79%]
+tests/integration/server/test_check_project.py::test_normal_when_direct_commit_checked[missing-object-kind] PASSED [ 80%]
+tests/integration/server/test_check_project.py::test_normal_when_search_exclude_invalid PASSED [ 80%]
+tests/integration/server/test_check_project.py::test_normal_when_row_violation PASSED [ 81%]
+tests/integration/server/test_check_project.py::test_normal_when_sqlite_row_violations PASSED [ 82%]
+tests/integration/server/test_check_project.py::test_normal_when_folder_depth_invalid PASSED [ 83%]
+tests/integration/server/test_check_project.py::test_normal_when_git_times_out[top_level] PASSED [ 84%]
+tests/integration/server/test_check_project.py::test_normal_when_git_times_out[main_repo] PASSED [ 85%]
+tests/integration/server/test_check_project.py::test_normal_when_git_times_out[schema_ref] PASSED [ 85%]
+tests/integration/server/test_check_project.py::test_normal_when_json_column_schema_violations PASSED [ 86%]
+tests/integration/server/test_try_convert.py::test_normal PASSED         [ 87%]
+tests/integration/server/test_try_convert.py::test_error_when_document_not_found PASSED [ 88%]
+tests/integration/server/test_try_convert.py::test_error_when_converter_not_defined PASSED [ 89%]
+tests/integration/server/test_try_convert.py::test_error_when_convert_script_fails PASSED [ 90%]
+tests/integration/server/test_try_convert.py::test_error_when_config_not_found PASSED [ 90%]
+tests/integration/server/test_try_convert.py::test_error_when_invalid_config PASSED [ 91%]
+tests/integration/server/test_try_convert.py::test_error_when_config_parse_error PASSED [ 92%]
+tests/integration/server/test_write_nav.py::test_normal PASSED           [ 93%]
+tests/integration/server/test_write_nav.py::test_normal_when_filter_matches_nothing PASSED [ 94%]
+tests/integration/server/test_write_nav.py::test_error_when_nav_invalid PASSED [ 95%]
+tests/integration/server/test_write_nav.py::test_error_when_tab_missing PASSED [ 95%]
+tests/integration/server/test_write_nav.py::test_error_when_path_not_absolute PASSED [ 96%]
+tests/integration/server/test_write_nav.py::test_error_when_config_missing PASSED [ 97%]
+tests/integration/server/test_write_nav.py::test_error_when_config_unparsable PASSED [ 98%]
+tests/integration/server/test_write_nav.py::test_error_when_item_not_group PASSED [ 99%]
+tests/integration/server/test_write_nav.py::test_normal_when_group_by_folder PASSED [100%]
+
+======================= 121 passed in 125.00s (0:02:04) ========================
+
+real	2m1.477s
+user	0m36.194s
+sys	0m6.338s
+終了コード: 0
+
+$ uv run --with-editable /home/shuhei2441/repo/observability/.claude/worktrees/develop pytest -v tests/integration/server/test_search_docs.py tests/integration/server/test_list_match_words.py -k test_error 
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpXTYv2w/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-access-reject-invalid-worktree-path
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 80 items / 55 deselected / 25 selected
+
+tests/integration/server/test_search_docs.py::test_error_when_worktree_config_invalid PASSED [  4%]
+tests/integration/server/test_search_docs.py::test_error_when_source_not_readable PASSED [  8%]
+tests/integration/server/test_search_docs.py::test_error_when_source_not_served PASSED [ 12%]
+tests/integration/server/test_search_docs.py::test_error_when_worktree_not_matched PASSED [ 16%]
+tests/integration/server/test_search_docs.py::test_error_when_invalid_argument PASSED [ 20%]
+tests/integration/server/test_search_docs.py::test_error_when_ref_not_found PASSED [ 24%]
+tests/integration/server/test_search_docs.py::test_error_when_outside_read_disabled PASSED [ 28%]
+tests/integration/server/test_search_docs.py::test_error_when_worktree_loading PASSED [ 32%]
+tests/integration/server/test_search_docs.py::test_error_when_source_loading PASSED [ 36%]
+tests/integration/server/test_search_docs.py::test_error_when_unexpected PASSED [ 40%]
+tests/integration/server/test_search_docs.py::test_error_when_ref_given_to_disk_source PASSED [ 44%]
+tests/integration/server/test_search_docs.py::test_error_when_invalid_random_order PASSED [ 48%]
+tests/integration/server/test_search_docs.py::test_error_when_json_column_key_undeclared[filter] PASSED [ 52%]
+tests/integration/server/test_search_docs.py::test_error_when_json_column_key_undeclared[order-by] PASSED [ 56%]
+tests/integration/server/test_search_docs.py::test_error_when_json_column_key_undeclared[group-by] PASSED [ 60%]
+tests/integration/server/test_search_docs.py::test_error_when_json_column_key_undeclared[undeclared-column] PASSED [ 64%]
+tests/integration/server/test_search_docs.py::test_error_when_json_column_key_undeclared[other-column] PASSED [ 68%]
+tests/integration/server/test_search_docs.py::test_error_when_worktree_path_invalid[relative] PASSED [ 72%]
+tests/integration/server/test_search_docs.py::test_error_when_worktree_path_invalid[home] PASSED [ 76%]
+tests/integration/server/test_search_docs.py::test_error_when_worktree_path_invalid[missing-in-worktree] PASSED [ 80%]
+tests/integration/server/test_search_docs.py::test_error_when_worktree_path_invalid[missing-worktree] PASSED [ 84%]
+tests/integration/server/test_search_docs.py::test_error_when_worktree_path_invalid[relative-from-local] PASSED [ 88%]
+tests/integration/server/test_search_docs.py::test_error_when_worktree_path_invalid[missing-from-local] PASSED [ 92%]
+tests/integration/server/test_list_match_words.py::test_error_when_source_not_readable PASSED [ 96%]
+tests/integration/server/test_list_match_words.py::test_error_when_source_not_served PASSED [100%]
+
+====================== 25 passed, 55 deselected in 40.20s ======================
+
+real	0m43.589s
+user	0m8.423s
+sys	0m1.421s
+終了コード: 0
+
+$ uv run --with-editable /home/shuhei2441/repo/observability/.claude/worktrees/develop pytest -v tests/integration/server/test_search_docs.py -k not\ test_error\ and\ \(when_w\ or\ when_m\ or\ when_s\ or\ when_c\ or\ when_n\) 
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpzEXd5y/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-access-reject-invalid-worktree-path
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 74 items / 50 deselected / 24 selected
+
+tests/integration/server/test_search_docs.py::test_normal_when_snippets PASSED [  4%]
+tests/integration/server/test_search_docs.py::test_normal_when_count_grouped PASSED [  8%]
+tests/integration/server/test_search_docs.py::test_normal_when_source_all PASSED [ 12%]
+tests/integration/server/test_search_docs.py::test_normal_when_worktree PASSED [ 16%]
+tests/integration/server/test_search_docs.py::test_normal_when_worktree_adds_row PASSED [ 20%]
+tests/integration/server/test_search_docs.py::test_normal_when_worktree_metadata_changed PASSED [ 25%]
+tests/integration/server/test_search_docs.py::test_normal_when_worktree_validator_changed PASSED [ 29%]
+tests/integration/server/test_search_docs.py::test_normal_when_seen PASSED [ 33%]
+tests/integration/server/test_search_docs.py::test_normal_when_metadata_mapped PASSED [ 37%]
+tests/integration/server/test_search_docs.py::test_normal_when_cyclic_ref_in_other_file PASSED [ 41%]
+tests/integration/server/test_search_docs.py::test_normal_when_worktree_schema_ref_target_changed PASSED [ 45%]
+tests/integration/server/test_search_docs.py::test_normal_when_committed_after_loaded PASSED [ 50%]
+tests/integration/server/test_search_docs.py::test_normal_when_schema_ref_unresolvable PASSED [ 54%]
+tests/integration/server/test_search_docs.py::test_normal_when_new_worktree PASSED [ 58%]
+tests/integration/server/test_search_docs.py::test_normal_when_schema_composition_keys PASSED [ 62%]
+tests/integration/server/test_search_docs.py::test_normal_when_many_worktrees_loaded PASSED [ 66%]
+tests/integration/server/test_search_docs.py::test_normal_when_search_excluded PASSED [ 70%]
+tests/integration/server/test_search_docs.py::test_normal_when_sqlite_rows PASSED [ 75%]
+tests/integration/server/test_search_docs.py::test_normal_when_sqlite_file_changed PASSED [ 79%]
+tests/integration/server/test_search_docs.py::test_normal_when_sqlite_rows_with_ref PASSED [ 83%]
+tests/integration/server/test_search_docs.py::test_normal_when_same_content_in_other_worktree PASSED [ 87%]
+tests/integration/server/test_search_docs.py::test_normal_when_narrowed_by_match_text[word] PASSED [ 91%]
+tests/integration/server/test_search_docs.py::test_normal_when_narrowed_by_match_text[pattern] PASSED [ 95%]
+tests/integration/server/test_search_docs.py::test_normal_when_narrowed_by_match_text[group] PASSED [100%]
+
+====================== 24 passed, 50 deselected in 53.32s ======================
+
+real	0m54.991s
+user	0m19.659s
+sys	0m3.357s
+終了コード: 0
+
+$ uv run --with-editable /home/shuhei2441/repo/observability/.claude/worktrees/develop pytest -v tests/integration/server/test_search_docs.py -k not\ test_error\ and\ not\ \(when_w\ or\ when_m\ or\ when_s\ or\ when_c\ or\ when_n\) 
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpIo5esp/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-access-reject-invalid-worktree-path
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 74 items / 47 deselected / 27 selected
+
+tests/integration/server/test_search_docs.py::test_normal PASSED         [  3%]
+tests/integration/server/test_search_docs.py::test_normal_when_full PASSED [  7%]
+tests/integration/server/test_search_docs.py::test_normal_when_ordered_and_limited PASSED [ 11%]
+tests/integration/server/test_search_docs.py::test_normal_when_files_index PASSED [ 14%]
+tests/integration/server/test_search_docs.py::test_normal_when_body_file_absent PASSED [ 18%]
+tests/integration/server/test_search_docs.py::test_normal_when_file_unreadable PASSED [ 22%]
+tests/integration/server/test_search_docs.py::test_normal_when_excluded_name PASSED [ 25%]
+tests/integration/server/test_search_docs.py::test_normal_when_ordered_by_matches PASSED [ 29%]
+tests/integration/server/test_search_docs.py::test_normal_when_part_of_body PASSED [ 33%]
+tests/integration/server/test_search_docs.py::test_normal_when_outside_scope PASSED [ 37%]
+tests/integration/server/test_search_docs.py::test_normal_when_term PASSED [ 40%]
+tests/integration/server/test_search_docs.py::test_normal_when_tags_are_objects PASSED [ 44%]
+tests/integration/server/test_search_docs.py::test_normal_when_array_item_keys PASSED [ 48%]
+tests/integration/server/test_search_docs.py::test_normal_when_relative_ref_in_defs PASSED [ 51%]
+tests/integration/server/test_search_docs.py::test_normal_when_ref_has_sibling_keywords PASSED [ 55%]
+tests/integration/server/test_search_docs.py::test_normal_when_other_default_ref_moved PASSED [ 59%]
+tests/integration/server/test_search_docs.py::test_normal_when_disk_storage PASSED [ 62%]
+tests/integration/server/test_search_docs.py::test_normal_when_builtin_source_read PASSED [ 66%]
+tests/integration/server/test_search_docs.py::test_normal_when_direct_commit_workplace PASSED [ 70%]
+tests/integration/server/test_search_docs.py::test_normal_when_random_order PASSED [ 74%]
+tests/integration/server/test_search_docs.py::test_normal_when_exclude_seen PASSED [ 77%]
+tests/integration/server/test_search_docs.py::test_normal_when_kind_excluded PASSED [ 81%]
+tests/integration/server/test_search_docs.py::test_normal_when_related_shrunk PASSED [ 85%]
+tests/integration/server/test_search_docs.py::test_normal_when_parse_result_deleted PASSED [ 88%]
+tests/integration/server/test_search_docs.py::test_normal_when_other_source_loading PASSED [ 92%]
+tests/integration/server/test_search_docs.py::test_normal_when_parse_result_save_deferred PASSED [ 96%]
+tests/integration/server/test_search_docs.py::test_normal_when_json_column_keys PASSED [100%]
+
+====================== 27 passed, 47 deselected in 19.03s ======================
+
+real	0m21.918s
+user	0m9.526s
+sys	0m1.632s
+終了コード: 0
+
+$ uv run --with-editable /home/shuhei2441/repo/observability/.claude/worktrees/develop pytest -v tests/integration/server/test_list_match_words.py -k not\ test_error 
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpFXvLAo/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-access-reject-invalid-worktree-path
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 6 items / 2 deselected / 4 selected
+
+tests/integration/server/test_list_match_words.py::test_normal PASSED    [ 25%]
+tests/integration/server/test_list_match_words.py::test_normal_when_no_alias_type PASSED [ 50%]
+tests/integration/server/test_list_match_words.py::test_normal_when_sqlite_rows PASSED [ 75%]
+tests/integration/server/test_list_match_words.py::test_normal_when_search_excluded PASSED [100%]
+
+======================= 4 passed, 2 deselected in 3.74s ========================
+
+real	0m6.831s
+user	0m2.305s
+sys	0m0.527s
+終了コード: 0
+
+## 初回の実行で fail した分（修正の前）
+
+$ uv run --with-editable /home/shuhei2441/repo/observability/.claude/worktrees/develop pytest -v tests/integration/server/test_search_docs.py tests/integration/server/test_list_match_words.py
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpUWTq0d/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-access-reject-invalid-worktree-path
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 80 items
+
+tests/integration/server/test_search_docs.py::test_normal PASSED         [  1%]
+tests/integration/server/test_search_docs.py::test_normal_when_full PASSED [  2%]
+tests/integration/server/test_search_docs.py::test_normal_when_snippets PASSED [  3%]
+tests/integration/server/test_search_docs.py::test_normal_when_count_grouped PASSED [  5%]
+tests/integration/server/test_search_docs.py::test_normal_when_ordered_and_limited PASSED [  6%]
+tests/integration/server/test_search_docs.py::test_normal_when_source_all PASSED [  7%]
+tests/integration/server/test_search_docs.py::test_normal_when_worktree PASSED [  8%]
+tests/integration/server/test_search_docs.py::test_normal_when_worktree_adds_row PASSED [ 10%]
+tests/integration/server/test_search_docs.py::test_normal_when_worktree_metadata_changed PASSED [ 11%]
+tests/integration/server/test_search_docs.py::test_normal_when_worktree_validator_changed PASSED [ 12%]
+tests/integration/server/test_search_docs.py::test_error_when_worktree_config_invalid PASSED [ 13%]
+tests/integration/server/test_search_docs.py::test_normal_when_seen PASSED [ 15%]
+tests/integration/server/test_search_docs.py::test_normal_when_files_index PASSED [ 16%]
+tests/integration/server/test_search_docs.py::test_normal_when_body_file_absent PASSED [ 17%]
+tests/integration/server/test_search_docs.py::test_normal_when_file_unreadable PASSED [ 18%]
+tests/integration/server/test_search_docs.py::test_error_when_source_not_readable PASSED [ 20%]
+tests/integration/server/test_search_docs.py::test_error_when_source_not_served PASSED [ 21%]
+tests/integration/server/test_search_docs.py::test_error_when_worktree_not_matched FAILED [ 22%]
+tests/integration/server/test_search_docs.py::test_error_when_invalid_argument PASSED [ 23%]
+tests/integration/server/test_search_docs.py::test_error_when_ref_not_found PASSED [ 25%]
+tests/integration/server/test_search_docs.py::test_normal_when_excluded_name PASSED [ 26%]
+tests/integration/server/test_search_docs.py::test_normal_when_ordered_by_matches PASSED [ 27%]
+tests/integration/server/test_search_docs.py::test_normal_when_part_of_body PASSED [ 28%]
+tests/integration/server/test_search_docs.py::test_normal_when_metadata_mapped PASSED [ 30%]
+tests/integration/server/test_search_docs.py::test_normal_when_outside_scope PASSED [ 31%]
+tests/integration/server/test_search_docs.py::test_error_when_outside_read_disabled PASSED [ 32%]
+tests/integration/server/test_search_docs.py::test_normal_when_term PASSED [ 33%]
+tests/integration/server/test_search_docs.py::test_normal_when_tags_are_objects PASSED [ 35%]
+tests/integration/server/test_search_docs.py::test_normal_when_array_item_keys PASSED [ 36%]
+tests/integration/server/test_search_docs.py::test_normal_when_relative_ref_in_defs PASSED [ 37%]
+tests/integration/server/test_search_docs.py::test_normal_when_cyclic_ref_in_other_file PASSED [ 38%]
+tests/integration/server/test_search_docs.py::test_normal_when_ref_has_sibling_keywords PASSED [ 40%]
+tests/integration/server/test_search_docs.py::test_normal_when_other_default_ref_moved PASSED [ 41%]
+tests/integration/server/test_search_docs.py::test_normal_when_worktree_schema_ref_target_changed PASSED [ 42%]
+tests/integration/server/test_search_docs.py::test_normal_when_committed_after_loaded PASSED [ 43%]
+tests/integration/server/test_search_docs.py::test_normal_when_schema_ref_unresolvable PASSED [ 45%]
+tests/integration/server/test_search_docs.py::test_normal_when_new_worktree PASSED [ 46%]
+tests/integration/server/test_search_docs.py::test_error_when_worktree_loading PASSED [ 47%]
+tests/integration/server/test_search_docs.py::test_error_when_source_loading PASSED [ 48%]
+tests/integration/server/test_search_docs.py::test_error_when_unexpected PASSED [ 50%]
+tests/integration/server/test_search_docs.py::test_normal_when_disk_storage PASSED [ 51%]
+tests/integration/server/test_search_docs.py::test_error_when_ref_given_to_disk_source PASSED [ 52%]
+tests/integration/server/test_search_docs.py::test_normal_when_builtin_source_read PASSED [ 53%]
+tests/integration/server/test_search_docs.py::test_normal_when_direct_commit_workplace PASSED [ 55%]
+tests/integration/server/test_search_docs.py::test_normal_when_schema_composition_keys PASSED [ 56%]
+tests/integration/server/test_search_docs.py::test_normal_when_many_worktrees_loaded PASSED [ 57%]
+tests/integration/server/test_search_docs.py::test_normal_when_search_excluded PASSED [ 58%]
+tests/integration/server/test_search_docs.py::test_normal_when_sqlite_rows PASSED [ 60%]
+tests/integration/server/test_search_docs.py::test_normal_when_sqlite_file_changed PASSED [ 61%]
+tests/integration/server/test_search_docs.py::test_normal_when_sqlite_rows_with_ref PASSED [ 62%]
+tests/integration/server/test_search_docs.py::test_normal_when_random_order PASSED [ 63%]
+tests/integration/server/test_search_docs.py::test_normal_when_exclude_seen PASSED [ 65%]
+tests/integration/server/test_search_docs.py::test_error_when_invalid_random_order PASSED [ 66%]
+tests/integration/server/test_search_docs.py::test_normal_when_kind_excluded PASSED [ 67%]
+tests/integration/server/test_search_docs.py::test_normal_when_related_shrunk PASSED [ 68%]
+tests/integration/server/test_search_docs.py::test_normal_when_same_content_in_other_worktree PASSED [ 70%]
+tests/integration/server/test_search_docs.py::test_normal_when_narrowed_by_match_text[word] PASSED [ 71%]
+tests/integration/server/test_search_docs.py::test_normal_when_narrowed_by_match_text[pattern] PASSED [ 72%]
+tests/integration/server/test_search_docs.py::test_normal_when_narrowed_by_match_text[group] PASSED [ 73%]
+tests/integration/server/test_search_docs.py::test_normal_when_parse_result_deleted PASSED [ 75%]
+tests/integration/server/test_search_docs.py::test_normal_when_other_source_loading PASSED [ 76%]
+tests/integration/server/test_search_docs.py::test_normal_when_parse_result_save_deferred PASSED [ 77%]
+tests/integration/server/test_search_docs.py::test_normal_when_json_column_keys PASSED [ 78%]
+tests/integration/server/test_search_docs.py::test_error_when_json_column_key_undeclared[filter] PASSED [ 80%]
+tests/integration/server/test_search_docs.py::test_error_when_json_column_key_undeclared[order-by] PASSED [ 81%]
+tests/integration/server/test_search_docs.py::test_error_when_json_column_key_undeclared[group-by] PASSED [ 82%]
+tests/integration/server/test_search_docs.py::test_error_when_json_column_key_undeclared[undeclared-column] PASSED [ 83%]
+tests/integration/server/test_search_docs.py::test_error_when_json_column_key_undeclared[other-column] PASSED [ 85%]
+tests/integration/server/test_search_docs.py::test_error_when_worktree_path_invalid[relative] PASSED [ 86%]
+tests/integration/server/test_search_docs.py::test_error_when_worktree_path_invalid[home] PASSED [ 87%]
+tests/integration/server/test_search_docs.py::test_error_when_worktree_path_invalid[missing-in-worktree] PASSED [ 88%]
+tests/integration/server/test_search_docs.py::test_error_when_worktree_path_invalid[missing-worktree] PASSED [ 90%]
+tests/integration/server/test_search_docs.py::test_error_when_worktree_path_invalid[relative-from-local] PASSED [ 91%]
+tests/integration/server/test_search_docs.py::test_error_when_worktree_path_invalid[missing-from-local] PASSED [ 92%]
+tests/integration/server/test_list_match_words.py::test_normal PASSED    [ 93%]
+tests/integration/server/test_list_match_words.py::test_normal_when_no_alias_type PASSED [ 95%]
+tests/integration/server/test_list_match_words.py::test_error_when_source_not_readable PASSED [ 96%]
+tests/integration/server/test_list_match_words.py::test_error_when_source_not_served PASSED [ 97%]
+tests/integration/server/test_list_match_words.py::test_normal_when_sqlite_rows PASSED [ 98%]
+tests/integration/server/test_list_match_words.py::test_normal_when_search_excluded PASSED [100%]
+
+=================================== FAILURES ===================================
+_____________________ test_error_when_worktree_not_matched _____________________
+
+make_direct_commit_source = <function make_direct_commit_source.<locals>._make at 0x7ee750f8eae0>
+make_server = <function make_server.<locals>._make at 0x7ee750f8ec40>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8511/test_error_when_worktree_not_m0')
+
+    def test_error_when_worktree_not_matched(
+        make_direct_commit_source: Callable[..., DirectCommitSource],
+        make_server: Callable[..., ServerEnv],
+        tmp_path: Path,
+    ) -> None:
+        """worktrees に当たらない worktree を断る（異常系）。"""
+        # 準備
+        direct = make_direct_commit_source()
+        folder = direct.spec.folder
+        elsewhere = tmp_path / "elsewhere"
+        elsewhere.mkdir()
+        env = make_server(direct.spec)
+        # 実行
+        result = env.call("search_docs", cwd=str(folder), worktree=str(elsewhere))
+        from_local = env.call(
+            "search_docs", cwd=str(direct.local), source="sample", worktree=str(folder)
+        )
+        # 検証
+        assert result.is_error
+        assert "WorktreeNotMatchedError" in result.text
+        assert str(elsewhere) in result.text
+        assert ".claude/worktrees" in result.text
+        assert from_local.is_error
+        assert "WorktreeNotMatchedError" in from_local.text
+>       assert f"given: {folder}\n" in from_local.text
+E       AssertionError: assert 'given: /tmp/pytest-of-shuhei2441/pytest-8511/test_error_when_worktree_not_m0/sample\n' in 'WorktreeNotMatchedError: worktree に指定した /tmp/pytest-of-shuhei2441/pytest-8511/test_error_when_worktree_not_m0/sample は、sample のワークツリーに該当しません\ngiven: \n  /tmp/pytest-of-shuhei2441/pytest-8511/test_error_when_worktree_not_m0/sample\npatterns:\n- /tmp/pytest-of-shuhei2441/pytest-8511/test_error_when_worktree_not_m0/sample/.claude/worktrees/*\n- describe(source: sample) が返却する worktrees の絶対パスを指定してください'
+E        +  where 'WorktreeNotMatchedError: worktree に指定した /tmp/pytest-of-shuhei2441/pytest-8511/test_error_when_worktree_not_m0/sample は、sample のワークツリーに該当しません\ngiven: \n  /tmp/pytest-of-shuhei2441/pytest-8511/test_error_when_worktree_not_m0/sample\npatterns:\n- /tmp/pytest-of-shuhei2441/pytest-8511/test_error_when_worktree_not_m0/sample/.claude/worktrees/*\n- describe(source: sample) が返却する worktrees の絶対パスを指定してください' = ToolResult(is_error=True, text='WorktreeNotMatchedError: worktree に指定した /tmp/pytest-of-shuhei2441/pytest-8511/test_error_when_worktree_not_m0/sample は、sample のワークツリーに該当しません\ngiven: \n  /tmp/pytest-of-shuhei2441/pytest-8511/test_error_when_worktree_not_m0/sample\npatterns:\n- /tmp/pytest-of-shuhei2441/pytest-8511/test_error_when_worktree_not_m0/sample/.claude/worktrees/*\n- describe(source: sample) が返却する worktrees の絶対パスを指定してください', structured=None).text
+
+tests/integration/server/test_search_docs.py:960: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:37 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-8511/test_error_when_worktree_not_m0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-8511/test_error_when_worktree_not_m0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:362 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-8511/test_error_when_worktree_not_m0/clone/project-index.yaml がありません）
+=========================== short test summary info ============================
+FAILED tests/integration/server/test_search_docs.py::test_error_when_worktree_not_matched
+=================== 1 failed, 79 passed in 167.12s (0:02:47) ===================
+
+real	2m42.723s
+user	0m37.354s
+sys	0m7.011s
+終了コード: 1
