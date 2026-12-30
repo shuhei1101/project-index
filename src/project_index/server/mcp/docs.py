@@ -18,7 +18,7 @@ from project_index.features.access.service import (
 from project_index.features.search.types import SearchRequest
 from project_index.features.write.types import (
     DeleteRequest,
-    WriteRequest,
+    WriteOptions,
 )
 from project_index.server.mcp.docs_tools import DOCS_TOOLS
 from project_index.server.mcp.result import DOCS_INSTRUCTIONS_PROMPT_ID
@@ -79,7 +79,7 @@ def _wait_target(request: BaseModel) -> _WaitTarget:
 
 
 def _worktree_target(
-    request: SearchRequest | WriteRequest | DeleteRequest,
+    request: SearchRequest | WriteOptions | DeleteRequest,
     handlers: Handlers,
     *,
     reload_worktree: bool,
@@ -110,7 +110,7 @@ def _worktree_target(
 
 
 def _load_worktree(
-    request: SearchRequest | WriteRequest | DeleteRequest, handlers: Handlers
+    request: SearchRequest | WriteOptions | DeleteRequest, handlers: Handlers
 ) -> object:
     """ワークツリーの設定を再読み込みして場所を解き直し、まだ読み込んでいなければ文書を集める。"""
     # 再読み込みは設定が変わっていなければキャッシュで返り、検証に通らなければ例外を伝える
@@ -122,7 +122,7 @@ def _load_worktree(
 
 
 async def _load_worktree_recorded(
-    request: SearchRequest | WriteRequest | DeleteRequest, handlers: Handlers, source_id: str
+    request: SearchRequest | WriteOptions | DeleteRequest, handlers: Handlers, source_id: str
 ) -> object:
     """ワークツリーの読み込みを、呼び出し元と別の要求の記録の範囲で動かす（時間切れの後も 1 行残す）。"""
     # 呼び出し元が待つのをやめた後も要求の応答中として数え、要求が待っていない行の読み込みを休ませる
@@ -136,7 +136,7 @@ async def _load_worktree_recorded(
 
 
 async def _ensure_worktree(
-    request: SearchRequest | WriteRequest | DeleteRequest,
+    request: SearchRequest | WriteOptions | DeleteRequest,
     handlers: Handlers,
     loads: dict[Path, asyncio.Future[object]],
 ) -> None:
@@ -224,7 +224,7 @@ class DocsMCPServer(MCPServer):
 
     async def prepare_worktree(self, request: BaseModel, handlers: Handlers) -> None:
         """要求が指すワークツリーの初めての読み込みを上限まで待つ（ワークツリーの読み込みの待ち）。"""
-        if isinstance(request, SearchRequest | WriteRequest | DeleteRequest):
+        if isinstance(request, SearchRequest | WriteOptions | DeleteRequest):
             await _ensure_worktree(request, handlers, self._loads)
 
 

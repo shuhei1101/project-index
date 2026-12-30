@@ -1,6 +1,6 @@
 """`write_docs` の操作の `op` ごとのモデルと、件数と `op` ごとの必須のキーの確認。"""
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Annotated, Literal, assert_never
 
@@ -148,7 +148,9 @@ def invalid_argument(violations: list[Violation]) -> InvalidArgumentError:
     )
 
 
-def check_operations(operations: list[Operation], *, maximum: int = OPERATIONS_MAX) -> None:
+def check_operations(
+    operations: Sequence[Operation | OperationInput], *, maximum: int = OPERATIONS_MAX
+) -> None:
     """件数と `op` ごとの必須のキーを確認する。"""
     if not 1 <= len(operations) <= maximum:
         raise invalid_argument(
@@ -167,15 +169,15 @@ def check_operations(operations: list[Operation], *, maximum: int = OPERATIONS_M
         raise invalid_argument(violations)
 
 
-def _operation_violations(index: int, operation: Operation) -> list[Violation]:
+def _operation_violations(index: int, operation: Operation | OperationInput) -> list[Violation]:
     """操作 1 件の必須のキーの違反を集める。"""
     prefix = f"operations[{index}]"
     match operation:
         case CreateOp():
             required = {"kind": operation.kind, "data": operation.data}
-        case UpdateOp():
+        case UpdateOp() | UpdateOpInput():
             required = {"id": operation.id, "expected_version": operation.expected_version}
-        case ReplaceOp():
+        case ReplaceOp() | ReplaceOpInput():
             required = {"id": operation.id, "expected_version": operation.expected_version}
         case RenameOp():
             required = {"id": operation.id, "expected_version": operation.expected_version}
@@ -196,7 +198,7 @@ def _operation_violations(index: int, operation: Operation) -> list[Violation]:
                 fix="改名後の ID（new_id）かパス（new_path）を指定してください",
             )
         )
-    if isinstance(operation, ReplaceOp):
+    if isinstance(operation, ReplaceOp | ReplaceOpInput):
         violations += _replace_violations(prefix, operation)
     if isinstance(operation, ReplaceTextOp) and operation.old == "":
         violations.append(
@@ -209,7 +211,7 @@ def _operation_violations(index: int, operation: Operation) -> list[Violation]:
     return violations
 
 
-def _replace_violations(prefix: str, operation: ReplaceOp) -> list[Violation]:
+def _replace_violations(prefix: str, operation: ReplaceOp | ReplaceOpInput) -> list[Violation]:
     """`replace` の `data`・`content` のどちらか 1 つだけを持つかを確認する。"""
     if operation.data is None and operation.content is None:
         return [
