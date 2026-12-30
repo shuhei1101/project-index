@@ -3196,3 +3196,21 @@ files:
   tags:
   - topic:pr
   - pr:479
+- path: 479/プラグイン.mark.md
+  name: 'PR #479 プラグインの計画書'
+  description: 'PR #479「モジュール構成を廃止し、設計書のスキーマを design-schemas/v17.0.0 へ変更する」のプラグインの計画書を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:479
+- path: 479/索引のサーバー.mark.md
+  name: 'PR #479 索引のサーバーの計画書'
+  description: 'PR #479「モジュール構成を廃止し、設計書のスキーマを design-schemas/v17.0.0 へ変更する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:479
+- path: 479/要件.mark.md
+  name: 'PR #479 要件と変更箇所の由来'
+  description: 'PR #479「モジュール構成を廃止し、設計書のスキーマを design-schemas/v17.0.0 へ変更する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:479
