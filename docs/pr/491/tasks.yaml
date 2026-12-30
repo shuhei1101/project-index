@@ -101,4 +101,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T18:52:58.435490+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
+    note: IF-6 の 5 件と IF-38 の 1 件を作成し、実行範囲の表の 4 ファイルを実行した
+    updated_by: planner
+    updated_at: '2026-12-30T19:12:44.167108+00:00'
