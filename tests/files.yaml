@@ -1878,6 +1878,16 @@ files:
   related:
   - to: src/project_index/features/write/text_edits.py
     type: tests
+- path: unit/project_index/features/write/test_text_files.py
+  name: 操作の文字列の代わりに指定したファイルの読み込みの単体テスト
+  description: 書き込みの text_files.py の単体テストを受け持ち、書き込みの text_files.py のテストを修正する際に参照する。
+  tags:
+  - topic:書き込み
+  - topic:ファイル
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/text_files.py
+    type: tests
 - path: unit/project_index/integrations/test_git.py
   name: git の実行と、リポジトリの直下の解決の単体テスト
   description: 履歴の git.py の単体テストを受け持ち、履歴の git.py のテストを修正するときに参照する。

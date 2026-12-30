@@ -46,7 +46,7 @@ if TYPE_CHECKING:
     from project_index.features.write.types import (
         CommitSpec,
         DeleteRequest,
-        WriteRequest,
+        WriteOptions,
     )
 
 from project_index.features.search.exclusion import search_exclude_violations
@@ -109,7 +109,7 @@ def _commit_branch_repo(target: Target) -> Path | None:
 
 
 def write_lock_keys(
-    request: WriteRequest | DeleteRequest | CommitDocumentsRequest, *, registry: SourceRegistry
+    request: WriteOptions | DeleteRequest | CommitDocumentsRequest, *, registry: SourceRegistry
 ) -> WriteLockKeys:
     """書き込み・削除・直コミットの要求が握る排他のキーを、書く場所を解いて返す。"""
     # 書き込みの API の直コミット: 書き込みと削除の直コミットと同じ計画のリポジトリ

@@ -1,0 +1,1262 @@
+$ uv run --with-editable {observability のクローン} pytest tests/unit/project_index/features/write/test_text_files.py tests/unit/project_index/features/write/test_operations.py tests/unit/project_index/features/access/test_types.py tests/unit/project_index/server/mcp/test_docs.py -v
+
+実装の前の Red。24 件の fail は、load_text_files の本体・check_operations の OperationInput への対応・docs_tools.py の接続が無いことによる。
+追加・変更したテストのうち、次の 6 件は、定義のみのコード（commit 3474ad42）が既に持つ振る舞いのため pass した。
+- test_operation_input_when_text_file_malformed（4 件）: operations.py の TextFile・TextEditInput・ReplaceOpInput の型の検証
+- test_operation_when_text_file: operations.py の Operation は TextFile を受けない
+- test_worktree_description[write_docs]: types.py の WriteOptions の worktree の説明
+
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmp5d9ffk/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-write-text-from-file
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 70 items
+
+tests/unit/project_index/features/write/test_text_files.py::test_load_text_files FAILED [  1%]
+tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_no_file FAILED [  2%]
+tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_text_kept[newlines] FAILED [  4%]
+tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_text_kept[empty] FAILED [  5%]
+tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_links_inside FAILED [  7%]
+tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_unreadable[parent] FAILED [  8%]
+tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_unreadable[absolute] FAILED [ 10%]
+tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_unreadable[link] FAILED [ 11%]
+tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_unreadable[missing_outside] FAILED [ 12%]
+tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_unreadable[missing] FAILED [ 14%]
+tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_unreadable[home] FAILED [ 15%]
+tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_unreadable[null_character] FAILED [ 17%]
+tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_unreadable[folder] FAILED [ 18%]
+tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_unreadable[workplace] FAILED [ 20%]
+tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_unreadable[encoding] FAILED [ 21%]
+tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_permission_denied FAILED [ 22%]
+tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_many_violations FAILED [ 24%]
+tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_maximum FAILED [ 25%]
+tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_too_large FAILED [ 27%]
+tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_no_workplace FAILED [ 28%]
+tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_operation_invalid FAILED [ 30%]
+tests/unit/project_index/features/write/test_operations.py::test_check_operations PASSED [ 31%]
+tests/unit/project_index/features/write/test_operations.py::test_check_operations_when_missing PASSED [ 32%]
+tests/unit/project_index/features/write/test_operations.py::test_check_operations_when_too_many PASSED [ 34%]
+tests/unit/project_index/features/write/test_operations.py::test_check_operations_when_maximum PASSED [ 35%]
+tests/unit/project_index/features/write/test_operations.py::test_operation_when_key_not_allowed PASSED [ 37%]
+tests/unit/project_index/features/write/test_operations.py::test_check_operations_when_replace_content PASSED [ 38%]
+tests/unit/project_index/features/write/test_operations.py::test_check_operations_when_replace_data_and_content PASSED [ 40%]
+tests/unit/project_index/features/write/test_operations.py::test_operation_when_content_not_replace PASSED [ 41%]
+tests/unit/project_index/features/write/test_operations.py::test_check_operations_when_input FAILED [ 42%]
+tests/unit/project_index/features/write/test_operations.py::test_operation_input_when_text_file_malformed[empty] PASSED [ 44%]
+tests/unit/project_index/features/write/test_operations.py::test_operation_input_when_text_file_malformed[not_string] PASSED [ 45%]
+tests/unit/project_index/features/write/test_operations.py::test_operation_input_when_text_file_malformed[extra_key] PASSED [ 47%]
+tests/unit/project_index/features/write/test_operations.py::test_operation_input_when_text_file_malformed[field_name] PASSED [ 48%]
+tests/unit/project_index/features/write/test_operations.py::test_operation_when_text_file PASSED [ 50%]
+tests/unit/project_index/features/access/test_types.py::test_target_config_base PASSED [ 51%]
+tests/unit/project_index/features/access/test_types.py::test_script_at[clone] PASSED [ 52%]
+tests/unit/project_index/features/access/test_types.py::test_script_at[worktree] PASSED [ 54%]
+tests/unit/project_index/features/access/test_types.py::test_worktree_description[describe] PASSED [ 55%]
+tests/unit/project_index/features/access/test_types.py::test_worktree_description[search_docs] PASSED [ 57%]
+tests/unit/project_index/features/access/test_types.py::test_worktree_description[trace_related] PASSED [ 58%]
+tests/unit/project_index/features/access/test_types.py::test_worktree_description[list_changes] PASSED [ 60%]
+tests/unit/project_index/features/access/test_types.py::test_worktree_description[list_match_words] PASSED [ 61%]
+tests/unit/project_index/features/access/test_types.py::test_worktree_description[write_docs] PASSED [ 62%]
+tests/unit/project_index/features/access/test_types.py::test_worktree_description[delete_docs] PASSED [ 64%]
+tests/unit/project_index/server/mcp/test_docs.py::test_build_docs_mcp PASSED [ 65%]
+tests/unit/project_index/server/mcp/test_docs.py::test_build_docs_mcp_when_instructions PASSED [ 67%]
+tests/unit/project_index/server/mcp/test_docs.py::test_build_docs_mcp_when_call PASSED [ 68%]
+tests/unit/project_index/server/mcp/test_docs.py::test_build_docs_mcp_when_foreground PASSED [ 70%]
+tests/unit/project_index/server/mcp/test_docs.py::test_build_docs_mcp_when_error PASSED [ 71%]
+tests/unit/project_index/server/mcp/test_docs.py::test_build_docs_mcp_when_descriptions PASSED [ 72%]
+tests/unit/project_index/server/mcp/test_docs.py::test_build_docs_mcp_when_loading PASSED [ 74%]
+tests/unit/project_index/server/mcp/test_docs.py::test_docs_mcp_server_when_initialize PASSED [ 75%]
+tests/unit/project_index/server/mcp/test_docs.py::test_docs_mcp_server_when_discover PASSED [ 77%]
+tests/unit/project_index/server/mcp/test_docs.py::test_docs_instructions PASSED [ 78%]
+tests/unit/project_index/server/mcp/test_docs.py::test_docs_instructions_when_exceeds_limit PASSED [ 80%]
+tests/unit/project_index/server/mcp/test_docs.py::test_docs_instructions_when_no_source_guide PASSED [ 81%]
+tests/unit/project_index/server/mcp/test_docs.py::test_wait_target PASSED [ 82%]
+tests/unit/project_index/server/mcp/test_docs.py::test_build_docs_mcp_when_unexpected_error PASSED [ 84%]
+tests/unit/project_index/server/mcp/test_docs.py::test_build_docs_mcp_when_limits PASSED [ 85%]
+tests/unit/project_index/server/mcp/test_docs.py::test_build_docs_mcp_when_text_file FAILED [ 87%]
+tests/unit/project_index/server/mcp/test_docs.py::test_build_docs_mcp_when_target_rejected FAILED [ 88%]
+tests/unit/project_index/server/mcp/test_docs.py::test_ensure_worktree PASSED [ 90%]
+tests/unit/project_index/server/mcp/test_docs.py::test_ensure_worktree_when_foreground PASSED [ 91%]
+tests/unit/project_index/server/mcp/test_docs.py::test_ensure_worktree_when_loaded PASSED [ 92%]
+tests/unit/project_index/server/mcp/test_docs.py::test_ensure_worktree_when_slow PASSED [ 94%]
+tests/unit/project_index/server/mcp/test_docs.py::test_ensure_worktree_when_write PASSED [ 95%]
+tests/unit/project_index/server/mcp/test_docs.py::test_ensure_worktree_when_reload_slow PASSED [ 97%]
+tests/unit/project_index/server/mcp/test_docs.py::test_ensure_worktree_when_unresolved PASSED [ 98%]
+tests/unit/project_index/server/mcp/test_docs.py::test_build_docs_mcp_when_write_gate PASSED [100%]
+
+=================================== FAILURES ===================================
+_____________________________ test_load_text_files _____________________________
+
+workplace = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8592/test_load_text_files0/work')
+
+    def test_load_text_files(workplace: Path) -> None:
+        """全ての指定できる値で、ファイルの指定を内容の文字列に置き換える（正常系）。"""
+        # 準備
+        request = WriteToolRequest.model_validate(
+            {
+                "cwd": str(workplace),
+                "operations": [
+                    {
+                        "op": "create",
+                        "kind": "notes",
+                        "data": {"id": "n1", "@body": {"@file": "body.md"}, "count": 1},
+                    },
+                    {
+                        "op": "update",
+                        "id": "n2",
+                        "expected_version": "v1",
+                        "set": {"items": [{"text": {"@file": "drafts/part.md"}}, "そのまま"]},
+                        "add_to": {"notes": [{"@file": str(workplace / "drafts" / "part.md")}]},
+                        "remove_from": {"tags": ["a"]},
+                        "unset": ["old"],
+                        "text_edits": [
+                            {"field": "@body", "old": "x", "new": {"@file": "./drafts/../body.md"}},
+                            {"field": "name", "old": "y", "new": "z", "replace_all": True},
+                        ],
+                    },
+                    {
+                        "op": "replace",
+                        "id": "n3",
+                        "expected_version": "v2",
+                        "content": {"@file": "body.md"},
+                    },
+                    {"op": "rename", "id": "n4", "expected_version": "v3", "new_id": "n5"},
+                ],
+            }
+        )
+        # 実行
+>       result = load_text_files(request)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/write/test_text_files.py:63: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request = WriteToolRequest(source=None, worktree=None, atomic=True, dry_run=False, cwd='/tmp/pytest-of-shuhei2441/pytest-8592/te... content=TextFile(path='body.md')), RenameOp(op='rename', id='n4', expected_version='v3', new_id='n5', new_path=None)])
+max_bytes = 3145728
+
+    def load_text_files(
+        request: WriteToolRequest, *, max_bytes: int = TEXT_FILES_MAX_BYTES
+    ) -> WriteRequest:
+        """作業場所の配下のファイルを読み込み、ファイルの指定を内容の文字列に置き換えた要求にする。"""
+>       raise NotImplementedError
+E       NotImplementedError
+
+src/project_index/features/write/text_files.py:16: NotImplementedError
+______________________ test_load_text_files_when_no_file _______________________
+
+    def test_load_text_files_when_no_file() -> None:
+        """ファイルの指定が無い要求は、作業場所が無くても、操作以外の引数を含めて同じ内容にする（正常系）。"""
+        # 準備
+        arguments = {
+            "source": "sample",
+            "worktree": "/w/x",
+            "atomic": False,
+            "dry_run": True,
+            "session_id": "s",
+            "agent_id": "a",
+            "commit": {"message": "m", "branch": "develop"},
+            "operations": [
+                {"op": "replace", "id": "a", "expected_version": "v1", "data": {"id": "a"}},
+                {"op": "update", "id": "b", "expected_version": "v1", "set": {"name": "n"}},
+            ],
+        }
+        # 実行
+>       result = load_text_files(WriteToolRequest.model_validate(arguments))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/write/test_text_files.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request = WriteToolRequest(source='sample', worktree='/w/x', atomic=False, dry_run=True, cwd=None, session_id='s', agent_id='a',...ut(op='update', id='b', expected_version='v1', set={'name': 'n'}, unset=[], add_to={}, remove_from={}, text_edits=[])])
+max_bytes = 3145728
+
+    def load_text_files(
+        request: WriteToolRequest, *, max_bytes: int = TEXT_FILES_MAX_BYTES
+    ) -> WriteRequest:
+        """作業場所の配下のファイルを読み込み、ファイルの指定を内容の文字列に置き換えた要求にする。"""
+>       raise NotImplementedError
+E       NotImplementedError
+
+src/project_index/features/write/text_files.py:16: NotImplementedError
+________________ test_load_text_files_when_text_kept[newlines] _________________
+
+workplace = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8592/test_load_text_files_when_text0/work')
+name = 'crlf.txt', content = b'a\r\nb\rc\n\n', expected = 'a\r\nb\rc\n\n'
+
+    @pytest.mark.parametrize(
+        ("name", "content", "expected"),
+        [
+            pytest.param("crlf.txt", b"a\r\nb\rc\n\n", "a\r\nb\rc\n\n", id="newlines"),
+            pytest.param("empty.txt", b"", "", id="empty"),
+        ],
+    )
+    def test_load_text_files_when_text_kept(
+        workplace: Path, name: str, content: bytes, expected: str
+    ) -> None:
+        """改行と末尾の改行を変換せず、空のファイルは空の文字列にする（正常系）。"""
+        # 準備
+        (workplace / name).write_bytes(content)
+        request = WriteToolRequest.model_validate(
+            {
+                "cwd": str(workplace),
+                "operations": [{"op": "create", "kind": "k", "data": {"text": {"@file": name}}}],
+            }
+        )
+        # 実行
+>       result = load_text_files(request)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/write/test_text_files.py:136: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request = WriteToolRequest(source=None, worktree=None, atomic=True, dry_run=False, cwd='/tmp/pytest-of-shuhei2441/pytest-8592/te...ommit=None, operations=[CreateOp(op='create', kind='k', id=None, data={'text': {'@file': 'crlf.txt'}}, new_path=None)])
+max_bytes = 3145728
+
+    def load_text_files(
+        request: WriteToolRequest, *, max_bytes: int = TEXT_FILES_MAX_BYTES
+    ) -> WriteRequest:
+        """作業場所の配下のファイルを読み込み、ファイルの指定を内容の文字列に置き換えた要求にする。"""
+>       raise NotImplementedError
+E       NotImplementedError
+
+src/project_index/features/write/text_files.py:16: NotImplementedError
+__________________ test_load_text_files_when_text_kept[empty] __________________
+
+workplace = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8592/test_load_text_files_when_text1/work')
+name = 'empty.txt', content = b'', expected = ''
+
+    @pytest.mark.parametrize(
+        ("name", "content", "expected"),
+        [
+            pytest.param("crlf.txt", b"a\r\nb\rc\n\n", "a\r\nb\rc\n\n", id="newlines"),
+            pytest.param("empty.txt", b"", "", id="empty"),
+        ],
+    )
+    def test_load_text_files_when_text_kept(
+        workplace: Path, name: str, content: bytes, expected: str
+    ) -> None:
+        """改行と末尾の改行を変換せず、空のファイルは空の文字列にする（正常系）。"""
+        # 準備
+        (workplace / name).write_bytes(content)
+        request = WriteToolRequest.model_validate(
+            {
+                "cwd": str(workplace),
+                "operations": [{"op": "create", "kind": "k", "data": {"text": {"@file": name}}}],
+            }
+        )
+        # 実行
+>       result = load_text_files(request)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/write/test_text_files.py:136: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request = WriteToolRequest(source=None, worktree=None, atomic=True, dry_run=False, cwd='/tmp/pytest-of-shuhei2441/pytest-8592/te...mmit=None, operations=[CreateOp(op='create', kind='k', id=None, data={'text': {'@file': 'empty.txt'}}, new_path=None)])
+max_bytes = 3145728
+
+    def load_text_files(
+        request: WriteToolRequest, *, max_bytes: int = TEXT_FILES_MAX_BYTES
+    ) -> WriteRequest:
+        """作業場所の配下のファイルを読み込み、ファイルの指定を内容の文字列に置き換えた要求にする。"""
+>       raise NotImplementedError
+E       NotImplementedError
+
+src/project_index/features/write/text_files.py:16: NotImplementedError
+____________________ test_load_text_files_when_links_inside ____________________
+
+workplace = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8592/test_load_text_files_when_link0/work')
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8592/test_load_text_files_when_link0')
+
+    def test_load_text_files_when_links_inside(workplace: Path, tmp_path: Path) -> None:
+        """作業場所がリンクでも、作業場所の配下を指すリンクのファイルを読み込む（正常系）。"""
+        # 準備
+        linked = tmp_path / "linked"
+        linked.symlink_to(workplace)
+        request = WriteToolRequest.model_validate(
+            {
+                "cwd": str(linked),
+                "operations": [
+                    {"op": "create", "kind": "k", "data": {"text": {"@file": "link-in.md"}}}
+                ],
+            }
+        )
+        # 実行
+>       result = load_text_files(request)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/write/test_text_files.py:155: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request = WriteToolRequest(source=None, worktree=None, atomic=True, dry_run=False, cwd='/tmp/pytest-of-shuhei2441/pytest-8592/te...mit=None, operations=[CreateOp(op='create', kind='k', id=None, data={'text': {'@file': 'link-in.md'}}, new_path=None)])
+max_bytes = 3145728
+
+    def load_text_files(
+        request: WriteToolRequest, *, max_bytes: int = TEXT_FILES_MAX_BYTES
+    ) -> WriteRequest:
+        """作業場所の配下のファイルを読み込み、ファイルの指定を内容の文字列に置き換えた要求にする。"""
+>       raise NotImplementedError
+E       NotImplementedError
+
+src/project_index/features/write/text_files.py:16: NotImplementedError
+_________________ test_load_text_files_when_unreadable[parent] _________________
+
+workplace = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8592/test_load_text_files_when_unre0/work')
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8592/test_load_text_files_when_unre0')
+path = '../secret.txt', rule = '作業場所の外部'
+
+    @pytest.mark.parametrize(
+        ("path", "rule"),
+        [
+            pytest.param("../secret.txt", "作業場所の外部", id="parent"),
+            pytest.param("{tmp}/secret.txt", "作業場所の外部", id="absolute"),
+            pytest.param("link-out.txt", "作業場所の外部", id="link"),
+            pytest.param("../missing.txt", "作業場所の外部", id="missing_outside"),
+            pytest.param("missing.txt", "ファイルがありません", id="missing"),
+            pytest.param("~/body.md", "ファイルがありません", id="home"),
+            pytest.param("a\0b", "ファイルがありません", id="null_character"),
+            pytest.param("drafts", "通常のファイルではありません", id="folder"),
+            pytest.param(".", "通常のファイルではありません", id="workplace"),
+            pytest.param("latin1.txt", "UTF-8", id="encoding"),
+        ],
+    )
+    def test_load_text_files_when_unreadable(
+        workplace: Path, tmp_path: Path, path: str, rule: str
+    ) -> None:
+        """読み込めないファイルを、値のパスと原因を持つ違反にし、内容を含めない（異常系）。"""
+        # 準備
+        request = WriteToolRequest.model_validate(
+            {
+                "cwd": str(workplace),
+                "operations": [
+                    {"op": "create", "kind": "k", "data": {"id": "a"}},
+                    {
+                        "op": "update",
+                        "id": "b",
+                        "expected_version": "v1",
+                        "set": {"@body": {"@file": path.replace("{tmp}", str(tmp_path))}},
+                    },
+                ],
+            }
+        )
+        # 実行・検証
+        with pytest.raises(InvalidArgumentError, match="引数が正しくありません") as exc_info:
+>           load_text_files(request)
+
+tests/unit/project_index/features/write/test_text_files.py:196: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request = WriteToolRequest(source=None, worktree=None, atomic=True, dry_run=False, cwd='/tmp/pytest-of-shuhei2441/pytest-8592/te...expected_version='v1', set={'@body': {'@file': '../secret.txt'}}, unset=[], add_to={}, remove_from={}, text_edits=[])])
+max_bytes = 3145728
+
+    def load_text_files(
+        request: WriteToolRequest, *, max_bytes: int = TEXT_FILES_MAX_BYTES
+    ) -> WriteRequest:
+        """作業場所の配下のファイルを読み込み、ファイルの指定を内容の文字列に置き換えた要求にする。"""
+>       raise NotImplementedError
+E       NotImplementedError
+
+src/project_index/features/write/text_files.py:16: NotImplementedError
+________________ test_load_text_files_when_unreadable[absolute] ________________
+
+workplace = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8592/test_load_text_files_when_unre1/work')
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8592/test_load_text_files_when_unre1')
+path = '{tmp}/secret.txt', rule = '作業場所の外部'
+
+    @pytest.mark.parametrize(
+        ("path", "rule"),
+        [
+            pytest.param("../secret.txt", "作業場所の外部", id="parent"),
+            pytest.param("{tmp}/secret.txt", "作業場所の外部", id="absolute"),
+            pytest.param("link-out.txt", "作業場所の外部", id="link"),
+            pytest.param("../missing.txt", "作業場所の外部", id="missing_outside"),
+            pytest.param("missing.txt", "ファイルがありません", id="missing"),
+            pytest.param("~/body.md", "ファイルがありません", id="home"),
+            pytest.param("a\0b", "ファイルがありません", id="null_character"),
+            pytest.param("drafts", "通常のファイルではありません", id="folder"),
+            pytest.param(".", "通常のファイルではありません", id="workplace"),
+            pytest.param("latin1.txt", "UTF-8", id="encoding"),
+        ],
+    )
+    def test_load_text_files_when_unreadable(
+        workplace: Path, tmp_path: Path, path: str, rule: str
+    ) -> None:
+        """読み込めないファイルを、値のパスと原因を持つ違反にし、内容を含めない（異常系）。"""
+        # 準備
+        request = WriteToolRequest.model_validate(
+            {
+                "cwd": str(workplace),
+                "operations": [
+                    {"op": "create", "kind": "k", "data": {"id": "a"}},
+                    {
+                        "op": "update",
+                        "id": "b",
+                        "expected_version": "v1",
+                        "set": {"@body": {"@file": path.replace("{tmp}", str(tmp_path))}},
+                    },
+                ],
+            }
+        )
+        # 実行・検証
+        with pytest.raises(InvalidArgumentError, match="引数が正しくありません") as exc_info:
+>           load_text_files(request)
+
+tests/unit/project_index/features/write/test_text_files.py:196: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request = WriteToolRequest(source=None, worktree=None, atomic=True, dry_run=False, cwd='/tmp/pytest-of-shuhei2441/pytest-8592/te...ei2441/pytest-8592/test_load_text_files_when_unre1/secret.txt'}}, unset=[], add_to={}, remove_from={}, text_edits=[])])
+max_bytes = 3145728
+
+    def load_text_files(
+        request: WriteToolRequest, *, max_bytes: int = TEXT_FILES_MAX_BYTES
+    ) -> WriteRequest:
+        """作業場所の配下のファイルを読み込み、ファイルの指定を内容の文字列に置き換えた要求にする。"""
+>       raise NotImplementedError
+E       NotImplementedError
+
+src/project_index/features/write/text_files.py:16: NotImplementedError
+__________________ test_load_text_files_when_unreadable[link] __________________
+
+workplace = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8592/test_load_text_files_when_unre2/work')
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8592/test_load_text_files_when_unre2')
+path = 'link-out.txt', rule = '作業場所の外部'
+
+    @pytest.mark.parametrize(
+        ("path", "rule"),
+        [
+            pytest.param("../secret.txt", "作業場所の外部", id="parent"),
+            pytest.param("{tmp}/secret.txt", "作業場所の外部", id="absolute"),
+            pytest.param("link-out.txt", "作業場所の外部", id="link"),
+            pytest.param("../missing.txt", "作業場所の外部", id="missing_outside"),
+            pytest.param("missing.txt", "ファイルがありません", id="missing"),
+            pytest.param("~/body.md", "ファイルがありません", id="home"),
+            pytest.param("a\0b", "ファイルがありません", id="null_character"),
+            pytest.param("drafts", "通常のファイルではありません", id="folder"),
+            pytest.param(".", "通常のファイルではありません", id="workplace"),
+            pytest.param("latin1.txt", "UTF-8", id="encoding"),
+        ],
+    )
+    def test_load_text_files_when_unreadable(
+        workplace: Path, tmp_path: Path, path: str, rule: str
+    ) -> None:
+        """読み込めないファイルを、値のパスと原因を持つ違反にし、内容を含めない（異常系）。"""
+        # 準備
+        request = WriteToolRequest.model_validate(
+            {
+                "cwd": str(workplace),
+                "operations": [
+                    {"op": "create", "kind": "k", "data": {"id": "a"}},
+                    {
+                        "op": "update",
+                        "id": "b",
+                        "expected_version": "v1",
+                        "set": {"@body": {"@file": path.replace("{tmp}", str(tmp_path))}},
+                    },
+                ],
+            }
+        )
+        # 実行・検証
+        with pytest.raises(InvalidArgumentError, match="引数が正しくありません") as exc_info:
+>           load_text_files(request)
+
+tests/unit/project_index/features/write/test_text_files.py:196: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request = WriteToolRequest(source=None, worktree=None, atomic=True, dry_run=False, cwd='/tmp/pytest-of-shuhei2441/pytest-8592/te... expected_version='v1', set={'@body': {'@file': 'link-out.txt'}}, unset=[], add_to={}, remove_from={}, text_edits=[])])
+max_bytes = 3145728
+
+    def load_text_files(
+        request: WriteToolRequest, *, max_bytes: int = TEXT_FILES_MAX_BYTES
+    ) -> WriteRequest:
+        """作業場所の配下のファイルを読み込み、ファイルの指定を内容の文字列に置き換えた要求にする。"""
+>       raise NotImplementedError
+E       NotImplementedError
+
+src/project_index/features/write/text_files.py:16: NotImplementedError
+____________ test_load_text_files_when_unreadable[missing_outside] _____________
+
+workplace = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8592/test_load_text_files_when_unre3/work')
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8592/test_load_text_files_when_unre3')
+path = '../missing.txt', rule = '作業場所の外部'
+
+    @pytest.mark.parametrize(
+        ("path", "rule"),
+        [
+            pytest.param("../secret.txt", "作業場所の外部", id="parent"),
+            pytest.param("{tmp}/secret.txt", "作業場所の外部", id="absolute"),
+            pytest.param("link-out.txt", "作業場所の外部", id="link"),
+            pytest.param("../missing.txt", "作業場所の外部", id="missing_outside"),
+            pytest.param("missing.txt", "ファイルがありません", id="missing"),
+            pytest.param("~/body.md", "ファイルがありません", id="home"),
+            pytest.param("a\0b", "ファイルがありません", id="null_character"),
+            pytest.param("drafts", "通常のファイルではありません", id="folder"),
+            pytest.param(".", "通常のファイルではありません", id="workplace"),
+            pytest.param("latin1.txt", "UTF-8", id="encoding"),
+        ],
+    )
+    def test_load_text_files_when_unreadable(
+        workplace: Path, tmp_path: Path, path: str, rule: str
+    ) -> None:
+        """読み込めないファイルを、値のパスと原因を持つ違反にし、内容を含めない（異常系）。"""
+        # 準備
+        request = WriteToolRequest.model_validate(
+            {
+                "cwd": str(workplace),
+                "operations": [
+                    {"op": "create", "kind": "k", "data": {"id": "a"}},
+                    {
+                        "op": "update",
+                        "id": "b",
+                        "expected_version": "v1",
+                        "set": {"@body": {"@file": path.replace("{tmp}", str(tmp_path))}},
+                    },
+                ],
+            }
+        )
+        # 実行・検証
+        with pytest.raises(InvalidArgumentError, match="引数が正しくありません") as exc_info:
+>           load_text_files(request)
+
+tests/unit/project_index/features/write/test_text_files.py:196: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request = WriteToolRequest(source=None, worktree=None, atomic=True, dry_run=False, cwd='/tmp/pytest-of-shuhei2441/pytest-8592/te...xpected_version='v1', set={'@body': {'@file': '../missing.txt'}}, unset=[], add_to={}, remove_from={}, text_edits=[])])
+max_bytes = 3145728
+
+    def load_text_files(
+        request: WriteToolRequest, *, max_bytes: int = TEXT_FILES_MAX_BYTES
+    ) -> WriteRequest:
+        """作業場所の配下のファイルを読み込み、ファイルの指定を内容の文字列に置き換えた要求にする。"""
+>       raise NotImplementedError
+E       NotImplementedError
+
+src/project_index/features/write/text_files.py:16: NotImplementedError
+________________ test_load_text_files_when_unreadable[missing] _________________
+
+workplace = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8592/test_load_text_files_when_unre4/work')
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8592/test_load_text_files_when_unre4')
+path = 'missing.txt', rule = 'ファイルがありません'
+
+    @pytest.mark.parametrize(
+        ("path", "rule"),
+        [
+            pytest.param("../secret.txt", "作業場所の外部", id="parent"),
+            pytest.param("{tmp}/secret.txt", "作業場所の外部", id="absolute"),
+            pytest.param("link-out.txt", "作業場所の外部", id="link"),
+            pytest.param("../missing.txt", "作業場所の外部", id="missing_outside"),
+            pytest.param("missing.txt", "ファイルがありません", id="missing"),
+            pytest.param("~/body.md", "ファイルがありません", id="home"),
+            pytest.param("a\0b", "ファイルがありません", id="null_character"),
+            pytest.param("drafts", "通常のファイルではありません", id="folder"),
+            pytest.param(".", "通常のファイルではありません", id="workplace"),
+            pytest.param("latin1.txt", "UTF-8", id="encoding"),
+        ],
+    )
+    def test_load_text_files_when_unreadable(
+        workplace: Path, tmp_path: Path, path: str, rule: str
+    ) -> None:
+        """読み込めないファイルを、値のパスと原因を持つ違反にし、内容を含めない（異常系）。"""
+        # 準備
+        request = WriteToolRequest.model_validate(
+            {
+                "cwd": str(workplace),
+                "operations": [
+                    {"op": "create", "kind": "k", "data": {"id": "a"}},
+                    {
+                        "op": "update",
+                        "id": "b",
+                        "expected_version": "v1",
+                        "set": {"@body": {"@file": path.replace("{tmp}", str(tmp_path))}},
+                    },
+                ],
+            }
+        )
+        # 実行・検証
+        with pytest.raises(InvalidArgumentError, match="引数が正しくありません") as exc_info:
+>           load_text_files(request)
+
+tests/unit/project_index/features/write/test_text_files.py:196: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request = WriteToolRequest(source=None, worktree=None, atomic=True, dry_run=False, cwd='/tmp/pytest-of-shuhei2441/pytest-8592/te..., expected_version='v1', set={'@body': {'@file': 'missing.txt'}}, unset=[], add_to={}, remove_from={}, text_edits=[])])
+max_bytes = 3145728
+
+    def load_text_files(
+        request: WriteToolRequest, *, max_bytes: int = TEXT_FILES_MAX_BYTES
+    ) -> WriteRequest:
+        """作業場所の配下のファイルを読み込み、ファイルの指定を内容の文字列に置き換えた要求にする。"""
+>       raise NotImplementedError
+E       NotImplementedError
+
+src/project_index/features/write/text_files.py:16: NotImplementedError
+__________________ test_load_text_files_when_unreadable[home] __________________
+
+workplace = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8592/test_load_text_files_when_unre5/work')
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8592/test_load_text_files_when_unre5')
+path = '~/body.md', rule = 'ファイルがありません'
+
+    @pytest.mark.parametrize(
+        ("path", "rule"),
+        [
+            pytest.param("../secret.txt", "作業場所の外部", id="parent"),
+            pytest.param("{tmp}/secret.txt", "作業場所の外部", id="absolute"),
+            pytest.param("link-out.txt", "作業場所の外部", id="link"),
+            pytest.param("../missing.txt", "作業場所の外部", id="missing_outside"),
+            pytest.param("missing.txt", "ファイルがありません", id="missing"),
+            pytest.param("~/body.md", "ファイルがありません", id="home"),
+            pytest.param("a\0b", "ファイルがありません", id="null_character"),
+            pytest.param("drafts", "通常のファイルではありません", id="folder"),
+            pytest.param(".", "通常のファイルではありません", id="workplace"),
+            pytest.param("latin1.txt", "UTF-8", id="encoding"),
+        ],
+    )
+    def test_load_text_files_when_unreadable(
+        workplace: Path, tmp_path: Path, path: str, rule: str
+    ) -> None:
+        """読み込めないファイルを、値のパスと原因を持つ違反にし、内容を含めない（異常系）。"""
+        # 準備
+        request = WriteToolRequest.model_validate(
+            {
+                "cwd": str(workplace),
+                "operations": [
+                    {"op": "create", "kind": "k", "data": {"id": "a"}},
+                    {
+                        "op": "update",
+                        "id": "b",
+                        "expected_version": "v1",
+                        "set": {"@body": {"@file": path.replace("{tmp}", str(tmp_path))}},
+                    },
+                ],
+            }
+        )
+        # 実行・検証
+        with pytest.raises(InvalidArgumentError, match="引数が正しくありません") as exc_info:
+>           load_text_files(request)
+
+tests/unit/project_index/features/write/test_text_files.py:196: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request = WriteToolRequest(source=None, worktree=None, atomic=True, dry_run=False, cwd='/tmp/pytest-of-shuhei2441/pytest-8592/te...b', expected_version='v1', set={'@body': {'@file': '~/body.md'}}, unset=[], add_to={}, remove_from={}, text_edits=[])])
+max_bytes = 3145728
+
+    def load_text_files(
+        request: WriteToolRequest, *, max_bytes: int = TEXT_FILES_MAX_BYTES
+    ) -> WriteRequest:
+        """作業場所の配下のファイルを読み込み、ファイルの指定を内容の文字列に置き換えた要求にする。"""
+>       raise NotImplementedError
+E       NotImplementedError
+
+src/project_index/features/write/text_files.py:16: NotImplementedError
+_____________ test_load_text_files_when_unreadable[null_character] _____________
+
+workplace = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8592/test_load_text_files_when_unre6/work')
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8592/test_load_text_files_when_unre6')
+path = 'a\x00b', rule = 'ファイルがありません'
+
+    @pytest.mark.parametrize(
+        ("path", "rule"),
+        [
+            pytest.param("../secret.txt", "作業場所の外部", id="parent"),
+            pytest.param("{tmp}/secret.txt", "作業場所の外部", id="absolute"),
+            pytest.param("link-out.txt", "作業場所の外部", id="link"),
+            pytest.param("../missing.txt", "作業場所の外部", id="missing_outside"),
+            pytest.param("missing.txt", "ファイルがありません", id="missing"),
+            pytest.param("~/body.md", "ファイルがありません", id="home"),
+            pytest.param("a\0b", "ファイルがありません", id="null_character"),
+            pytest.param("drafts", "通常のファイルではありません", id="folder"),
+            pytest.param(".", "通常のファイルではありません", id="workplace"),
+            pytest.param("latin1.txt", "UTF-8", id="encoding"),
+        ],
+    )
+    def test_load_text_files_when_unreadable(
+        workplace: Path, tmp_path: Path, path: str, rule: str
+    ) -> None:
+        """読み込めないファイルを、値のパスと原因を持つ違反にし、内容を含めない（異常系）。"""
+        # 準備
+        request = WriteToolRequest.model_validate(
+            {
+                "cwd": str(workplace),
+                "operations": [
+                    {"op": "create", "kind": "k", "data": {"id": "a"}},
+                    {
+                        "op": "update",
+                        "id": "b",
+                        "expected_version": "v1",
+                        "set": {"@body": {"@file": path.replace("{tmp}", str(tmp_path))}},
+                    },
+                ],
+            }
+        )
+        # 実行・検証
+        with pytest.raises(InvalidArgumentError, match="引数が正しくありません") as exc_info:
+>           load_text_files(request)
+
+tests/unit/project_index/features/write/test_text_files.py:196: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request = WriteToolRequest(source=None, worktree=None, atomic=True, dry_run=False, cwd='/tmp/pytest-of-shuhei2441/pytest-8592/te...d='b', expected_version='v1', set={'@body': {'@file': 'a\x00b'}}, unset=[], add_to={}, remove_from={}, text_edits=[])])
+max_bytes = 3145728
+
+    def load_text_files(
+        request: WriteToolRequest, *, max_bytes: int = TEXT_FILES_MAX_BYTES
+    ) -> WriteRequest:
+        """作業場所の配下のファイルを読み込み、ファイルの指定を内容の文字列に置き換えた要求にする。"""
+>       raise NotImplementedError
+E       NotImplementedError
+
+src/project_index/features/write/text_files.py:16: NotImplementedError
+_________________ test_load_text_files_when_unreadable[folder] _________________
+
+workplace = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8592/test_load_text_files_when_unre7/work')
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8592/test_load_text_files_when_unre7')
+path = 'drafts', rule = '通常のファイルではありません'
+
+    @pytest.mark.parametrize(
+        ("path", "rule"),
+        [
+            pytest.param("../secret.txt", "作業場所の外部", id="parent"),
+            pytest.param("{tmp}/secret.txt", "作業場所の外部", id="absolute"),
+            pytest.param("link-out.txt", "作業場所の外部", id="link"),
+            pytest.param("../missing.txt", "作業場所の外部", id="missing_outside"),
+            pytest.param("missing.txt", "ファイルがありません", id="missing"),
+            pytest.param("~/body.md", "ファイルがありません", id="home"),
+            pytest.param("a\0b", "ファイルがありません", id="null_character"),
+            pytest.param("drafts", "通常のファイルではありません", id="folder"),
+            pytest.param(".", "通常のファイルではありません", id="workplace"),
+            pytest.param("latin1.txt", "UTF-8", id="encoding"),
+        ],
+    )
+    def test_load_text_files_when_unreadable(
+        workplace: Path, tmp_path: Path, path: str, rule: str
+    ) -> None:
+        """読み込めないファイルを、値のパスと原因を持つ違反にし、内容を含めない（異常系）。"""
+        # 準備
+        request = WriteToolRequest.model_validate(
+            {
+                "cwd": str(workplace),
+                "operations": [
+                    {"op": "create", "kind": "k", "data": {"id": "a"}},
+                    {
+                        "op": "update",
+                        "id": "b",
+                        "expected_version": "v1",
+                        "set": {"@body": {"@file": path.replace("{tmp}", str(tmp_path))}},
+                    },
+                ],
+            }
+        )
+        # 実行・検証
+        with pytest.raises(InvalidArgumentError, match="引数が正しくありません") as exc_info:
+>           load_text_files(request)
+
+tests/unit/project_index/features/write/test_text_files.py:196: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request = WriteToolRequest(source=None, worktree=None, atomic=True, dry_run=False, cwd='/tmp/pytest-of-shuhei2441/pytest-8592/te...d='b', expected_version='v1', set={'@body': {'@file': 'drafts'}}, unset=[], add_to={}, remove_from={}, text_edits=[])])
+max_bytes = 3145728
+
+    def load_text_files(
+        request: WriteToolRequest, *, max_bytes: int = TEXT_FILES_MAX_BYTES
+    ) -> WriteRequest:
+        """作業場所の配下のファイルを読み込み、ファイルの指定を内容の文字列に置き換えた要求にする。"""
+>       raise NotImplementedError
+E       NotImplementedError
+
+src/project_index/features/write/text_files.py:16: NotImplementedError
+_______________ test_load_text_files_when_unreadable[workplace] ________________
+
+workplace = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8592/test_load_text_files_when_unre8/work')
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8592/test_load_text_files_when_unre8')
+path = '.', rule = '通常のファイルではありません'
+
+    @pytest.mark.parametrize(
+        ("path", "rule"),
+        [
+            pytest.param("../secret.txt", "作業場所の外部", id="parent"),
+            pytest.param("{tmp}/secret.txt", "作業場所の外部", id="absolute"),
+            pytest.param("link-out.txt", "作業場所の外部", id="link"),
+            pytest.param("../missing.txt", "作業場所の外部", id="missing_outside"),
+            pytest.param("missing.txt", "ファイルがありません", id="missing"),
+            pytest.param("~/body.md", "ファイルがありません", id="home"),
+            pytest.param("a\0b", "ファイルがありません", id="null_character"),
+            pytest.param("drafts", "通常のファイルではありません", id="folder"),
+            pytest.param(".", "通常のファイルではありません", id="workplace"),
+            pytest.param("latin1.txt", "UTF-8", id="encoding"),
+        ],
+    )
+    def test_load_text_files_when_unreadable(
+        workplace: Path, tmp_path: Path, path: str, rule: str
+    ) -> None:
+        """読み込めないファイルを、値のパスと原因を持つ違反にし、内容を含めない（異常系）。"""
+        # 準備
+        request = WriteToolRequest.model_validate(
+            {
+                "cwd": str(workplace),
+                "operations": [
+                    {"op": "create", "kind": "k", "data": {"id": "a"}},
+                    {
+                        "op": "update",
+                        "id": "b",
+                        "expected_version": "v1",
+                        "set": {"@body": {"@file": path.replace("{tmp}", str(tmp_path))}},
+                    },
+                ],
+            }
+        )
+        # 実行・検証
+        with pytest.raises(InvalidArgumentError, match="引数が正しくありません") as exc_info:
+>           load_text_files(request)
+
+tests/unit/project_index/features/write/test_text_files.py:196: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request = WriteToolRequest(source=None, worktree=None, atomic=True, dry_run=False, cwd='/tmp/pytest-of-shuhei2441/pytest-8592/te...e', id='b', expected_version='v1', set={'@body': {'@file': '.'}}, unset=[], add_to={}, remove_from={}, text_edits=[])])
+max_bytes = 3145728
+
+    def load_text_files(
+        request: WriteToolRequest, *, max_bytes: int = TEXT_FILES_MAX_BYTES
+    ) -> WriteRequest:
+        """作業場所の配下のファイルを読み込み、ファイルの指定を内容の文字列に置き換えた要求にする。"""
+>       raise NotImplementedError
+E       NotImplementedError
+
+src/project_index/features/write/text_files.py:16: NotImplementedError
+________________ test_load_text_files_when_unreadable[encoding] ________________
+
+workplace = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8592/test_load_text_files_when_unre9/work')
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8592/test_load_text_files_when_unre9')
+path = 'latin1.txt', rule = 'UTF-8'
+
+    @pytest.mark.parametrize(
+        ("path", "rule"),
+        [
+            pytest.param("../secret.txt", "作業場所の外部", id="parent"),
+            pytest.param("{tmp}/secret.txt", "作業場所の外部", id="absolute"),
+            pytest.param("link-out.txt", "作業場所の外部", id="link"),
+            pytest.param("../missing.txt", "作業場所の外部", id="missing_outside"),
+            pytest.param("missing.txt", "ファイルがありません", id="missing"),
+            pytest.param("~/body.md", "ファイルがありません", id="home"),
+            pytest.param("a\0b", "ファイルがありません", id="null_character"),
+            pytest.param("drafts", "通常のファイルではありません", id="folder"),
+            pytest.param(".", "通常のファイルではありません", id="workplace"),
+            pytest.param("latin1.txt", "UTF-8", id="encoding"),
+        ],
+    )
+    def test_load_text_files_when_unreadable(
+        workplace: Path, tmp_path: Path, path: str, rule: str
+    ) -> None:
+        """読み込めないファイルを、値のパスと原因を持つ違反にし、内容を含めない（異常系）。"""
+        # 準備
+        request = WriteToolRequest.model_validate(
+            {
+                "cwd": str(workplace),
+                "operations": [
+                    {"op": "create", "kind": "k", "data": {"id": "a"}},
+                    {
+                        "op": "update",
+                        "id": "b",
+                        "expected_version": "v1",
+                        "set": {"@body": {"@file": path.replace("{tmp}", str(tmp_path))}},
+                    },
+                ],
+            }
+        )
+        # 実行・検証
+        with pytest.raises(InvalidArgumentError, match="引数が正しくありません") as exc_info:
+>           load_text_files(request)
+
+tests/unit/project_index/features/write/test_text_files.py:196: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request = WriteToolRequest(source=None, worktree=None, atomic=True, dry_run=False, cwd='/tmp/pytest-of-shuhei2441/pytest-8592/te...', expected_version='v1', set={'@body': {'@file': 'latin1.txt'}}, unset=[], add_to={}, remove_from={}, text_edits=[])])
+max_bytes = 3145728
+
+    def load_text_files(
+        request: WriteToolRequest, *, max_bytes: int = TEXT_FILES_MAX_BYTES
+    ) -> WriteRequest:
+        """作業場所の配下のファイルを読み込み、ファイルの指定を内容の文字列に置き換えた要求にする。"""
+>       raise NotImplementedError
+E       NotImplementedError
+
+src/project_index/features/write/text_files.py:16: NotImplementedError
+_________________ test_load_text_files_when_permission_denied __________________
+
+workplace = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8592/test_load_text_files_when_perm0/work')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7dfc98dd87e0>
+
+    def test_load_text_files_when_permission_denied(
+        workplace: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """読み取りの権限が無いファイルを違反にする（異常系）。"""
+        # 準備
+        request = WriteToolRequest.model_validate(
+            {
+                "cwd": str(workplace),
+                "operations": [{"op": "create", "kind": "k", "data": {"text": {"@file": "body.md"}}}],
+            }
+        )
+    
+        def denied(_self: Path) -> bytes:
+            raise PermissionError
+    
+        monkeypatch.setattr(Path, "read_bytes", denied)
+        # 実行・検証
+        with pytest.raises(InvalidArgumentError) as exc_info:
+>           load_text_files(request)
+
+tests/unit/project_index/features/write/test_text_files.py:223: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request = WriteToolRequest(source=None, worktree=None, atomic=True, dry_run=False, cwd='/tmp/pytest-of-shuhei2441/pytest-8592/te...commit=None, operations=[CreateOp(op='create', kind='k', id=None, data={'text': {'@file': 'body.md'}}, new_path=None)])
+max_bytes = 3145728
+
+    def load_text_files(
+        request: WriteToolRequest, *, max_bytes: int = TEXT_FILES_MAX_BYTES
+    ) -> WriteRequest:
+        """作業場所の配下のファイルを読み込み、ファイルの指定を内容の文字列に置き換えた要求にする。"""
+>       raise NotImplementedError
+E       NotImplementedError
+
+src/project_index/features/write/text_files.py:16: NotImplementedError
+__________________ test_load_text_files_when_many_violations ___________________
+
+workplace = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8592/test_load_text_files_when_many0/work')
+
+    def test_load_text_files_when_many_violations(workplace: Path) -> None:
+        """形式の誤りと読み込めないファイルの違反を、値の並びの順に全て返す（異常系）。"""
+        # 準備
+        request = WriteToolRequest.model_validate(
+            {
+                "cwd": str(workplace),
+                "operations": [
+                    {
+                        "op": "update",
+                        "id": "a",
+                        "expected_version": "v1",
+                        "set": {
+                            "extra": {"@file": "body.md", "other": 1},
+                            "empty": {"@file": ""},
+                            "number": {"@file": 3},
+                            "items": [{"text": {"@file": "missing.txt"}}],
+                        },
+                        "add_to": {"notes": ["x", {"@file": "drafts"}]},
+                        "remove_from": {"tags": [{"@file": "body.md"}]},
+                        "text_edits": [{"field": "f", "old": "o", "new": {"@file": "latin1.txt"}}],
+                    },
+                    {
+                        "op": "replace",
+                        "id": "b",
+                        "expected_version": "v1",
+                        "content": {"@file": "missing.txt"},
+                    },
+                ],
+            }
+        )
+        # 実行・検証
+        with pytest.raises(InvalidArgumentError) as exc_info:
+>           load_text_files(request)
+
+tests/unit/project_index/features/write/test_text_files.py:260: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request = WriteToolRequest(source=None, worktree=None, atomic=True, dry_run=False, cwd='/tmp/pytest-of-shuhei2441/pytest-8592/te...alse)]), ReplaceOpInput(op='replace', id='b', expected_version='v1', data=None, content=TextFile(path='missing.txt'))])
+max_bytes = 3145728
+
+    def load_text_files(
+        request: WriteToolRequest, *, max_bytes: int = TEXT_FILES_MAX_BYTES
+    ) -> WriteRequest:
+        """作業場所の配下のファイルを読み込み、ファイルの指定を内容の文字列に置き換えた要求にする。"""
+>       raise NotImplementedError
+E       NotImplementedError
+
+src/project_index/features/write/text_files.py:16: NotImplementedError
+______________________ test_load_text_files_when_maximum _______________________
+
+workplace = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8592/test_load_text_files_when_maxi0/work')
+
+    def test_load_text_files_when_maximum(workplace: Path) -> None:
+        """大きさの合計が上限と同じなら読み込む（正常系）。"""
+        # 準備
+        (workplace / "ten.txt").write_text("0123456789", encoding="utf-8")
+        request = WriteToolRequest.model_validate(
+            {
+                "cwd": str(workplace),
+                "operations": [
+                    {
+                        "op": "create",
+                        "kind": "k",
+                        "data": {"a": {"@file": "ten.txt"}, "b": {"@file": "ten.txt"}},
+                    }
+                ],
+            }
+        )
+        # 実行
+>       result = load_text_files(request, max_bytes=20)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/write/test_text_files.py:290: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request = WriteToolRequest(source=None, worktree=None, atomic=True, dry_run=False, cwd='/tmp/pytest-of-shuhei2441/pytest-8592/te...[CreateOp(op='create', kind='k', id=None, data={'a': {'@file': 'ten.txt'}, 'b': {'@file': 'ten.txt'}}, new_path=None)])
+max_bytes = 20
+
+    def load_text_files(
+        request: WriteToolRequest, *, max_bytes: int = TEXT_FILES_MAX_BYTES
+    ) -> WriteRequest:
+        """作業場所の配下のファイルを読み込み、ファイルの指定を内容の文字列に置き換えた要求にする。"""
+>       raise NotImplementedError
+E       NotImplementedError
+
+src/project_index/features/write/text_files.py:16: NotImplementedError
+_____________________ test_load_text_files_when_too_large ______________________
+
+workplace = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8592/test_load_text_files_when_too_0/work')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7dfc98dc52e0>
+
+    def test_load_text_files_when_too_large(workplace: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        """同じファイルの 2 回分を含む合計が上限を超えたら、内容を読み込まずに上限と合計を返す（異常系）。"""
+        # 準備
+        (workplace / "ten.txt").write_text("0123456789", encoding="utf-8")
+        request = WriteToolRequest.model_validate(
+            {
+                "cwd": str(workplace),
+                "operations": [
+                    {
+                        "op": "create",
+                        "kind": "k",
+                        "data": {"a": {"@file": "ten.txt"}, "b": {"@file": "ten.txt"}},
+                    }
+                ],
+            }
+        )
+        read: list[Path] = []
+    
+        def recording(self: Path) -> bytes:
+            read.append(self)
+            return b""
+    
+        monkeypatch.setattr(Path, "read_bytes", recording)
+        # 実行・検証
+        with pytest.raises(InvalidArgumentError) as exc_info:
+>           load_text_files(request, max_bytes=19)
+
+tests/unit/project_index/features/write/test_text_files.py:320: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request = WriteToolRequest(source=None, worktree=None, atomic=True, dry_run=False, cwd='/tmp/pytest-of-shuhei2441/pytest-8592/te...[CreateOp(op='create', kind='k', id=None, data={'a': {'@file': 'ten.txt'}, 'b': {'@file': 'ten.txt'}}, new_path=None)])
+max_bytes = 19
+
+    def load_text_files(
+        request: WriteToolRequest, *, max_bytes: int = TEXT_FILES_MAX_BYTES
+    ) -> WriteRequest:
+        """作業場所の配下のファイルを読み込み、ファイルの指定を内容の文字列に置き換えた要求にする。"""
+>       raise NotImplementedError
+E       NotImplementedError
+
+src/project_index/features/write/text_files.py:16: NotImplementedError
+____________________ test_load_text_files_when_no_workplace ____________________
+
+    def test_load_text_files_when_no_workplace() -> None:
+        """作業場所が無い要求のファイルの指定を違反にする（異常系）。"""
+        # 準備
+        request = WriteToolRequest.model_validate(
+            {"operations": [{"op": "create", "kind": "k", "data": {"text": {"@file": "/etc/hosts"}}}]}
+        )
+        # 実行・検証
+        with pytest.raises(InvalidArgumentError) as exc_info:
+>           load_text_files(request)
+
+tests/unit/project_index/features/write/test_text_files.py:338: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request = WriteToolRequest(source=None, worktree=None, atomic=True, dry_run=False, cwd=None, session_id=None, agent_id=None, commit=None, operations=[CreateOp(op='create', kind='k', id=None, data={'text': {'@file': '/etc/hosts'}}, new_path=None)])
+max_bytes = 3145728
+
+    def load_text_files(
+        request: WriteToolRequest, *, max_bytes: int = TEXT_FILES_MAX_BYTES
+    ) -> WriteRequest:
+        """作業場所の配下のファイルを読み込み、ファイルの指定を内容の文字列に置き換えた要求にする。"""
+>       raise NotImplementedError
+E       NotImplementedError
+
+src/project_index/features/write/text_files.py:16: NotImplementedError
+_________________ test_load_text_files_when_operation_invalid __________________
+
+workplace = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8592/test_load_text_files_when_oper0/work')
+
+    def test_load_text_files_when_operation_invalid(workplace: Path) -> None:
+        """必須のキーが無い操作は、ファイルを読み込む前に違反にする（異常系）。"""
+        # 準備
+        request = WriteToolRequest.model_validate(
+            {
+                "cwd": str(workplace),
+                "operations": [{"op": "replace", "id": "a", "content": {"@file": "missing.txt"}}],
+            }
+        )
+        # 実行・検証
+        with pytest.raises(InvalidArgumentError) as exc_info:
+>           load_text_files(request)
+
+tests/unit/project_index/features/write/test_text_files.py:354: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request = WriteToolRequest(source=None, worktree=None, atomic=True, dry_run=False, cwd='/tmp/pytest-of-shuhei2441/pytest-8592/te...rations=[ReplaceOpInput(op='replace', id='a', expected_version=None, data=None, content=TextFile(path='missing.txt'))])
+max_bytes = 3145728
+
+    def load_text_files(
+        request: WriteToolRequest, *, max_bytes: int = TEXT_FILES_MAX_BYTES
+    ) -> WriteRequest:
+        """作業場所の配下のファイルを読み込み、ファイルの指定を内容の文字列に置き換えた要求にする。"""
+>       raise NotImplementedError
+E       NotImplementedError
+
+src/project_index/features/write/text_files.py:16: NotImplementedError
+_______________________ test_check_operations_when_input _______________________
+
+    def test_check_operations_when_input() -> None:
+        """ファイルを受ける操作でも、必須のキーと `data`・`content` の併用を確認する（異常系）。"""
+        # 準備
+        operations = TypeAdapter(list[OperationInput]).validate_python(
+            [
+                {"op": "update", "id": "a", "text_edits": []},
+                {"op": "replace", "id": "b", "expected_version": "v1", "content": {"@file": "x"}},
+                {
+                    "op": "replace",
+                    "id": "c",
+                    "expected_version": "v1",
+                    "data": {"id": "c"},
+                    "content": {"@file": "x"},
+                },
+            ]
+        )
+        # 実行・検証
+        with pytest.raises(InvalidArgumentError) as exc_info:
+>           check_operations(operations)
+
+tests/unit/project_index/features/write/test_operations.py:157: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/project_index/features/write/operations.py:165: in check_operations
+    violations += _operation_violations(index, operation)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/project_index/features/write/operations.py:185: in _operation_violations
+    assert_never(operation)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+arg = UpdateOpInput(op='update', id='a', expected_version=None, set={}, unset=[], add_to={}, remove_from={}, text_edits=[])
+
+    def assert_never(arg: Never, /) -> Never:
+        """Statically assert that a line of code is unreachable.
+    
+        Example::
+    
+            def int_or_str(arg: int | str) -> None:
+                match arg:
+                    case int():
+                        print("It's an int")
+                    case str():
+                        print("It's a str")
+                    case _:
+                        assert_never(arg)
+    
+        If a type checker finds that a call to assert_never() is
+        reachable, it will emit an error.
+    
+        At runtime, this throws an exception when called.
+        """
+        value = repr(arg)
+        if len(value) > _ASSERT_NEVER_REPR_MAX_LENGTH:
+            value = value[:_ASSERT_NEVER_REPR_MAX_LENGTH] + '...'
+>       raise AssertionError(f"Expected code to be unreachable, but got: {value}")
+E       AssertionError: Expected code to be unreachable, but got: UpdateOpInput(op='update', id='a', expected_version=None, set={}, unset=[], add_to={}, remove_from={...
+
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/typing.py:2582: AssertionError
+______________________ test_build_docs_mcp_when_text_file ______________________
+
+make_mcp_handlers = <function make_mcp_handlers.<locals>._make at 0x7dfc98a8f480>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7dfc976074d0>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8592/test_build_docs_mcp_when_text_0')
+
+    def test_build_docs_mcp_when_text_file(
+        make_mcp_handlers: Callable[..., Handlers], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        """書き込みのファイルの指定を、作業場所のファイルの内容にしてサービスを呼ぶ（正常系）。"""
+        # 準備
+        received: list[WriteRequest] = []
+    
+        def recording_write_docs(request: WriteRequest, **kwargs: object) -> WriteResult:
+            received.append(request)
+            return WriteResult(applied=False, results=[])
+    
+        monkeypatch.setattr(docs_tools_module, "write_docs", recording_write_docs)
+        monkeypatch.setattr(docs_tools_module, "write_lock_keys", _fixed_lock_keys)
+        (tmp_path / "body.md").write_text("本文\n", encoding="utf-8")
+        mcp = build_docs_mcp(make_mcp_handlers())
+        arguments: YamlObject = {
+            "cwd": str(tmp_path),
+            "operations": [{"op": "create", "kind": "x", "data": {"@body": {"@file": "body.md"}}}],
+        }
+        # 実行
+        asyncio.run(mcp.call_tool("write_docs", arguments))
+        # 検証
+>       assert received == [
+            WriteRequest.model_validate(
+                {
+                    "cwd": str(tmp_path),
+                    "operations": [{"op": "create", "kind": "x", "data": {"@body": "本文\n"}}],
+                }
+            )
+        ]
+E       AssertionError: assert [WriteRequest..._path=None)])] == [WriteRequest..._path=None)])]
+E         
+E         At index 0 diff: WriteRequest(source=None, worktree=None, atomic=True, dry_run=False, cwd='/tmp/pytest-of-shuhei2441/pytest-8592/test_build_docs_mcp_when_text_0', session_id=None, agent_id=None, commit=None, operations=[CreateOp(op='create', kind='x', id=None, data={'@body': {'@file': 'body.md'}}, new_path=None)]) != WriteRequest(source=None, worktree=None, atomic=True, dry_run=False, cwd='/tmp/pytest-of-shuhei2441/pytest-8592/test_build_docs_mcp_when_text_0', session_id=None, agent_id=None, commit=None, operations=[CreateOp(op='create', kind='x', id=None, data={'@body'...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/unit/project_index/server/mcp/test_docs.py:511: AssertionError
+___________________ test_build_docs_mcp_when_target_rejected ___________________
+
+make_mcp_handlers = <function make_mcp_handlers.<locals>._make at 0x7dfc98eb09e0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7dfc96c19cc0>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8592/test_build_docs_mcp_when_targe0')
+
+    def test_build_docs_mcp_when_target_rejected(
+        make_mcp_handlers: Callable[..., Handlers], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        """書き込む先の判定で断った要求は、指定したファイルを読み込まない（異常系）。"""
+        # 準備
+        loaded: list[object] = []
+    
+        def rejecting(_request: object, **_kwargs: object) -> WriteLockKeys:
+            raise SourceNotWritableError(message="書き込めません")
+    
+        monkeypatch.setattr(docs_tools_module, "write_lock_keys", rejecting)
+>       monkeypatch.setattr(docs_tools_module, "load_text_files", loaded.append)
+E       AttributeError: <module 'project_index.server.mcp.docs_tools' from '/home/shuhei2441/repo/project-index/.claude/worktrees/chore-write-text-from-file/src/project_index/server/mcp/docs_tools.py'> has no attribute 'load_text_files'
+
+tests/unit/project_index/server/mcp/test_docs.py:532: AttributeError
+=========================== short test summary info ============================
+FAILED tests/unit/project_index/features/write/test_text_files.py::test_load_text_files
+FAILED tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_no_file
+FAILED tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_text_kept[newlines]
+FAILED tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_text_kept[empty]
+FAILED tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_links_inside
+FAILED tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_unreadable[parent]
+FAILED tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_unreadable[absolute]
+FAILED tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_unreadable[link]
+FAILED tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_unreadable[missing_outside]
+FAILED tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_unreadable[missing]
+FAILED tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_unreadable[home]
+FAILED tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_unreadable[null_character]
+FAILED tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_unreadable[folder]
+FAILED tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_unreadable[workplace]
+FAILED tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_unreadable[encoding]
+FAILED tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_permission_denied
+FAILED tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_many_violations
+FAILED tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_maximum
+FAILED tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_too_large
+FAILED tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_no_workplace
+FAILED tests/unit/project_index/features/write/test_text_files.py::test_load_text_files_when_operation_invalid
+FAILED tests/unit/project_index/features/write/test_operations.py::test_check_operations_when_input
+FAILED tests/unit/project_index/server/mcp/test_docs.py::test_build_docs_mcp_when_text_file
+FAILED tests/unit/project_index/server/mcp/test_docs.py::test_build_docs_mcp_when_target_rejected
+======================== 24 failed, 46 passed in 7.25s =========================

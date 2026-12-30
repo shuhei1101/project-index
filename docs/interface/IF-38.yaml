@@ -56,7 +56,7 @@ request:
   location: body
   type: list[Operation]
   required: false
-  description: '`write_docs` の `operations` と同じ操作の並び（`replace` の `content` を含む）。省くと空'
+  description: '`write_docs` の `operations` と同じ操作の並び（`replace` の `content` を含み、`@file` を除く）。省くと空'
 - name: deletes
   location: body
   type: 'list[{id: str, expectedVersion: str}]'
@@ -469,6 +469,11 @@ constraints:
   constraint: |-
     `writes` に `rename` を含む要求の `input: documents` の `validators[]` の行には、[文書の書き込み](id:IF-6) の制約「改名前の ID の指定」と同じ環境変数を指定する。
     衝突して `baseCommit` の一時のワークツリーで検査をやり直す場合は、その適用の結果から再度求める。
+- item: 文字列のファイルでの指定
+  constraint: |-
+    `writes[]` は、`write_docs` の制約「文字列のファイルでの指定」の `@file` を受け付けない。
+    ファイルを読み込まず、`@file` を持つオブジェクトを通常の値として扱う。
+    作業場所（`cwd`）を受け取らず、読み込みを許可する場所を判定できないため。
 flows:
 - name: 正常系
   summary: 書き込みと削除を 1 つのコミットにまとめてプッシュする
@@ -1454,6 +1459,36 @@ flows:
   - 422 で、`errors[]` のパスが全て `writes[500]` で始まる
   - '`memo/files.yaml` が要求の前と同じ内容で、1,000 件のどの本文のファイルも作成されず、リモートとワークツリーは変わらない'
   test: test_error_when_bulk_records_validation_failed
+- name: 異常系（文字列をファイルで指定する・400）
+  summary: '`write_docs` の `@file` を受け付けず、ファイルを読み込まない'
+  setup:
+  - name: Mock
+    description: なし（git の配信元とベアリポジトリを一時フォルダに作り、HTTP のテストのクライアントで呼ぶ）
+  - name: 配信元
+    description: 正常系と同じ sample
+  - name: 文書
+    description: '`develop` にコミット済みの種類 `note` の文書 n1 と、そのバージョン'
+  - name: 入力
+    description: '`content` に `{"@file": 絶対パス}` を指定した n1 の `replace`'
+    notes: パスは、n1 の全項目と識別用の文字列を持つ実在のファイルを指す
+  flow: |-
+    <!-- map: {"title": "異常系（文字列をファイルで指定する・400）"} -->
+
+    ```mermaid
+    sequenceDiagram
+      participant C as クライアント
+      participant E as POST /sources/{source}/commits
+
+      C->>E: writes（n1 の replace, content に @file）, message
+      E->>E: content が文字列でない
+      E-->>C: 400 InvalidArgumentError
+    ```
+
+    <!-- /map -->
+  expected:
+  - 400 で、`errors[]` に `content` のキーのパスがあり、応答に識別用の文字列が無い
+  - リモートとワークツリーは変わらない
+  test: test_error_when_text_from_file
 test_file: tests/integration/server/test_commit_documents.py
 visibility: internal
 tags:

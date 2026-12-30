@@ -8,7 +8,7 @@ from project_index.features.changes.types import ChangesRequest
 from project_index.features.describe.types import DescribeRequest
 from project_index.features.related.types import RelatedRequest
 from project_index.features.search.types import MatchWordsRequest, SearchRequest
-from project_index.features.write.types import DeleteRequest, WriteRequest
+from project_index.features.write.types import DeleteRequest, WriteToolRequest
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -61,7 +61,7 @@ def test_script_at(
         pytest.param(RelatedRequest, id="trace_related"),
         pytest.param(ChangesRequest, id="list_changes"),
         pytest.param(MatchWordsRequest, id="list_match_words"),
-        pytest.param(WriteRequest, id="write_docs"),
+        pytest.param(WriteToolRequest, id="write_docs"),
         pytest.param(DeleteRequest, id="delete_docs"),
     ],
 )

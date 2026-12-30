@@ -36,11 +36,13 @@ from project_index.features.search.types import (
 )
 from project_index.features.write.commit_target import write_lock_keys
 from project_index.features.write.service import delete_docs, write_docs
+from project_index.features.write.text_files import load_text_files
 from project_index.features.write.types import (
     DeleteRequest,
     DeleteResult,
-    WriteRequest,
+    WriteOptions,
     WriteResult,
+    WriteToolRequest,
 )
 from project_index.server.mcp.result import (
     DOCS_MCP_SERVER,
@@ -177,7 +179,7 @@ class DocsTool[RequestT: BaseModel, ResultT]:
 
 def _lock_keys(request: BaseModel, handlers: Handlers) -> WriteLockKeys:
     """書き込み・削除の要求が握る書き込みの排他のキーを求める。"""
-    if not isinstance(request, WriteRequest | DeleteRequest):
+    if not isinstance(request, WriteOptions | DeleteRequest):
         msg = f"書き込みの関所を握れない要求: {type(request).__name__}"
         raise TypeError(msg)
     return write_lock_keys(request, registry=handlers.registry)
@@ -276,10 +278,10 @@ def _related(handlers: Handlers, request: RelatedRequest, limits: CallLimits) ->
     )
 
 
-def _write(handlers: Handlers, request: WriteRequest, limits: CallLimits) -> WriteResult:
-    """文書の書き込みを呼び、結果を書き込みの後の検査の流し直しへ指定する。"""
+def _write(handlers: Handlers, request: WriteToolRequest, limits: CallLimits) -> WriteResult:
+    """指定されたファイルを読み込んでから文書の書き込みを呼び、結果を書き込みの後の検査の流し直しへ指定する。"""
     result = write_docs(
-        request,
+        load_text_files(request),
         registry=handlers.registry,
         store=handlers.store,
         checker=handlers.checker,
@@ -352,10 +354,10 @@ DOCS_TOOLS: tuple[ToolRow, ...] = (
         call=_related,
         render=lambda result, request: render_related_markdown(result),
     ),
-    DocsTool[WriteRequest, WriteResult](
+    DocsTool[WriteToolRequest, WriteResult](
         name="write_docs",
         annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False),
-        request=WriteRequest,
+        request=WriteToolRequest,
         call=_write,
         render=None,
         prepares_worktree=True,

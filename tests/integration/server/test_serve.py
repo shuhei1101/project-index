@@ -36,7 +36,7 @@ from project_index.features.prompt_doc.runtime import DEFAULT_PROMPTS_DIR, Promp
 from project_index.features.related.types import RelatedRequest
 from project_index.features.search.types import MatchWordsRequest, SearchRequest
 from project_index.features.sources import registry as registry_module
-from project_index.features.write.types import DeleteRequest, WriteRequest
+from project_index.features.write.types import DeleteRequest, WriteToolRequest
 from project_index.server import lifespan as lifespan_module
 from project_index.server.app import build_app
 from project_index.server.mcp.admin import NoArguments
@@ -170,7 +170,7 @@ DOCS_TOOL_MODELS: dict[str, type[BaseModel]] = {
     "describe": DescribeRequest,
     "list_changes": ChangesRequest,
     "trace_related": RelatedRequest,
-    "write_docs": WriteRequest,
+    "write_docs": WriteToolRequest,
     "delete_docs": DeleteRequest,
     "list_match_words": MatchWordsRequest,
 }

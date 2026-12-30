@@ -28,7 +28,11 @@ from project_index.shared.deadline import (
     request_limits,
     start_deadline,
 )
-from project_index.shared.errors import UnknownKindError, WorktreeLoadingError
+from project_index.shared.errors import (
+    SourceNotWritableError,
+    UnknownKindError,
+    WorktreeLoadingError,
+)
 from project_index.shared.runtime import DOCS_WORKERS
 from project_index.shared.settings import load_settings
 
@@ -480,6 +484,64 @@ def test_build_docs_mcp_when_limits(
     assert request_waits[0] is not None
     assert request_waits[0].source_load.limit_sec == 20
     assert request_waits[0].respond_by is received[0].respond_by
+
+
+def test_build_docs_mcp_when_text_file(
+    make_mcp_handlers: Callable[..., Handlers], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """書き込みのファイルの指定を、作業場所のファイルの内容にしてサービスを呼ぶ（正常系）。"""
+    # 準備
+    received: list[WriteRequest] = []
+
+    def recording_write_docs(request: WriteRequest, **kwargs: object) -> WriteResult:
+        received.append(request)
+        return WriteResult(applied=False, results=[])
+
+    monkeypatch.setattr(docs_tools_module, "write_docs", recording_write_docs)
+    monkeypatch.setattr(docs_tools_module, "write_lock_keys", _fixed_lock_keys)
+    (tmp_path / "body.md").write_text("本文\n", encoding="utf-8")
+    mcp = build_docs_mcp(make_mcp_handlers())
+    arguments: YamlObject = {
+        "cwd": str(tmp_path),
+        "operations": [{"op": "create", "kind": "x", "data": {"@body": {"@file": "body.md"}}}],
+    }
+    # 実行
+    asyncio.run(mcp.call_tool("write_docs", arguments))
+    # 検証
+    assert received == [
+        WriteRequest.model_validate(
+            {
+                "cwd": str(tmp_path),
+                "operations": [{"op": "create", "kind": "x", "data": {"@body": "本文\n"}}],
+            }
+        )
+    ]
+
+
+def test_build_docs_mcp_when_target_rejected(
+    make_mcp_handlers: Callable[..., Handlers], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """書き込む先の判定で断った要求は、指定したファイルを読み込まない（異常系）。"""
+    # 準備
+    loaded: list[object] = []
+
+    def rejecting(_request: object, **_kwargs: object) -> WriteLockKeys:
+        raise SourceNotWritableError(message="書き込めません")
+
+    monkeypatch.setattr(docs_tools_module, "write_lock_keys", rejecting)
+    monkeypatch.setattr(docs_tools_module, "load_text_files", loaded.append)
+    mcp = build_docs_mcp(make_mcp_handlers())
+    arguments: YamlObject = {
+        "cwd": str(tmp_path),
+        "operations": [{"op": "create", "kind": "x", "data": {"@body": {"@file": "body.md"}}}],
+    }
+    # 実行
+    result = asyncio.run(mcp.call_tool("write_docs", arguments))
+    # 検証
+    assert isinstance(result, CallToolResult)
+    assert isinstance(result.content[0], TextContent)
+    assert result.content[0].text.startswith("SourceNotWritableError:")
+    assert loaded == []
 
 
 def _worktree_target(

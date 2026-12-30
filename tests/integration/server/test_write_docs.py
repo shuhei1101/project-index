@@ -6438,3 +6438,350 @@ def test_normal_when_rename_with_sqlite_rows(
     assert "to: doc-2\n" in note.text
     assert "to: doc-9\n" in note.text
     assert "to: doc-10" not in note.text
+
+
+# ファイルで指定する文字列（CRLF の行と末尾の改行を含む本文・一部の文字列・全項目の本文）
+FILE_BODY = "# 見出し\r\n本文の行\r\n\n末尾の行\n"
+FILE_PART = "新しい\n一部"
+FILE_CONTENT = "id: doc-2\nname: '文書 2: ファイルで置き換え'\ntags: [c]\n"
+# 作業場所の外部のファイルが持つ、ほかに無い識別用の文字列
+OUTSIDE_MARKER = "outside-marker-7f3a"
+
+
+def _workplace_setup(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    tmp_path: Path,
+    files: dict[str, str] | None = None,
+) -> tuple[SourceSpec, ServerEnv, Path]:
+    """配信元の外部のフォルダ work から書き込める sample を起動し、配信元・環境・work を返す。"""
+    work = tmp_path / "work"
+    (work / "drafts").mkdir(parents=True)
+    source = make_source("sample", files)
+    source.scope_write = [source.folder, work]
+    return source, make_server(source), work
+
+
+def _tree(folder: Path) -> dict[str, bytes]:
+    """フォルダの全てのファイルの内容を、相対パスごとに返す（ワークツリーの場所を持つ `.git` を除く）。"""
+    return {
+        str(path.relative_to(folder)): path.read_bytes()
+        for path in folder.rglob("*")
+        if path.is_file() and path.name != ".git"
+    }
+
+
+def _text_operations(
+    worktree: Path, body: object, part: object, content: object
+) -> list[dict[str, object]]:
+    """本文・一部・全項目の値を、文字列を受ける全ての引数に入れた操作を作る。"""
+    docs = worktree / "docs"
+    return [
+        {"op": "create", "kind": "notes", "data": {"id": "n2", "path": "n2.md", "@body": body}},
+        _update("n1", value_hash([{"id": "n1", "path": "n1.md"}, NOTE_1]), set={"@body": body}),
+        _update(
+            "doc-1",
+            _version(docs / "doc-1.yaml"),
+            set={"items": [{"key": "k1", "label": part}]},
+            add_to={"tags": [part]},
+            text_edits=[{"field": "description", "old": "1 件目", "new": part}],
+        ),
+        {
+            "op": "replace",
+            "id": "doc-2",
+            "expected_version": _version(docs / "doc-2.yaml"),
+            "content": content,
+        },
+    ]
+
+
+def test_normal_when_text_from_file(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    sample_file_set: Callable[..., dict[str, str]],
+    sample_config_text: Callable[..., str],
+    tmp_path: Path,
+) -> None:
+    """ファイルで指定した文字列を、引数の文字列と同じ結果で書き込む（正常系）。"""
+    # 準備
+    files = _notes_files(sample_file_set, sample_config_text)
+    source, env, work = _workplace_setup(make_source, make_server, tmp_path, files)
+    x, y = add_worktree(source.folder, "x"), add_worktree(source.folder, "y")
+    (work / "body.md").write_bytes(FILE_BODY.encode())
+    (work / "drafts" / "part.txt").write_bytes(FILE_PART.encode())
+    (work / "content.yaml").write_bytes(FILE_CONTENT.encode())
+    from_file = _text_operations(
+        x,
+        {"@file": "body.md"},
+        {"@file": "drafts/part.txt"},
+        {"@file": str(work / "content.yaml")},
+    )
+    from_text = _text_operations(y, FILE_BODY, FILE_PART, FILE_CONTENT)
+    common = {"cwd": str(work), "source": "sample"}
+    x_before, work_before = _tree(x), _tree(work)
+    # 実行
+    tried = env.call("write_docs", **common, worktree=str(x), operations=from_file, dry_run=True)
+    x_tried = _tree(x)
+    by_file = env.call("write_docs", **common, worktree=str(x), operations=from_file)
+    by_text = env.call("write_docs", **common, worktree=str(y), operations=from_text)
+    # 検証
+    assert not tried.is_error, tried.text
+    assert tried.data["applied"] is False
+    assert [bool(dig(item, "diff")) for item in objects(tried.data["results"])] == [True] * 4
+    assert x_tried == x_before
+    assert not by_file.is_error, by_file.text
+    assert by_file.data["applied"] is True
+    assert [dig(item, "status") for item in objects(by_file.data["results"])] == [
+        "created",
+        "updated",
+        "updated",
+        "replaced",
+    ]
+    assert by_file.data["results"] == by_text.data["results"]
+    assert _tree(x) != x_before
+    assert _tree(x) == _tree(y)
+    assert (x / "docs" / "doc-2.yaml").read_bytes() == FILE_CONTENT.encode()
+    assert _tree(work) == work_before
+
+
+def test_normal_when_text_from_file_committed(
+    make_direct_commit_source: Callable[..., DirectCommitSource],
+    make_server: Callable[..., ServerEnv],
+    run_git: Callable[..., str],
+    install_hook: Callable[..., None],
+) -> None:
+    """プッシュが 1 回断られる間にファイルが変わっても、呼び出した時点の内容を直コミットする（正常系）。"""
+    # 準備
+    direct = make_direct_commit_source()
+    env = make_server(direct.spec)
+    name_file = direct.local / "name.txt"
+    name_file.write_text("呼び出した時点の名前", encoding="utf-8")
+    marker = direct.bare / "rejected-once"
+    install_hook(
+        direct.bare,
+        "pre-receive",
+        f'if [ ! -f "{marker}" ]; then touch "{marker}"; printf "後の名前" > "{name_file}"; exit 1; fi\n'
+        "exit 0",
+    )
+    # 実行
+    result = env.call(
+        "write_docs",
+        cwd=str(direct.local),
+        source="sample",
+        operations=[
+            {"op": "create", "kind": "note", "data": {"id": "n1", "name": {"@file": "name.txt"}}}
+        ],
+        commit=NOTE_COMMIT,
+    )
+    # 検証
+    committed = load_yaml(run_git(direct.bare, "show", "develop:notes/n1.yaml"))
+    assert not result.is_error, result.text
+    assert result.data["applied"] is True
+    assert dig(result.data, "commit", "retried") is True
+    assert name_file.read_text(encoding="utf-8") == "後の名前"
+    assert committed["name"] == "呼び出した時点の名前"
+
+
+def test_error_when_text_file_unreadable(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    tmp_path: Path,
+) -> None:
+    """許可しない場所のファイルと読み込めないファイルを、内容を返却せずに断る（異常系）。"""
+    # 準備
+    source, env, work = _workplace_setup(make_source, make_server, tmp_path)
+    worktree = add_worktree(source.folder, "x")
+    secret = tmp_path / "secret.txt"
+    secret.write_text(OUTSIDE_MARKER, encoding="utf-8")
+    (work / "link.txt").symlink_to(secret)
+    (work / "latin1.txt").write_bytes(b"\xe9t\xe9")
+    (work / "large.txt").write_bytes(b"a" * 3_145_729)
+    paths = [
+        "../secret.txt",
+        str(secret),
+        "link.txt",
+        "missing.txt",
+        "drafts",
+        "latin1.txt",
+        "large.txt",
+    ]
+    doc_1 = _update("doc-1", _version(worktree / "docs" / "doc-1.yaml"), set={"name": "合格"})
+    doc_2_version = _version(worktree / "docs" / "doc-2.yaml")
+    before = _tree(worktree)
+    # 実行
+    results = [
+        env.call(
+            "write_docs",
+            cwd=str(work),
+            source="sample",
+            worktree=str(worktree),
+            operations=[doc_1, _update("doc-2", doc_2_version, set={"name": {"@file": path}})],
+            atomic=False,
+        )
+        for path in paths
+    ]
+    # 検証
+    reasons = [
+        "作業場所の外部",
+        "作業場所の外部",
+        "作業場所の外部",
+        "ファイルがありません",
+        "通常のファイルではありません",
+        "UTF-8",
+        "上限",
+    ]
+    assert [result.is_error for result in results] == [True] * 7
+    assert [result.text.startswith("InvalidArgumentError") for result in results] == [True] * 7
+    assert ["path: operations[1].set.name" in result.text for result in results] == [True] * 7
+    assert [reason in result.text for reason, result in zip(reasons, results, strict=True)] == [
+        True
+    ] * 7
+    assert "3145728" in results[6].text
+    assert "3145729" in results[6].text
+    assert [OUTSIDE_MARKER in result.text for result in results] == [False] * 7
+    assert [OUTSIDE_MARKER in str(result.structured) for result in results] == [False] * 7
+    assert _tree(worktree) == before
+
+
+def test_error_when_text_file_malformed(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    tmp_path: Path,
+) -> None:
+    """ファイルの指定の形式の誤りと、指定できない引数を断る（異常系）。"""
+    # 準備
+    source, env, work = _workplace_setup(make_source, make_server, tmp_path)
+    worktree = add_worktree(source.folder, "x")
+    (work / "name.txt").write_text("a", encoding="utf-8")
+    version = _version(worktree / "docs" / "doc-1.yaml")
+    file: dict[str, object] = {"@file": "name.txt"}
+    empty: dict[str, object] = {"@file": ""}
+    operations = [
+        _update("doc-1", version, set={"name": {**file, "extra": "x"}}),
+        _update("doc-1", version, set={"name": empty}),
+        _update("doc-1", version, remove_from={"tags": [file]}),
+        _update("doc-1", version, text_edits=[{"field": "name", "old": file, "new": "x"}]),
+        _update("doc-1", version, text_edits=[{"field": "name", "old": "文書", "new": empty}]),
+    ]
+    before = _tree(worktree)
+    # 実行
+    results = [
+        env.call(
+            "write_docs",
+            cwd=str(work),
+            source="sample",
+            worktree=str(worktree),
+            operations=[operation],
+        )
+        for operation in operations
+    ]
+    # 検証
+    assert [result.is_error for result in results] == [True] * 5
+    assert ["InvalidArgumentError" in result.text for result in results] == [
+        True,
+        True,
+        True,
+        False,
+        False,
+    ]
+    assert "path: operations[0].set.name" in results[0].text
+    assert "path: operations[0].set.name" in results[1].text
+    assert "path: operations[0].remove_from.tags[0]" in results[2].text
+    assert "text_edits.0.old" in results[3].text
+    assert "text_edits.0.new" in results[4].text
+    assert _tree(worktree) == before
+
+
+# `name` を 10 文字までにした、直コミットの配信元の種類 note のスキーマ
+SHORT_NAME_SCHEMA = (
+    "type: object\n"
+    "required: [id, name]\n"
+    "properties:\n"
+    "  id: {type: string}\n"
+    "  name: {type: string, maxLength: 10}\n"
+    "  description: {type: string}\n"
+)
+
+
+def test_error_when_text_file_content_invalid(
+    make_direct_commit_source: Callable[..., DirectCommitSource],
+    make_server: Callable[..., ServerEnv],
+    run_git: Callable[..., str],
+) -> None:
+    """ファイルの内容の違反を、同じ内容を文字列で指定した場合と同じエラーにする（異常系）。"""
+    # 準備
+    direct = make_direct_commit_source(
+        files={
+            "notes/n1.yaml": "id: n1\nname: メモ 1\n",
+            "schemas/note.schema.yaml": SHORT_NAME_SCHEMA,
+        }
+    )
+    direct.spec.scope_write = [direct.folder, direct.local]
+    env = make_server(direct.spec)
+    secret = "".join(("gh", "p_", "A1b2C3d4" * 4, "E5f6"))
+    texts = {
+        "long.txt": "10 文字を超える長い名前",
+        "broken.yaml": "id: n1\nname: メモ 1\nsummary: b: c\n",
+        "secret.txt": secret,
+        "name.txt": "名前",
+    }
+    for name, text in texts.items():
+        (direct.local / name).write_text(text, encoding="utf-8")
+    version = _version(direct.develop / "notes" / "n1.yaml")
+    in_x: dict[str, object] = {"worktree": str(direct.x)}
+
+    def requests(
+        value: Callable[[str], object],
+    ) -> list[tuple[dict[str, object], dict[str, object]]]:
+        """違反ごとの操作と追加の引数を、ファイルの名前から作る値で組み立てる。"""
+        return [
+            (_update("n1", version, set={"name": value("long.txt")}), in_x),
+            (
+                {
+                    "op": "replace",
+                    "id": "n1",
+                    "expected_version": version,
+                    "content": value("broken.yaml"),
+                },
+                in_x,
+            ),
+            (
+                _update("n1", version, set={"description": value("secret.txt")}),
+                {"commit": NOTE_COMMIT},
+            ),
+            (_update("n1", "0000000", set={"name": value("name.txt")}), in_x),
+        ]
+
+    def send(value: Callable[[str], object]) -> list[ToolResult]:
+        """違反ごとの要求を 1 件ずつ送信する。"""
+        return [
+            env.call(
+                "write_docs",
+                cwd=str(direct.local),
+                source="sample",
+                operations=[operation],
+                **extra,
+            )
+            for operation, extra in requests(value)
+        ]
+
+    before = (_git_state(direct, run_git), _tree(direct.x))
+    # 実行
+    by_file = send(lambda name: {"@file": name})
+    by_text = send(lambda name: texts[name])
+    # 検証
+    assert [result.is_error for result in by_file] == [True] * 4
+    assert [result.text.split(":")[0] for result in by_file] == [
+        "ValidationFailedError",
+        "ValidationFailedError",
+        "ValidationFailedError",
+        "VersionMismatchError",
+    ]
+    assert [result.text for result in by_file] == [result.text for result in by_text]
+    assert "秘密の値（github-token）を含む" in by_file[2].text
+    assert secret not in by_file[2].text
+    assert secret not in str(by_file[2].structured)
+    assert (_git_state(direct, run_git), _tree(direct.x)) == before

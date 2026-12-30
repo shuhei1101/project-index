@@ -1,0 +1,62 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-7.yaml
+    impact: changed
+    detail: エージェントが、作成済みのファイルの内容を再出力せずに文書の本文か本文の一部として書き込む流れと、読み込めないファイルを指定した場合に何も書き込まれない流れを追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-15.yaml
+    impact: run_only
+    detail: 手元のセッションが文書を書き込んで直コミットする流れが壊れないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-17.yaml
+    impact: run_only
+    detail: 画面のサーバーが同じ操作の指定方法で文書を直コミットする流れが壊れないことを確認する
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-1.yaml
+    impact: run_only
+    detail: エージェントと画面のサーバーが文書を書き込む流れが壊れないことを確認する
+    depends_on: []
+docs:
+  - page: docs/interface/IF-6.yaml
+    new: false
+    change: 文字列の代わりにファイルのパスを指定する引数・読み込みを許可する場所・大きさの上限・エラーと、正常系・異常系を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T18:27:40.284635+00:00'
+  - page: docs/interface/IF-38.yaml
+    new: false
+    change: writes の操作がファイルのパスの指定を受け付けないことを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T18:27:40.284635+00:00'
+  - page: content/prompts/mcp/project-index/tools/write-docs.yaml
+    new: false
+    change: ファイルのパスで指定する使用方法と、多数の箇所を書き換える場合は完成した全文のファイルで本文全体を置き換えることを追記する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T18:52:57.786549+00:00'
+  - page: docs/guide/文書の検索と書き込み/guide-document-write.yaml
+    new: false
+    change: 作成済みのファイルの内容を文書に書き込む依頼の方法と、読み込めない場合の対処を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T18:40:53.750286+00:00'
+  - page: docs/library/LIB-2.yaml
+    new: false
+    change: 要求の本文の大きさの上限と、動作確認の結果を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T18:27:40.284635+00:00'
+scope_out:
+  - item: 書き込みの API（IF-38）でのファイルのパスの指定
+    reason: API は作業場所（cwd）を受け取らず、読み込みを許可する場所を判定できない。要望も文書の MCP の write_docs のみを対象にしている
+    plan: none
+  - item: text_edits の old の、見出しなどによる範囲の指定
+    reason: 多数の箇所の書き換えは、完成した全文のファイルで本文全体を置き換えれば、置き換える前の文字列を出力せずに実施できる。ビートの転記の old は 61 文字で、出力の負担にならない
+    plan: none
+  - item: slop-check のフックによる、ファイルで指定した文字列の照合
+    reason: Write・Edit・NotebookEdit で作成したファイルは、作成時に同じフックが照合する。スクリプトで作成したファイルは照合されないが、フックは通知のみで書き込みの検査ではない
+    plan: none

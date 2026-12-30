@@ -43,12 +43,14 @@ official_url: https://modelcontextprotocol.io/
 docs_url: https://github.com/modelcontextprotocol/python-sdk/tree/main/docs
 verification:
   state: 済
-  date: '2026-10-27'
+  date: '2026-12-31'
   detail: |-
     Python 3.14 で `MCPServer` を 2 つ作り `streamable_http_app(streamable_http_path="/")` を fastapi の `/mcp`・
     `/_admin/mcp` にマウントし、`streamable_http_client` と `ClientSession` から呼んだ。
     `$defs` の `$ref` で自分を指す Pydantic のモデルを引数に持つツールの入力スキーマが `$ref` のまま返り、3 段の木で呼べた。
     `ToolError` を投げると `is_error: true` になった。
+    2026-12-31 に、要求の本文の大きさの上限を、既定の設定のアプリを fastapi の `TestClient` から呼んで確認した。
+    文字列の引数が 4,193,304 文字の呼び出しは 200、4,194,305 文字の呼び出しは 413（`Request body too large`）になった。
     フックの値の注入は [PoC の PR #13](https://github.com/shuhei1101/project-index/pull/13) で確かめた。
 selection:
   candidates: mcp 2.3.0・FastMCP 4.1.4 を比べた（[案のレビュー](https://github.com/shuhei1101/project-index/pull/12#discussion_r4389749135)）。
@@ -63,4 +65,6 @@ limitations:
     content: 既定で localhost 以外の Host のリクエストを 421 で断る（DNS rebinding の対策）
   - item: 末尾のスラッシュ
     content: '`/mcp` へのリクエストは `/mcp/` への 307 になる。SDK のクライアントは同じオリジンの 307 を追う'
+  - item: 要求の本文の大きさ
+    content: 既定で 4 MiB（4,194,304 バイト）を超える要求の本文を 413 で拒否する（`streamable_http_app` の `max_request_body_size`）
 visibility: internal
