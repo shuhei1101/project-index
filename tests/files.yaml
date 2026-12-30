@@ -904,6 +904,15 @@ files:
   related:
   - to: src/project_index/features/history/snapshot.py
     type: tests
+- path: unit/project_index/features/history/test_snapshot_folders.py
+  name: リビジョンの書き出しのフォルダの分類・大きさと、空のフォルダの削除の単体テスト
+  description: 履歴の snapshot_folders.py の単体テストを受け持ち、履歴の snapshot_folders.py のテストを修正する際に参照する。
+  tags:
+  - topic:履歴
+  - tool:pytest
+  related:
+  - to: src/project_index/features/history/snapshot_folders.py
+    type: tests
 - path: unit/project_index/features/lifecycle/test_control.py
   name: 再起動の要求での uvicorn の停止と、停止の後に `run_serve` が同じプロセスを置き換えるかの判定の単体テスト
   description: 再起動と更新の control.py の単体テストを受け持ち、再起動と更新の control.py のテストを修正するときに参照する。

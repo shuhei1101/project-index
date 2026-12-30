@@ -1,4 +1,5 @@
 import os
+import shutil
 import threading
 from typing import TYPE_CHECKING
 
@@ -33,6 +34,27 @@ def test_replace_file_when_new_folder(tmp_path: Path) -> None:
     replace_file(target, "a: 1\n")
     # 検証
     assert target.read_text(encoding="utf-8") == "a: 1\n"
+
+
+def test_replace_file_when_deleted_before_copymode(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """パーミッションを引き継ぐ直前にファイルが削除されても作成する（正常系）。"""
+    # 準備
+    target = tmp_path / "a.md"
+    target.write_text("old\n", encoding="utf-8")
+    real = shutil.copymode
+
+    def interrupting(source: Path, destination: Path) -> None:
+        source.unlink()
+        real(source, destination)
+
+    monkeypatch.setattr(shutil, "copymode", interrupting)
+    # 実行
+    replace_file(target, "new\n")
+    # 検証
+    assert target.read_text(encoding="utf-8") == "new\n"
+    assert [item.name for item in tmp_path.iterdir()] == ["a.md"]
 
 
 def test_replace_file_when_replace_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

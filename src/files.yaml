@@ -445,6 +445,11 @@ files:
   description: リビジョンの書き出しを受け持ち、履歴の snapshot.py を修正するときに参照する。
   tags:
   - topic:履歴
+- path: project_index/features/history/snapshot_folders.py
+  name: リビジョンの書き出しのフォルダの分類・大きさと、空のフォルダの削除
+  description: リビジョンの書き出しのフォルダの分類・大きさ・更新日時と、空の repo のフォルダの削除を受け持ち、履歴の snapshot_folders.py を修正する際に参照する。
+  tags:
+  - topic:履歴
 - path: project_index/features/history/types.py
   name: リビジョン・変わったファイル・ファイルの日時・commit・ワークツリーの型
   description: リビジョン・変わったファイル・ファイルの日時・commit・ワークツリーの型を受け持ち、履歴の types.py を修正するときに参照する。

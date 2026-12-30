@@ -1,0 +1,28 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: run_only
+    detail: 起動時に、上限を超えた書き出しと使用しなくなった書き出しを削除する流れが壊れないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-11.yaml
+    impact: run_only
+    detail: 画面のサーバーが文書を取得する際に、変換の結果を再利用する流れが壊れないことを確認する
+    depends_on: []
+docs:
+  - page: docs/interface/IF-15.yaml
+    new: false
+    change: 制約「リビジョンの書き出しの上限」に、書き出しと削除が重なる場合の動作を追記する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T10:08:10.547008+00:00'
+scope_out:
+  - item: 書き出しの無くなった repo のフォルダの削除の廃止
+    reason: '1 の競合は解消するが、使用しなくなった repo を削除する #387 の要望に反し、2・3 の競合も残るため'
+    plan: none
+  - item: 返却した書き出しを、呼び出し元の使用が終わるまで削除しない仕組み
+    reason: 削除は使用した順の古いものからで、直前に使用した書き出しは残る。使用の終了を管理する仕組みは要望に含まれない
+    plan: none
+  - item: 文書の MCP の worktree に相対パスか存在しないパスを指定すると、別のワークツリーへ書き込む不具合
+    reason: IF-15 の修正中に見つけた、要望に含まれない不具合のため
+    plan: '#486'

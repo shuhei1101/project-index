@@ -1,0 +1,10 @@
+$ python3 docs/pr/485/反映作業/索引のサーバーの更新と再起動/疎通確認.py
+管理の MCP の status: ok
+クローンの HEAD: ok
+リモートの develop: ok
+終了コード: 0
+
+$ python3 docs/pr/485/反映作業/索引のサーバーの更新と再起動/確認.py
+クローンの HEAD: failed
+ecaa924f514719d619e3665953185e70a587e94c に src/project_index/features/history/snapshot.py の変更が無い（マージした変更を取り込んでいない）
+終了コード: 1

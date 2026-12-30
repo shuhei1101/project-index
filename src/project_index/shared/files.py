@@ -1,5 +1,6 @@
 """一時ファイルからのファイルの置き換えと、ファイルの変更を判定する値の取得。"""
 
+import contextlib
 import os
 import shutil
 import tempfile
@@ -46,8 +47,8 @@ def replace_file(path: Path, content: str) -> None:
             temp.unlink(missing_ok=True)
             raise
     try:
-        # 既にあるファイルのパーミッションを引き継ぐ
-        if path.exists():
+        # 既にあるファイルのパーミッションを引き継ぐ（無いか、直前に削除されたら引き継がない）
+        with contextlib.suppress(FileNotFoundError):
             shutil.copymode(path, temp)
         os.replace(temp, path)
     except OSError:

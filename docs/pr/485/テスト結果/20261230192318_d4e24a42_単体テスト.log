@@ -1,0 +1,838 @@
+$ uv run --with-editable ~/repo/observability/.claude/worktrees/develop pytest tests/unit/project_index/features/history/test_snapshot.py tests/unit/project_index/features/convert/test_service.py tests/unit/project_index/shared/test_use_order.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpmYsPm9/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-history-snapshot-export-prune-race
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 53 items
+
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout PASSED [  1%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_cached PASSED [  3%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_concurrent PASSED [  5%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep PASSED [  7%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[before] PASSED [  9%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[same] PASSED [ 11%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_previous_process PASSED [ 13%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_timed_out PASSED [ 15%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_later PASSED [ 16%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_later_when_timed_out PASSED [ 18%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_later_when_foreground PASSED [ 20%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_expired PASSED [ 22%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_max_bytes PASSED [ 24%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_repo_emptied PASSED [ 26%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_no_limits PASSED [ 28%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_delete_fails FAILED [ 30%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_pruning PASSED [ 32%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_later_when_startup_prune PASSED [ 33%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_repo_dir_removed FAILED [ 35%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_pruned_before_use FAILED [ 37%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_selected_for_prune[keep] FAILED [ 39%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_selected_for_prune[retention_days] FAILED [ 41%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_selected_for_prune[max_bytes] FAILED [ 43%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_temp_selected_for_prune FAILED [ 45%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_pruned_after_export FAILED [ 47%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_extract_fails PASSED [ 49%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_deleted_folder_left FAILED [ 50%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_rename_fails FAILED [ 52%]
+tests/unit/project_index/features/convert/test_service.py::test_convert_service_convert_when_converter_not_defined PASSED [ 54%]
+tests/unit/project_index/features/convert/test_service.py::test_convert_service_convert_when_converter PASSED [ 56%]
+tests/unit/project_index/features/convert/test_service.py::test_convert_service_convert_when_cache_disabled PASSED [ 58%]
+tests/unit/project_index/features/convert/test_service.py::test_convert_service_convert_when_project_index_updated PASSED [ 60%]
+tests/unit/project_index/features/convert/test_service.py::test_convert_service_convert_when_commit[commit] PASSED [ 62%]
+tests/unit/project_index/features/convert/test_service.py::test_convert_service_convert_when_commit[no_commit] PASSED [ 64%]
+tests/unit/project_index/features/convert/test_service.py::test_convert_service_convert_when_timeout PASSED [ 66%]
+tests/unit/project_index/features/convert/test_service.py::test_convert_service_convert_when_default_ref PASSED [ 67%]
+tests/unit/project_index/features/convert/test_service.py::test_convert_service_convert_when_script_changed PASSED [ 69%]
+tests/unit/project_index/features/convert/test_service.py::test_convert_service_convert_when_config_commit_changed PASSED [ 71%]
+tests/unit/project_index/features/convert/test_service.py::test_convert_service_convert_when_over_keep PASSED [ 73%]
+tests/unit/project_index/features/convert/test_service.py::test_convert_service_clear PASSED [ 75%]
+tests/unit/project_index/features/convert/test_service.py::test_convert_service_convert_when_cleared_before_read FAILED [ 77%]
+tests/unit/project_index/features/convert/test_service.py::test_convert_service_convert_when_cleared_while_saving FAILED [ 79%]
+tests/unit/project_index/features/convert/test_service.py::test_convert_service_retain_sources PASSED [ 81%]
+tests/unit/project_index/shared/test_use_order.py::test_use_order_touch PASSED [ 83%]
+tests/unit/project_index/shared/test_use_order.py::test_use_order_touch_when_touched_again PASSED [ 84%]
+tests/unit/project_index/shared/test_use_order.py::test_use_order_forget PASSED [ 86%]
+tests/unit/project_index/shared/test_use_order.py::test_use_order_clear PASSED [ 88%]
+tests/unit/project_index/shared/test_use_order.py::test_use_order_oldest_first_when_not_touched PASSED [ 90%]
+tests/unit/project_index/shared/test_use_order.py::test_use_order_oldest_first_when_mixed PASSED [ 92%]
+tests/unit/project_index/shared/test_use_order.py::test_use_order_oldest_first_when_missing PASSED [ 94%]
+tests/unit/project_index/shared/test_use_order.py::test_use_order_number_of_when_touched_again FAILED [ 96%]
+tests/unit/project_index/shared/test_use_order.py::test_use_order_number_of_when_not_recorded FAILED [ 98%]
+tests/unit/project_index/shared/test_use_order.py::test_use_order_number_of_when_forgotten FAILED [100%]
+
+=================================== FAILURES ===================================
+________________ test_snapshot_store_checkout_when_delete_fails ________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8436/test_snapshot_store_checkout_w11')
+git_repo = <function git_repo.<locals>._create at 0x709d14992770>
+run_git = <function run_git.<locals>._run at 0x709d14992fb0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x709d14992ba0>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x709d14975ba0>
+
+    def test_snapshot_store_checkout_when_delete_fails(
+        tmp_path: Path,
+        git_repo: Callable[..., Path],
+        run_git: Callable[..., str],
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """削除できないフォルダを警告に残して次へ進む（異常系）。"""
+        # 準備
+        root = git_repo({"a.yaml": "a: 1\n"})
+        commit = run_git(root, "rev-parse", "HEAD").strip()
+        snapshots = tmp_path / "snapshots"
+        repo_dir = _repo_dir(snapshots, root)
+        locked = _place(repo_dir / ("a" * 40), age_days=8)
+        other = _place(repo_dir / ("b" * 40), age_days=8)
+        real = snapshot_module.shutil.rmtree
+    
+        def failing(path: Path, *args: object, **kwargs: object) -> None:
+            # 片方のフォルダの場合のみ削除に失敗する
+            if Path(path).name.startswith(locked.name):
+                raise PermissionError(13, "Permission denied", str(path))
+            cast("Callable[..., None]", real)(path, *args, **kwargs)
+    
+        monkeypatch.setattr(snapshot_module.shutil, "rmtree", failing)
+        store = SnapshotStore(snapshots, retention_days=7)
+        # 実行
+        with caplog.at_level(logging.WARNING, logger=snapshot_module.__name__):
+            exported = store.checkout(root, commit)
+            _wait_pruned(store)
+        # 検証
+        assert not other.exists()
+>       assert not locked.exists()
+E       AssertionError: assert not True
+E        +  where True = exists()
+E        +    where exists = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8436/test_snapshot_store_checkout_w11/snapshots/e2302557cf1b/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa').exists
+
+tests/unit/project_index/features/history/test_snapshot.py:491: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.features.history.snapshot:snapshot.py:331 リビジョンの書き出しを削除できなかった（/tmp/pytest-of-shuhei2441/pytest-8436/test_snapshot_store_checkout_w11/snapshots/e2302557cf1b/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa・[Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/pytest-8436/test_snapshot_store_checkout_w11/snapshots/e2302557cf1b/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'）
+______________ test_snapshot_store_checkout_when_repo_dir_removed ______________
+
+path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8436/test_snapshot_store_checkout_w13/snapshots/61e2cbc44f38/73c9cd22356102e30fa0bf04a1d626d212482918.tmp')
+args = (511,)
+
+    def interrupting(path: Path, *args: int) -> None:
+>       real(path, *args)
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-shuhei2441/pytest-8436/test_snapshot_store_checkout_w13/snapshots/61e2cbc44f38/73c9cd22356102e30fa0bf04a1d626d212482918.tmp'
+
+tests/unit/project_index/features/history/test_snapshot.py:662: FileNotFoundError
+
+During handling of the above exception, another exception occurred:
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8436/test_snapshot_store_checkout_w13')
+git_repo = <function git_repo.<locals>._create at 0x709d149da090>
+run_git = <function run_git.<locals>._run at 0x709d149d9900>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x709d14a7f380>
+
+    def test_snapshot_store_checkout_when_repo_dir_removed(
+        tmp_path: Path,
+        git_repo: Callable[..., Path],
+        run_git: Callable[..., str],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """repo のフォルダを作成した直後に空のフォルダの削除が重なっても書き出す（正常系）。"""
+        # 準備
+        root = git_repo(_FILES)
+        commit = run_git(root, "rev-parse", "HEAD").strip()
+        snapshots = tmp_path / "snapshots"
+        snapshots.mkdir()
+        store = SnapshotStore(snapshots, retention_days=7)
+        repo_dir = _repo_dir(snapshots, root)
+        threads: list[threading.Thread] = []
+        real = os.mkdir
+    
+        def interrupting(path: Path, *args: int) -> None:
+            real(path, *args)
+            # repo のフォルダを初めて作成した直後のみ割り込ませる
+            if Path(path) == repo_dir and not threads:
+                threads.append(_prune_beside(store))
+    
+        monkeypatch.setattr(os, "mkdir", interrupting)
+        # 実行
+>       exported = store.checkout(root, commit)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/history/test_snapshot.py:669: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/project_index/features/history/snapshot.py:153: in checkout
+    temp.mkdir(parents=True)
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/pathlib/__init__.py:1016: in mkdir
+    self.mkdir(mode, parents=False, exist_ok=exist_ok)
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/pathlib/__init__.py:1011: in mkdir
+    os.mkdir(self, mode)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8436/test_snapshot_store_checkout_w13/snapshots/61e2cbc44f38/73c9cd22356102e30fa0bf04a1d626d212482918.tmp')
+args = (511,)
+
+    def interrupting(path: Path, *args: int) -> None:
+>       real(path, *args)
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-shuhei2441/pytest-8436/test_snapshot_store_checkout_w13/snapshots/61e2cbc44f38/73c9cd22356102e30fa0bf04a1d626d212482918.tmp'
+
+tests/unit/project_index/features/history/test_snapshot.py:662: FileNotFoundError
+_____________ test_snapshot_store_checkout_when_pruned_before_use ______________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8436/test_snapshot_store_checkout_w14')
+git_repo = <function git_repo.<locals>._create at 0x709d149da8d0>
+run_git = <function run_git.<locals>._run at 0x709d149db8a0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x709d0e6f4350>
+
+    def test_snapshot_store_checkout_when_pruned_before_use(
+        tmp_path: Path,
+        git_repo: Callable[..., Path],
+        run_git: Callable[..., str],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """使用を記録する直前に削除が重なっても、返却した書き出しが残る（正常系）。"""
+        # 準備
+        root = git_repo(_FILES)
+        commit = run_git(root, "rev-parse", "HEAD").strip()
+        snapshots = tmp_path / "snapshots"
+        _age(SnapshotStore(snapshots).checkout(root, commit), 8)
+        store = SnapshotStore(snapshots, retention_days=7)
+        threads: list[threading.Thread] = []
+        real = os.utime
+    
+        def interrupting(path: Path, *args: object, **kwargs: object) -> None:
+            # 初めての更新日時の変更の直前のみ割り込ませる
+            if not threads:
+                threads.append(_prune_beside(store))
+            cast("Callable[..., None]", real)(path, *args, **kwargs)
+    
+        monkeypatch.setattr(os, "utime", interrupting)
+        # 実行
+>       exported = store.checkout(root, commit)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/history/test_snapshot.py:700: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/project_index/features/history/snapshot.py:142: in checkout
+    os.utime(target)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8436/test_snapshot_store_checkout_w14/snapshots/ee7290f0d4fb/73c9cd22356102e30fa0bf04a1d626d212482918')
+args = (), kwargs = {}
+
+    def interrupting(path: Path, *args: object, **kwargs: object) -> None:
+        # 初めての更新日時の変更の直前のみ割り込ませる
+        if not threads:
+            threads.append(_prune_beside(store))
+>       cast("Callable[..., None]", real)(path, *args, **kwargs)
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-shuhei2441/pytest-8436/test_snapshot_store_checkout_w14/snapshots/ee7290f0d4fb/73c9cd22356102e30fa0bf04a1d626d212482918'
+
+tests/unit/project_index/features/history/test_snapshot.py:696: FileNotFoundError
+__________ test_snapshot_store_checkout_when_selected_for_prune[keep] __________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8436/test_snapshot_store_checkout_w15')
+git_repo = <function git_repo.<locals>._create at 0x709d0e74c3b0>
+run_git = <function run_git.<locals>._run at 0x709d149dbed0>
+limits = {'keep': 0}, after = 0
+
+    @pytest.mark.parametrize(
+        ("limits", "after"),
+        [
+            pytest.param({"keep": 0}, 0, id="keep"),
+            pytest.param({"retention_days": 7}, 0, id="retention_days"),
+            # 容量の判定は、候補を選ぶ前に大きさの集計で 1 件を通す
+            pytest.param({"max_bytes": 1}, 1, id="max_bytes"),
+        ],
+    )
+    def test_snapshot_store_checkout_when_selected_for_prune(
+        tmp_path: Path,
+        git_repo: Callable[..., Path],
+        run_git: Callable[..., str],
+        limits: dict[str, int],
+        after: int,
+    ) -> None:
+        """削除の候補に選んだ後に使用した書き出しを削除しない（正常系）。"""
+        # 準備
+        root = git_repo(_FILES)
+        commit = run_git(root, "rev-parse", "HEAD").strip()
+        snapshots = tmp_path / "snapshots"
+        _age(SnapshotStore(snapshots).checkout(root, commit), 8)
+        used: list[Path] = []
+        gate = _InterruptingGate(lambda: used.append(store.checkout(root, commit)), after=after)
+        store = SnapshotStore(snapshots, gate=gate, **limits)
+        # 実行
+        store._prune(frozenset())
+        # 検証
+        assert len(used) == 1
+>       assert _names(used[0]) == ["a.yaml", "b.yaml", "c.yaml"]
+               ^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/history/test_snapshot.py:735: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/project_index/features/history/test_snapshot.py:613: in _names
+    return sorted(item.name for item in folder.iterdir())
+                                        ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8436/test_snapshot_store_checkout_w15/snapshots/05935b90bb2a/73c9cd22356102e30fa0bf04a1d626d212482918')
+
+    def iterdir(self):
+        """Yield path objects of the directory contents.
+    
+        The children are yielded in arbitrary order, and the
+        special entries '.' and '..' are not included.
+        """
+        root_dir = str(self)
+>       with os.scandir(root_dir) as scandir_it:
+             ^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-shuhei2441/pytest-8436/test_snapshot_store_checkout_w15/snapshots/05935b90bb2a/73c9cd22356102e30fa0bf04a1d626d212482918'
+
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/pathlib/__init__.py:836: FileNotFoundError
+_____ test_snapshot_store_checkout_when_selected_for_prune[retention_days] _____
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8436/test_snapshot_store_checkout_w16')
+git_repo = <function git_repo.<locals>._create at 0x709d0e74d220>
+run_git = <function run_git.<locals>._run at 0x709d0e74ceb0>
+limits = {'retention_days': 7}, after = 0
+
+    @pytest.mark.parametrize(
+        ("limits", "after"),
+        [
+            pytest.param({"keep": 0}, 0, id="keep"),
+            pytest.param({"retention_days": 7}, 0, id="retention_days"),
+            # 容量の判定は、候補を選ぶ前に大きさの集計で 1 件を通す
+            pytest.param({"max_bytes": 1}, 1, id="max_bytes"),
+        ],
+    )
+    def test_snapshot_store_checkout_when_selected_for_prune(
+        tmp_path: Path,
+        git_repo: Callable[..., Path],
+        run_git: Callable[..., str],
+        limits: dict[str, int],
+        after: int,
+    ) -> None:
+        """削除の候補に選んだ後に使用した書き出しを削除しない（正常系）。"""
+        # 準備
+        root = git_repo(_FILES)
+        commit = run_git(root, "rev-parse", "HEAD").strip()
+        snapshots = tmp_path / "snapshots"
+        _age(SnapshotStore(snapshots).checkout(root, commit), 8)
+        used: list[Path] = []
+        gate = _InterruptingGate(lambda: used.append(store.checkout(root, commit)), after=after)
+        store = SnapshotStore(snapshots, gate=gate, **limits)
+        # 実行
+        store._prune(frozenset())
+        # 検証
+        assert len(used) == 1
+>       assert _names(used[0]) == ["a.yaml", "b.yaml", "c.yaml"]
+               ^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/history/test_snapshot.py:735: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/project_index/features/history/test_snapshot.py:613: in _names
+    return sorted(item.name for item in folder.iterdir())
+                                        ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8436/test_snapshot_store_checkout_w16/snapshots/2f97ff31658a/73c9cd22356102e30fa0bf04a1d626d212482918')
+
+    def iterdir(self):
+        """Yield path objects of the directory contents.
+    
+        The children are yielded in arbitrary order, and the
+        special entries '.' and '..' are not included.
+        """
+        root_dir = str(self)
+>       with os.scandir(root_dir) as scandir_it:
+             ^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-shuhei2441/pytest-8436/test_snapshot_store_checkout_w16/snapshots/2f97ff31658a/73c9cd22356102e30fa0bf04a1d626d212482918'
+
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/pathlib/__init__.py:836: FileNotFoundError
+_______ test_snapshot_store_checkout_when_selected_for_prune[max_bytes] ________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8436/test_snapshot_store_checkout_w17')
+git_repo = <function git_repo.<locals>._create at 0x709d0e74d9b0>
+run_git = <function run_git.<locals>._run at 0x709d0e74d900>
+limits = {'max_bytes': 1}, after = 1
+
+    @pytest.mark.parametrize(
+        ("limits", "after"),
+        [
+            pytest.param({"keep": 0}, 0, id="keep"),
+            pytest.param({"retention_days": 7}, 0, id="retention_days"),
+            # 容量の判定は、候補を選ぶ前に大きさの集計で 1 件を通す
+            pytest.param({"max_bytes": 1}, 1, id="max_bytes"),
+        ],
+    )
+    def test_snapshot_store_checkout_when_selected_for_prune(
+        tmp_path: Path,
+        git_repo: Callable[..., Path],
+        run_git: Callable[..., str],
+        limits: dict[str, int],
+        after: int,
+    ) -> None:
+        """削除の候補に選んだ後に使用した書き出しを削除しない（正常系）。"""
+        # 準備
+        root = git_repo(_FILES)
+        commit = run_git(root, "rev-parse", "HEAD").strip()
+        snapshots = tmp_path / "snapshots"
+        _age(SnapshotStore(snapshots).checkout(root, commit), 8)
+        used: list[Path] = []
+        gate = _InterruptingGate(lambda: used.append(store.checkout(root, commit)), after=after)
+        store = SnapshotStore(snapshots, gate=gate, **limits)
+        # 実行
+        store._prune(frozenset())
+        # 検証
+        assert len(used) == 1
+>       assert _names(used[0]) == ["a.yaml", "b.yaml", "c.yaml"]
+               ^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/history/test_snapshot.py:735: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/project_index/features/history/test_snapshot.py:613: in _names
+    return sorted(item.name for item in folder.iterdir())
+                                        ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8436/test_snapshot_store_checkout_w17/snapshots/5e9eb9e66243/cc13e6ab696b59af7fc082a5e025353fcf90efd3')
+
+    def iterdir(self):
+        """Yield path objects of the directory contents.
+    
+        The children are yielded in arbitrary order, and the
+        special entries '.' and '..' are not included.
+        """
+        root_dir = str(self)
+>       with os.scandir(root_dir) as scandir_it:
+             ^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-shuhei2441/pytest-8436/test_snapshot_store_checkout_w17/snapshots/5e9eb9e66243/cc13e6ab696b59af7fc082a5e025353fcf90efd3'
+
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/pathlib/__init__.py:836: FileNotFoundError
+__________ test_snapshot_store_checkout_when_temp_selected_for_prune ___________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8436/test_snapshot_store_checkout_w18')
+git_repo = <function git_repo.<locals>._create at 0x709d0e74e980>
+run_git = <function run_git.<locals>._run at 0x709d0e74d7a0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x709d0e5678c0>
+
+    def test_snapshot_store_checkout_when_temp_selected_for_prune(
+        tmp_path: Path,
+        git_repo: Callable[..., Path],
+        run_git: Callable[..., str],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """展開の途中に前のプロセスの `.tmp` の削除が重なっても、全てのファイルを書き出す（正常系）。"""
+        # 準備
+        root = git_repo(_FILES)
+        commit = run_git(root, "rev-parse", "HEAD").strip()
+        snapshots = tmp_path / "snapshots"
+        _place(_repo_dir(snapshots, root) / f"{commit}.tmp", age_days=8)
+        extracting = threading.Event()
+        resume = threading.Event()
+    
+        def pause() -> None:
+            extracting.set()
+            resume.wait(10)
+    
+        _patch_extractall(monkeypatch, pause, after=2)
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            futures: list[Future[Path]] = []
+    
+            def start_checkout() -> None:
+                # 削除の候補を選んだ後に書き出しを始め、2 件目の展開まで進める
+                futures.append(executor.submit(store.checkout, root, commit))
+                extracting.wait(10)
+    
+            store = SnapshotStore(snapshots, retention_days=7, gate=_InterruptingGate(start_checkout))
+            # 実行
+            store._prune(frozenset())
+            resume.set()
+            exported = futures[0].result(timeout=10)
+        _wait_pruned(store)
+        # 検証
+>       assert _names(exported) == ["a.yaml", "b.yaml", "c.yaml"]
+E       AssertionError: assert ['c.yaml'] == ['a.yaml', 'b.yaml', 'c.yaml']
+E         
+E         At index 0 diff: 'c.yaml' != 'a.yaml'
+E         Right contains 2 more items, first extra item: 'b.yaml'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [
+E         -     'a.yaml',...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/unit/project_index/features/history/test_snapshot.py:773: AssertionError
+____________ test_snapshot_store_checkout_when_pruned_after_export _____________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8436/test_snapshot_store_checkout_w19')
+git_repo = <function git_repo.<locals>._create at 0x709d0e74f690>
+run_git = <function run_git.<locals>._run at 0x709d0e74dfe0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x709d0e5657f0>
+
+    def test_snapshot_store_checkout_when_pruned_after_export(
+        tmp_path: Path,
+        git_repo: Callable[..., Path],
+        run_git: Callable[..., str],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """書き出した直後にほかの書き出しの削除が重なっても、返却した書き出しが残る（正常系）。"""
+        # 準備
+        root = git_repo(_FILES)
+        commit = run_git(root, "rev-parse", "HEAD").strip()
+        store = SnapshotStore(tmp_path / "snapshots", keep=0)
+        pruned: list[str] = []
+    
+        def interrupting(message: str, *args: object, **kwargs: object) -> None:
+            # 書き出しの完了のログの時点で、初めての 1 回のみ割り込ませる
+            if message.startswith("リビジョンを書き出した") and not pruned:
+                pruned.append(message)
+                store._prune(frozenset())
+    
+        monkeypatch.setattr(snapshot_module.logger, "info", interrupting)
+        # 実行
+        exported = store.checkout(root, commit)
+        _wait_pruned(store)
+        # 検証
+        assert len(pruned) == 1
+>       assert _names(exported) == ["a.yaml", "b.yaml", "c.yaml"]
+               ^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/history/test_snapshot.py:801: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/project_index/features/history/test_snapshot.py:613: in _names
+    return sorted(item.name for item in folder.iterdir())
+                                        ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8436/test_snapshot_store_checkout_w19/snapshots/e845baf99a43/cc13e6ab696b59af7fc082a5e025353fcf90efd3')
+
+    def iterdir(self):
+        """Yield path objects of the directory contents.
+    
+        The children are yielded in arbitrary order, and the
+        special entries '.' and '..' are not included.
+        """
+        root_dir = str(self)
+>       with os.scandir(root_dir) as scandir_it:
+             ^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-shuhei2441/pytest-8436/test_snapshot_store_checkout_w19/snapshots/e845baf99a43/cc13e6ab696b59af7fc082a5e025353fcf90efd3'
+
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/pathlib/__init__.py:836: FileNotFoundError
+____________ test_snapshot_store_checkout_when_deleted_folder_left _____________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8436/test_snapshot_store_checkout_w21')
+git_repo = <function git_repo.<locals>._create at 0x709d0e6140f0>
+run_git = <function run_git.<locals>._run at 0x709d0e614040>
+
+    def test_snapshot_store_checkout_when_deleted_folder_left(
+        tmp_path: Path,
+        git_repo: Callable[..., Path],
+        run_git: Callable[..., str],
+    ) -> None:
+        """削除の途中で残ったフォルダを、期限によらず次の削除で削除する（正常系）。"""
+        # 準備
+        root = git_repo(_FILES)
+        commit = run_git(root, "rev-parse", "HEAD").strip()
+        snapshots = tmp_path / "snapshots"
+        repo_dir = _repo_dir(snapshots, root)
+        left = _place(repo_dir / f"{'a' * 40}.0123.deleted.tmp")
+        writing = _place(repo_dir / f"{'b' * 40}.tmp")
+        store = SnapshotStore(snapshots, retention_days=7)
+        # 実行
+        exported = store.checkout(root, commit)
+        _wait_pruned(store)
+        # 検証
+>       assert not left.exists()
+E       AssertionError: assert not True
+E        +  where True = exists()
+E        +    where exists = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8436/test_snapshot_store_checkout_w21/snapshots/54aeef722a89/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.0123.deleted.tmp').exists
+
+tests/unit/project_index/features/history/test_snapshot.py:849: AssertionError
+________________ test_snapshot_store_checkout_when_rename_fails ________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8436/test_snapshot_store_checkout_w22')
+git_repo = <function git_repo.<locals>._create at 0x709d0e615380>
+run_git = <function run_git.<locals>._run at 0x709d0e615220>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x709d0e565470>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x709d0e658510>
+
+    def test_snapshot_store_checkout_when_rename_fails(
+        tmp_path: Path,
+        git_repo: Callable[..., Path],
+        run_git: Callable[..., str],
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """名前を変えられないフォルダを残し、警告して次へ進む（異常系）。"""
+        # 準備
+        root = git_repo(_FILES)
+        commit = run_git(root, "rev-parse", "HEAD").strip()
+        snapshots = tmp_path / "snapshots"
+        repo_dir = _repo_dir(snapshots, root)
+        locked = _place(repo_dir / ("a" * 40), age_days=8)
+        other = _place(repo_dir / ("b" * 40), age_days=8)
+        real = Path.rename
+    
+        def failing(self: Path, target: Path) -> Path:
+            # 片方のフォルダの場合のみ失敗する
+            if self == locked:
+                raise PermissionError(13, "Permission denied", str(self))
+            return real(self, target)
+    
+        monkeypatch.setattr(Path, "rename", failing)
+        store = SnapshotStore(snapshots, retention_days=7)
+        # 実行
+        with caplog.at_level(logging.WARNING, logger=snapshot_module.__name__):
+            exported = store.checkout(root, commit)
+            _wait_pruned(store)
+        # 検証
+>       assert _names(locked) == ["a.yaml"]
+               ^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/history/test_snapshot.py:884: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/project_index/features/history/test_snapshot.py:613: in _names
+    return sorted(item.name for item in folder.iterdir())
+                                        ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8436/test_snapshot_store_checkout_w22/snapshots/bf78e5d062ae/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')
+
+    def iterdir(self):
+        """Yield path objects of the directory contents.
+    
+        The children are yielded in arbitrary order, and the
+        special entries '.' and '..' are not included.
+        """
+        root_dir = str(self)
+>       with os.scandir(root_dir) as scandir_it:
+             ^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-shuhei2441/pytest-8436/test_snapshot_store_checkout_w22/snapshots/bf78e5d062ae/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/pathlib/__init__.py:836: FileNotFoundError
+____________ test_convert_service_convert_when_cleared_before_read _____________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8436/test_convert_service_convert_w11')
+make_converted_target = <function make_converted_target.<locals>._make at 0x709d0e616a30>
+make_document = <function make_document.<locals>._make at 0x709d0e617e20>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x709d0e75a890>
+
+    def test_convert_service_convert_when_cleared_before_read(
+        tmp_path: Path,
+        make_converted_target: Callable[..., Target],
+        make_document: Callable[..., Document],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """キャッシュを読み込む直前に削除されても、変換し直して返却する（正常系）。"""
+        # 準備
+        calls: list[list[str]] = []
+    
+        def fake_run_script(run: Sequence[str], **kwargs: object) -> ScriptResult:
+            calls.append(list(run))
+            return ScriptResult(stdout="# 変換した\n", stderr="")
+    
+        monkeypatch.setattr(service_module, "run_script_at", fake_run_script)
+        target = make_converted_target(
+            converter="c", converters=[ScriptEntry(id="c", run=["python3", "scripts/c.py"])]
+        )
+        service = _service(tmp_path, {})
+        document = make_document()
+        service.convert(target, document)
+        real = Path.read_text
+    
+        def interrupting(self: Path, encoding: str | None = None) -> str:
+            service.clear()
+            return real(self, encoding=encoding)
+    
+        monkeypatch.setattr(Path, "read_text", interrupting)
+        # 実行
+>       result = service.convert(target, document)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/convert/test_service.py:452: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/project_index/features/convert/service.py:130: in convert
+    produced = self._run_converter(target, document, table.converter)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/project_index/features/convert/service.py:86: in _run_converter
+    return cache.read_text(encoding="utf-8")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/unit/project_index/features/convert/test_service.py:448: in interrupting
+    return real(self, encoding=encoding)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/pathlib/__init__.py:787: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8436/test_convert_service_convert_w11/converted/af2bdbe1aa9b6ec1-f5ffa5c70e450d25af97283285431f57.md')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-shuhei2441/pytest-8436/test_convert_service_convert_w11/converted/af2bdbe1aa9b6ec1-f5ffa5c70e450d25af97283285431f57.md'
+
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/pathlib/__init__.py:771: FileNotFoundError
+____________ test_convert_service_convert_when_cleared_while_saving ____________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8436/test_convert_service_convert_w12')
+make_converted_target = <function make_converted_target.<locals>._make at 0x709d0e7bdbc0>
+make_document = <function make_document.<locals>._make at 0x709d0e7bdd20>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x709d0e759da0>
+
+    def test_convert_service_convert_when_cleared_while_saving(
+        tmp_path: Path,
+        make_converted_target: Callable[..., Target],
+        make_document: Callable[..., Document],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """キャッシュの保存中に全てのキャッシュを削除しても、変換の結果を返却する（正常系）。"""
+        # 準備
+        cleared: list[bool] = []
+    
+        def fake_run_script(run: Sequence[str], **kwargs: object) -> ScriptResult:
+            return ScriptResult(stdout="# 変換した\n", stderr="")
+    
+        monkeypatch.setattr(service_module, "run_script_at", fake_run_script)
+        target = make_converted_target(
+            converter="c", converters=[ScriptEntry(id="c", run=["python3", "scripts/c.py"])]
+        )
+        service = _service(tmp_path, {})
+        real = os.replace
+    
+        def interrupting(source: Path, destination: Path) -> None:
+            service.clear()
+            cleared.append(True)
+            real(source, destination)
+    
+        monkeypatch.setattr(os, "replace", interrupting)
+        # 実行
+>       result = service.convert(target, make_document())
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/convert/test_service.py:485: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/project_index/features/convert/service.py:130: in convert
+    produced = self._run_converter(target, document, table.converter)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/project_index/features/convert/service.py:116: in _run_converter
+    replace_file(cache, result.stdout)
+src/project_index/shared/files.py:52: in replace_file
+    os.replace(temp, path)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+source = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8436/test_convert_service_convert_w12/converted/.af2bdbe1aa9b6ec1-f5ffa5c70e450d25af97283285431f57.md.bq8tc1e5.tmp')
+destination = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8436/test_convert_service_convert_w12/converted/af2bdbe1aa9b6ec1-f5ffa5c70e450d25af97283285431f57.md')
+
+    def interrupting(source: Path, destination: Path) -> None:
+        service.clear()
+        cleared.append(True)
+>       real(source, destination)
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-shuhei2441/pytest-8436/test_convert_service_convert_w12/converted/.af2bdbe1aa9b6ec1-f5ffa5c70e450d25af97283285431f57.md.bq8tc1e5.tmp' -> '/tmp/pytest-of-shuhei2441/pytest-8436/test_convert_service_convert_w12/converted/af2bdbe1aa9b6ec1-f5ffa5c70e450d25af97283285431f57.md'
+
+tests/unit/project_index/features/convert/test_service.py:481: FileNotFoundError
+_________________ test_use_order_number_of_when_touched_again __________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8436/test_use_order_number_of_when_0')
+
+    def test_use_order_number_of_when_touched_again(tmp_path: Path) -> None:
+        """使用し直すたびに番号が増える（正常系）。"""
+        # 準備
+        a = tmp_path / "a"
+        b = tmp_path / "b"
+        order = UseOrder()
+        # 実行
+        order.touch(a)
+>       first = order.number_of(a)
+                ^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/shared/test_use_order.py:123: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <project_index.shared.use_order.UseOrder object at 0x709d0e7443b0>
+path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8436/test_use_order_number_of_when_0/a')
+
+    def number_of(self, path: Path) -> int | None:
+        """パスを最後に使用した際の番号を返却する（記録が無ければ `None`）。"""
+>       raise NotImplementedError
+E       NotImplementedError
+
+src/project_index/shared/use_order.py:39: NotImplementedError
+__________________ test_use_order_number_of_when_not_recorded __________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8436/test_use_order_number_of_when_1')
+
+    def test_use_order_number_of_when_not_recorded(tmp_path: Path) -> None:
+        """使用していないパスの番号は無い（正常系）。"""
+        # 準備
+        order = UseOrder()
+        # 実行
+>       result = order.number_of(tmp_path / "a")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/shared/test_use_order.py:137: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <project_index.shared.use_order.UseOrder object at 0x709d0e7450d0>
+path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8436/test_use_order_number_of_when_1/a')
+
+    def number_of(self, path: Path) -> int | None:
+        """パスを最後に使用した際の番号を返却する（記録が無ければ `None`）。"""
+>       raise NotImplementedError
+E       NotImplementedError
+
+src/project_index/shared/use_order.py:39: NotImplementedError
+___________________ test_use_order_number_of_when_forgotten ____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8436/test_use_order_number_of_when_2')
+
+    def test_use_order_number_of_when_forgotten(tmp_path: Path) -> None:
+        """記録から除いたパスの番号は無い（正常系）。"""
+        # 準備
+        a = tmp_path / "a"
+        order = UseOrder()
+        order.touch(a)
+        order.forget(a)
+        # 実行
+>       result = order.number_of(a)
+                 ^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/shared/test_use_order.py:150: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <project_index.shared.use_order.UseOrder object at 0x709d0e7459d0>
+path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8436/test_use_order_number_of_when_2/a')
+
+    def number_of(self, path: Path) -> int | None:
+        """パスを最後に使用した際の番号を返却する（記録が無ければ `None`）。"""
+>       raise NotImplementedError
+E       NotImplementedError
+
+src/project_index/shared/use_order.py:39: NotImplementedError
+=========================== short test summary info ============================
+FAILED tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_delete_fails
+FAILED tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_repo_dir_removed
+FAILED tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_pruned_before_use
+FAILED tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_selected_for_prune[keep]
+FAILED tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_selected_for_prune[retention_days]
+FAILED tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_selected_for_prune[max_bytes]
+FAILED tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_temp_selected_for_prune
+FAILED tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_pruned_after_export
+FAILED tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_deleted_folder_left
+FAILED tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_rename_fails
+FAILED tests/unit/project_index/features/convert/test_service.py::test_convert_service_convert_when_cleared_before_read
+FAILED tests/unit/project_index/features/convert/test_service.py::test_convert_service_convert_when_cleared_while_saving
+FAILED tests/unit/project_index/shared/test_use_order.py::test_use_order_number_of_when_touched_again
+FAILED tests/unit/project_index/shared/test_use_order.py::test_use_order_number_of_when_not_recorded
+FAILED tests/unit/project_index/shared/test_use_order.py::test_use_order_number_of_when_forgotten
+======================== 15 failed, 38 passed in 6.88s =========================
+終了コード: 1
+
+## 実装の前から pass した追加のテスト
+
+- test_snapshot_store_checkout_when_extract_fails: 作業ブランチに既にある振る舞い（src/project_index/features/history/snapshot.py の _prune_expired が期限を過ぎた .tmp を削除する。c924ccd8）。書き出し中の登録を追加した後も維持することを確認する

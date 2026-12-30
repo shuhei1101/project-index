@@ -81,9 +81,10 @@ class ConvertService:
         """`converters[]` のスクリプトで Markdown にする（`cache` の行はキャッシュがあればそれを使う）。"""
         entry = target.source.script("converters", converter)
         cache = self._cache_path(target, document, converter, entry.run) if entry.cache else None
-        if cache is not None and cache.is_file():
+        cached = _read_cache(cache) if cache is not None else None
+        if cache is not None and cached is not None:
             self._order.touch(cache)
-            return cache.read_text(encoding="utf-8")
+            return cached
         script = " ".join(entry.run)
         try:
             result = run_script_at(
@@ -133,13 +134,10 @@ class ConvertService:
         return Converted(markdown=produced)
 
     def clear(self) -> None:
-        """`cache_dir` のキャッシュを全て消す。"""
+        """`cache_dir` のキャッシュを全て消す（保存中の一時ファイルは残す）。"""
         self._order.clear()
-        if not self.cache_dir.is_dir():
-            return
-        for item in self.cache_dir.iterdir():
-            if item.is_file():
-                item.unlink(missing_ok=True)
+        for item in self.cache_dir.glob("*.md"):
+            item.unlink(missing_ok=True)
 
     def retain_sources(self, kept: Collection[str]) -> None:
         """指定した配信元以外の変換の結果のファイルを消す（保存中の一時ファイルは残す）。"""
@@ -151,6 +149,14 @@ class ConvertService:
             if item.name.partition("-")[0] not in prefixes:
                 item.unlink(missing_ok=True)
                 self._order.forget(item)
+
+
+def _read_cache(path: Path) -> str | None:
+    """キャッシュの内容を返却する（無いか、読み込む前に削除されたら `None`）。"""
+    try:
+        return path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return None
 
 
 def _source_prefix(source_id: str) -> str:
