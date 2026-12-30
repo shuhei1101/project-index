@@ -91,7 +91,7 @@ tasks:
     updated_at: '2026-12-30T10:04:23.670362+00:00'
   - process: 単体テスト作成
     status: todo
-    note: test_snapshot.py と test_service.py（convert）に、削除を割り込ませるテストを追加する
+    note: test_snapshot.py に要件の 1〜3、test_service.py（convert）に 4・5 の時点へ削除を割り込ませるテストを追加する。書き出し失敗時の登録の解除と、書き出し完了直後の保護も確認する
   - process: 実装
     status: todo
   - process: 結合テスト作成
