@@ -306,6 +306,8 @@ flows:
         description: なし
       - name: 入力
         description: '`worktree` に、`worktrees` に当たらない一時フォルダのパス'
+      - name: 入力（直コミットのみができる作業場所）
+        description: 2 回目は、`direct_commit.scope` に該当する `/local` を `cwd` にし、クローン本体の絶対パスを指定する
     flow: |-
       <!-- map: {"title": "異常系（ワークツリーに当たらない・WorktreeNotMatchedError）"} -->
 
@@ -316,11 +318,14 @@ flows:
 
         C->>T: worktree: 当たらないパス
         T-->>C: isError（渡したパスと worktrees の値）
+        C->>T: cwd: /local, worktree: クローン本体のパス
+        T-->>C: isError（指定したパスと worktrees の値）
       ```
 
       <!-- /map -->
     expected:
       - '`isError: true` で、渡したパスと sample の `worktrees` の値を返す'
+      - '2 回目も `isError: true` の `WorktreeNotMatchedError` で、クローン本体のパスと sample の `worktrees` の値を返却する'
     test: test_error_when_worktree_not_matched
   - name: 異常系（知らない項目・InvalidArgumentError）
     summary: スキーマに無い項目や型の合わない値を、直し方を添えて断る
@@ -2680,7 +2685,8 @@ constraints:
       `scope` に該当せず、端末の設定の `sources[].direct_commit` の呼べる作業場所（`scope` か `kinds` のどれかの glob）に `cwd` が該当するときは、
       `worktree` を省くと `direct_commit.branch` を指すワークツリーを参照する。
       `worktree` はコミットするブランチ（`direct_commit.branch` と `direct_commit.branches[]` に該当するブランチ）を指すワークツリーだけを受け、
-      それ以外のワークツリー・`ref`・クローン本体は `SourceNotReadableError` にする。
+      それ以外のワークツリーと `ref` は `SourceNotReadableError` にする。
+      `worktree` に指定した、絶対パスでない値・存在しないパス・`worktrees` に該当しないパス（クローン本体を含む）は、ほかの作業場所と同じく `WorktreeNotMatchedError` にする。
       返却する文書は種類で絞らない。直コミットできる種類が `kinds` の glob だけの作業場所も同じ。
   - item: 配列の中のオブジェクトのキー
     constraint: |-
