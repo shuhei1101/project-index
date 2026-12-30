@@ -162,11 +162,7 @@ def _read_texts(
     # 大きさの合計を、内容を読み込む前に確認する
     total = sum(item[1] for item in located if not isinstance(item, Violation))
     results = [
-        item
-        if isinstance(item, Violation)
-        else _too_large(path, total, max_bytes)
-        if total > max_bytes
-        else _read_text(path, item[0])
+        _load_text(path, item, total, max_bytes)
         for (path, _value), item in zip(found, located, strict=True)
     ]
     violations = [item for item in results if isinstance(item, Violation)]
@@ -223,6 +219,18 @@ def _locate(path: str, value: YamlObject | None, root: Path | None) -> tuple[Pat
     except OSError, ValueError:
         # パスに使えない文字・長すぎるパス・確認の間に消えたファイル
         return missing
+
+
+def _load_text(
+    path: str, located: tuple[Path, int] | Violation, total: int, max_bytes: int
+) -> str | Violation:
+    """確認を終えたファイル 1 件を読み込む。確認の違反と、大きさの合計の超過は、読み込まずに違反を返す。"""
+    if isinstance(located, Violation):
+        return located
+    if total > max_bytes:
+        return _too_large(path, total, max_bytes)
+    file, _size = located
+    return _read_text(path, file)
 
 
 def _read_text(path: str, file: Path) -> str | Violation:
