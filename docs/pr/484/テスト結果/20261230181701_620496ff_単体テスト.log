@@ -1,7 +1,7 @@
 GitHub Actions が利用制限中のため、手元で実行した。
 $ uv run --with-editable /home/shuhei2441/repo/observability/.claude/worktrees/develop pytest tests/unit/ -v
 ============================= test session starts ==============================
-platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpj6JgDc/bin/python
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpbIXAbX/bin/python
 cachedir: .pytest_cache
 rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-flaky-load-and-clock
 configfile: pyproject.toml
@@ -2750,5 +2750,5 @@ tests/unit/scripts/test_restart_check.py::test_planned_status_when_default_ref P
 tests/unit/test_conftest.py::test_write_files_when_same_size_and_mtime PASSED [ 99%]
 tests/unit/test_conftest.py::test_write_files_when_existing PASSED       [100%]
 
-======================= 2741 passed in 195.25s (0:03:15) =======================
+======================= 2741 passed in 238.82s (0:03:58) =======================
 終了コード: 0
