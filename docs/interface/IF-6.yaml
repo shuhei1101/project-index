@@ -4022,6 +4022,7 @@ flows:
         description: なし
       - name: 直コミットの配信元
         description: 異常系（直コミットで秘密の値を含む・ValidationFailedError）と同じ
+        notes: '`name` に `maxLength` を加えたスキーマを使用し、`scope.write` に直コミットを呼べる作業場所を加える'
       - name: 入力
         description: スキーマに違反する内容・YAML として読み込めない `content`・秘密の値を含む内容の `commit`
         notes: それぞれを `@file` と文字列で送信する。更新前の `expected_version` の `update` も同じく送信する
