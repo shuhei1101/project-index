@@ -3884,6 +3884,167 @@ flows:
       - 3 回目までの後に、クローン本体とワークツリー x のファイルが変わらず、`.claude/worktrees` の直下にフォルダが増えない
       - '4 回目は `applied: true` で、ワークツリー x の文書 1 を書き換える'
     test: test_error_when_worktree_path_invalid
+  - name: 正常系（文字列をファイルで指定する）
+    summary: '`@file` のファイルの内容を、同じ文字列を引数で指定した場合と同じ結果で書き込む'
+    setup:
+      - name: Mock
+        description: なし
+      - name: 本文のファイルを持つ種類
+        description: 正常系（本文のファイルを持つ文書を書く）と同じ行 `notes`
+      - name: 作業場所
+        description: sample の外部のフォルダ work と、その下の UTF-8 のファイル
+        notes: '`scope.write` に work を加える。内容は CRLF の行と末尾の改行を含む'
+      - name: 入力
+        description: '`@file` を持つ `create`・`update`・`replace`。同じ内容の文字列の操作をワークツリー y に送信する'
+        notes: '`data`・`set` の `@body` と入れ子の項目・`add_to`・`text_edits[].new`・`content`。相対と絶対のパス'
+    flow: |-
+      <!-- map: {"title": "正常系（文字列をファイルで指定する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_docs
+        participant W as 作業場所 work
+        participant WT as ワークツリー x
+
+        C->>T: operations: create・update・replace（値に @file）
+        T->>W: 場所と大きさを確認し、内容を読み込む
+        T->>T: 内容を文字列として操作に入れ、検査する
+        T->>WT: 書き込む
+        T-->>C: applied: true、version と差分
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`applied: true` で、`results` の `status`・`version`・`diff` が、文字列で指定したワークツリー y の結果と一致する'
+      - ワークツリー x の全てのファイルの内容が、ワークツリー y のファイルと 1 文字も違わない
+      - work のファイルは変わらない
+      - '`dry_run: true` で送信すると、差分を返却し、ファイルが変わらない'
+    test: test_normal_when_text_from_file
+  - name: 正常系（ファイルで指定した文字列を直コミットする）
+    summary: '`commit` と `@file` を同時に指定し、プッシュが 1 回断られても同じ内容をコミットする'
+    setup:
+      - name: Mock
+        description: なし
+      - name: 直コミットの配信元
+        description: 正常系（直コミットのプッシュが 1 回断られる）と同じ
+      - name: 入力
+        description: '`commit` と、`name` に `@file` を指定した `create`'
+        notes: ファイルは直コミットを呼べる作業場所に配置する。1 回目のプッシュを断る時点で内容を書き換える
+    flow: |-
+      <!-- map: {"title": "正常系（ファイルで指定した文字列を直コミットする）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_docs
+        participant WT as develop のワークツリー
+        participant R as リモート
+
+        C->>T: commit: message, operations: create（name に @file）
+        T->>T: ファイルの内容を読み込む
+        T->>WT: 書き込み、コミットする
+        T->>R: プッシュが 1 回断られる
+        T->>WT: 読み込み済みの内容で書き込み、コミットする
+        T->>R: プッシュする
+        T-->>C: applied: true、commit
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`applied: true` で、`commit.retried` が `true`'
+      - リモートの `develop` の文書の `name` が、呼び出した時点のファイルの内容と一致する
+    test: test_normal_when_text_from_file_committed
+  - name: 異常系（ファイルを読み込めない・InvalidArgumentError）
+    summary: 読み込みを許可しないファイルと読み込めないファイルを、内容を返却せずに拒否する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 作業場所
+        description: 正常系（文字列をファイルで指定する）と同じ work と、work と並ぶ secret.txt
+        notes: secret.txt は、ほかに無い識別用の文字列を持つ
+      - name: 読み込めないファイル
+        description: secret.txt を指すシンボリックリンク・フォルダ・UTF-8 でないファイル・上限を 1 バイト超えるファイル
+      - name: 入力
+        description: '合格する `update` と、`set.name` に `@file` を持つ `update` の 2 件。`atomic: false`'
+        notes: '`../secret.txt`・その絶対パス・無いファイル・上の 4 種類・`cwd` なしを 1 回ずつ送信する'
+    flow: |-
+      <!-- map: {"title": "異常系（ファイルを読み込めない・InvalidArgumentError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_docs
+
+        C->>T: operations: update 2 件（1 番目に読み込めない @file）
+        T->>T: ファイルの場所・種類・大きさ・文字コードを確認する
+        T-->>C: InvalidArgumentError（値のパス・原因・修正方法）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 'どの要求も `isError: true` の `InvalidArgumentError` で、違反の `path` が `operations[1].set.name` になる'
+      - 決まりが、要求ごとの原因（作業場所の外部・ファイルが無い・通常のファイルでない・UTF-8 でない・上限の超過・作業場所が無い）を示す
+      - 上限の超過の違反に、上限と合計の大きさがある
+      - どの応答にも、secret.txt の識別用の文字列が無い
+      - 0 番目の文書を含め、ワークツリーのファイルは変わらない
+    test: test_error_when_text_file_unreadable
+  - name: 異常系（ファイルでの指定の形式が誤っている・InvalidArgumentError）
+    summary: '`@file` のオブジェクトの形式の誤りと、指定できない引数を拒否する'
+    setup:
+      - name: Mock
+        description: なし
+      - name: 入力
+        description: '`@file` とほかのキーを持つ値・空の `@file`・`remove_from` と `text_edits[].old` の `@file`'
+        notes: 1 件ずつ送信する。空の `@file` を除き、パスは読み込めるファイルを指す
+    flow: |-
+      <!-- map: {"title": "異常系（ファイルでの指定の形式が誤っている・InvalidArgumentError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_docs
+
+        C->>T: operations: update（@file とほかのキーを持つ値）
+        T-->>C: InvalidArgumentError（値のパス・正しい形式）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '1〜3 回目は `isError: true` の `InvalidArgumentError` で、違反の `path` が値のパスになる'
+      - '4 回目は `isError: true` で、ツールの引数の検証が `old` を文字列でない値として返却する'
+      - ワークツリーのファイルは変わらない
+    test: test_error_when_text_file_malformed
+  - name: 異常系（ファイルの内容が検査に合格しない・ValidationFailedError）
+    summary: ファイルで指定した内容の違反を、同じ内容を文字列で指定した場合と同じエラーにする
+    setup:
+      - name: Mock
+        description: なし
+      - name: 直コミットの配信元
+        description: 異常系（直コミットで秘密の値を含む・ValidationFailedError）と同じ
+      - name: 入力
+        description: スキーマに違反する内容・YAML として読み込めない `content`・秘密の値を含む内容の `commit`
+        notes: それぞれを `@file` と文字列で送信する。更新前の `expected_version` の `update` も同じく送信する
+    flow: |-
+      <!-- map: {"title": "異常系（ファイルの内容が検査に合格しない・ValidationFailedError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_docs
+
+        C->>T: operations: update（@file の内容がスキーマに違反する）
+        T->>T: 内容を読み込み、検査する
+        T-->>C: ValidationFailedError（添字・項目のパス・決まり）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 検査の違反の 3 種類は `ValidationFailedError`、更新前の `expected_version` は `VersionMismatchError` になる
+      - どのエラーの本文も、文字列で指定した場合と一致する
+      - 秘密の値を含む要求の応答に、その値が無い
+      - ワークツリーとリモートは変わらない
+    test: test_error_when_text_file_content_invalid
 lead: 文書の作成・部分更新・置き換え・改名・複数の文書の文字列の一括置換を検査に合格させてから書き込む `write_docs` の入出力を定め、`write_docs` を修正するときに参照する。
 tags:
   - name: topic:文書
@@ -3897,6 +4058,7 @@ tags:
   - name: topic:id
   - name: action:改名
   - name: topic:sqlite
+  - name: topic:ファイル
 aliases:
   - 'write_docs'
 identifier: write_docs
@@ -3907,6 +4069,7 @@ permissions: |-
 idempotent: false
 side_effects: |-
   作業ツリー（Git 管理外の配信元はそのフォルダ）の文書の YAML と、`records`・`body_file` の行の文書の本文のファイルを作る・書き換える。
+  `@file` で指定したファイルを読み込む（書き換えない）。
   `generators[]` のスクリプトを流して生成物を書き出す。
   書き込んだ文書の解析結果を、状態のフォルダの解析結果の保存先へ登録する。
   Git 管理外の配信元では、`documents[].write_dates` が `false` の種類を除いてメタデータの `created`・`updated` を付ける。
@@ -4045,7 +4208,7 @@ request:
     description: 配列の項目から一致する要素を削除する。`x-key` を持つ配列は `x-key` の値でも要素を指す
     constraints: '`update` だけ。`x-key` を持つ配列で削除する要素が無い値は違反にする（制約「remove_from の x-key を持つ配列」）'
   - name: operations[].text_edits
-    type: 'list[{field: str, old: str, new: str, replace_all: bool}]'
+    type: 'list[{field: str, old: str, new: str | {"@file": str}, replace_all: bool}]'
     required: false
     default: なし
     location: argument
@@ -4087,7 +4250,7 @@ request:
     description: 会話キー（サブエージェント）
     constraints: フックが入れる
   - name: operations[].data.@body
-    type: str
+    type: 'str | {"@file": str}'
     required: false
     default: |-
       なし（`records`・`body_file` の行の `create` では、`data` の `body_file` の列が無いファイルを指せば必須。
@@ -4096,7 +4259,7 @@ request:
     description: 本文のファイルの内容
     constraints: '`records`・`body_file` の行の文書だけ。本文のファイルのパスは `data` の `body_file` の列に、管理用の YAML のフォルダからの相対で渡す'
   - name: operations[].set.@body
-    type: str
+    type: 'str | {"@file": str}'
     required: false
     default: なし（本文のファイルを変えない）
     location: argument
@@ -4188,7 +4351,7 @@ request:
     description: コミットしてプッシュするブランチ。この呼び出しだけ `direct_commit.branch` を上書きする
     constraints: '`direct_commit.branch` か、`direct_commit.branches[]` の名前・glob に該当するブランチ'
   - name: operations[].content
-    type: str
+    type: 'str | {"@file": str}'
     required: false
     default: なし（`data` で置き換える）
     location: argument
@@ -4196,6 +4359,15 @@ request:
     constraints: |-
       1 ファイル 1 文書の行の YAML の文書だけ。
       `replace` だけで、ほかの操作に指定するとツールの引数の検証のエラーになる。`data` と同時に指定できない（制約「本文の文字列の置き換え」）。
+  - name: '{文字列の値}.@file'
+    type: str
+    required: false
+    default: なし（文字列をそのまま指定する）
+    location: argument
+    description: '書き込む文字列を内容に持つファイルのパス。文字列の代わりに `{"@file": パス}` を指定する'
+    constraints: |-
+      `data`・`set`・`add_to` の中の文字列の値、`text_edits[].new`、`content` のみ（制約「文字列のファイルでの指定」）。
+      `cwd` からの相対パスか絶対パス（制約「@file のファイルの場所」）。
 request_example: |-
   ```json
   {
@@ -4333,6 +4505,10 @@ exceptions:
         - 種類の行の `paths` に当たらないか、`exclude[]` に当たるか、既にあるファイルを指す
           （`records` を持つ行の `create` は、既にあるファイルの代わりに無いファイルを指す）
         - `body_file` を持たない `records` の行の文書の `rename` に渡した
+      - `@file`
+        - `cwd` が無いか、作業場所の配下の通常のファイルを指さない（無いファイルを含む）
+        - ファイルが UTF-8 でないか、大きさの合計が上限を超える
+        - オブジェクトの形式が誤っているか、`remove_from` に指定した
       - 共通のキー
         - 共通のキーとその列名を同じ操作に両方渡した
         - `{配列}[].{項目}`・`{配列}[{真偽値のキー}].{項目}` の対応を持つキーに、名前（文字列）の配列でない値を渡した
@@ -4946,6 +5122,48 @@ constraints:
       `input` を省いた行と `input: document` の行、mdmark の点検の違反による再度の適用は、違反の数によらず 1 回で終わる。
       再度の適用も書き込みの期限の中で終える。
       `input: documents` の行は、全ての操作の合否が確定した後の状態で起動し、違反があった場合の扱いは制約「まとめての入力の検査」のとおり。
+  - item: 文字列のファイルでの指定
+    constraint: |-
+      次の値には、文字列の代わりに、キーが `@file` のみのオブジェクト `{"@file": ファイルのパス}` を指定できる。
+
+      - `data`・`set`・`add_to` の中の文字列の値（`@body`、入れ子の項目、配列の要素を含む）
+      - `text_edits[].new`
+      - `replace` の `content`
+
+      `data`・`set`・`add_to`・`remove_from` の中の次の値は、`InvalidArgumentError` にする。
+
+      - `@file` のほかにもキーを持つオブジェクト
+      - `@file` の値が空か、文字列でないオブジェクト
+      - `remove_from` の中の `@file`
+
+      `text_edits[].old` など、ほかの引数に指定するとツールの引数の検証のエラーになる。
+  - item: '@file のファイルの場所'
+    constraint: |-
+      `cwd` からの相対パスと絶対パスを受け付ける。`~` は展開しない。
+      `cwd` とファイルのパスの両方で `..` とシンボリックリンクを解決する。
+      解決したファイルが、`cwd` の配下にある通常のファイルの場合のみ読み込む。
+      `cwd` の無い呼び出しでは指定できない。
+
+      サーバーの権限で読み込み、内容が差分の応答とコミットに入るため、セッションの作業場所に限定する。
+  - item: '@file の読み込み'
+    constraint: |-
+      `operations` の件数と `op` ごとの必須のキーの確認の後、配信元の判定と排他の前に読み込む。
+      呼び出しごとに 1 回読み込み、直コミットのプッシュの再試行でも読み込み済みの文字列を使用する。
+      内容は UTF-8 の文字列とし、改行と末尾の改行を変換しない。
+
+      読み込んだ文字列に置き換えた後は、引数の文字列で指定した場合と同じ処理にする。
+      検査・違反のパス・`expected_version`・排他・直コミット・`dry_run`・差分の応答を含む。
+
+      1 件でも読み込めなければ、`atomic: false` でも操作を 1 つも適用せずに `InvalidArgumentError` を返却する。
+      違反は、読み込めない全ての値のパス（`operations[0].set.@body` など）・原因・修正方法を持つ。
+      ファイルの内容は含めない。
+  - item: '@file の大きさの上限'
+    constraint: |-
+      1 回の呼び出しで指定した全ての `@file` のファイルの合計を、3 MiB（3,145,728 バイト）までにする。
+      引数の文字列で書き込める量（要求の本文の上限 4 MiB）を超えない値にする。
+
+      内容を読み込む前に大きさを確認する。同じファイルを 2 か所で指定した場合は 2 回分を数える。
+      違反は、上限と合計の大きさを持つ。
 refs:
   - to: SC-7
     item: scenarios[正常シナリオ]
@@ -4958,5 +5176,9 @@ refs:
   - to: SC-15
     type: references
     when: '`commit` の入出力やフローを変えるときに、シナリオ『手元のセッションが直コミットで登録する』の対応する流れと期待値を確認する。'
+  - to: LIB-2
+    item: limitations[要求の本文の大きさ]
+    type: references
+    when: '`@file` の大きさの上限を変える際に、引数の文字列で書き込める量の上限を確認する。'
 test_file: tests/integration/server/test_write_docs.py
 visibility: internal
