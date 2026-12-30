@@ -228,6 +228,30 @@ flows:
       - '`counts` のその `auto` が 3'
       - '`warnings` が空'
     test: test_normal_when_group_by_folder
+  - name: 異常系（path が絶対パスでない・InvalidArgumentError）
+    summary: 絶対パスでない `path` を、サーバーの作業場所を基準に解決せずに拒否する
+    setup:
+      - name: サーバー
+        description: sample のフォルダを作業場所にして動かす
+      - name: 入力
+        description: '`path` に `.`、タブの `add` 1 件'
+    flow: |-
+      <!-- map: {"title": "異常系（path が絶対パスでない・InvalidArgumentError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_nav
+
+        C->>T: path: 絶対パスでない値
+        T-->>C: isError（path、絶対パスで指定すること）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`isError: true` の `InvalidArgumentError` で、違反の `path` が `path`、理由が指定した値と絶対パスで指定することを示す'
+      - sample の `project-index.yaml` は書き換わらない
+    test: test_error_when_path_not_absolute
 lead: 配信元の `project-index.yaml` の `nav` だけを書き換える管理の MCP の `write_nav` の入出力を定め、`write_nav` を修正するときに参照する。
 tags:
   - name: topic:ナビゲーション
@@ -250,6 +274,7 @@ request:
     required: true
     location: argument
     description: 配信元のフォルダか、その `project-index.yaml` の絶対パス（作業中はワークツリー）
+    constraints: 絶対パスのみ。`~` で始まる値は絶対パスとして扱わない
   - name: operations
     type: list[NavOperation]
     required: true
@@ -324,6 +349,7 @@ exceptions:
       `update`・`remove` で指したタブ・group が無い、`item` が group でない項目（`auto`・`page`）に当たる、
       `add` で同じ名前のタブ・group がある、`add`・`update` で `value` が無い、端末の設定の `sources[].config` で `path` より後に重ねた設定の YAML が `nav` を持つ。
       `isError: true` で今のタブ・group の名前の一覧を添え、ファイルを書き換えない。重ねた設定の YAML が `nav` を持つときはそのファイルのパスを添える。
+      `path` が絶対パスでないときも同じエラーで、指定した値と、絶対パスで指定することを添える。
   - name: ConfigNotFoundError
     condition: |-
       `path` に `project-index.yaml` が無い。

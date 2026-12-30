@@ -2037,6 +2037,38 @@ flows:
       - 合図の後の同じ呼び出しが sample の文書を返却する
       - sample の行の読み込みは 1 回のみ（待ちの上限を過ぎても読み込みを始め直さない）
     test: test_error_when_source_loading
+  - name: 異常系（worktree が絶対パスでない・存在しない・WorktreeNotMatchedError）
+    summary: 絶対パスでない `worktree` と存在しない `worktree` を、ほかのワークツリーに読み替えずに拒否する
+    setup:
+      - name: サーバー
+        description: sample のワークツリー x（`.claude/worktrees/x`）を作業場所にして動かす
+      - name: 配信元
+        description: '`direct_commit.scope` に `/local` を加えた sample'
+        notes: '`/local` は `scope` に該当しない'
+      - name: 入力（絶対パスでない値）
+        description: 1 回目は `worktree` に `bug/foo`、2 回目は `~/x`
+      - name: 入力（存在しない絶対パス）
+        description: 3 回目は x の中のパス、4 回目は `.claude/worktrees` の直下のパス
+      - name: 入力（直コミットのみができる作業場所）
+        description: 5・6 回目は `cwd` を `/local` にして、1・3 回目と同じ `worktree`
+    flow: |-
+      <!-- map: {"title": "異常系（worktree が絶対パスでない・存在しない・WorktreeNotMatchedError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as search_docs
+
+        C->>T: worktree: 絶対パスでない値
+        T-->>C: isError（絶対パスでないこと、絶対パスで指定すること）
+        C->>T: worktree: 存在しない絶対パス
+        T-->>C: isError（存在しないこと、絶対パスで指定すること）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '6 回とも `isError: true` の `WorktreeNotMatchedError` で、指定した値・該当しなかった条件・絶対パスで指定することを返却し、ワークツリー x の文書を返却しない'
+    test: test_error_when_worktree_path_invalid
 lead: '条件に該当する文書の取得・一覧・件数・集計を返却する `search_docs` の入出力を定め、`search_docs` を修正するときに参照する。'
 tags:
   - name: topic:クエリ
@@ -2098,7 +2130,7 @@ request:
     default: なし（`cwd` がワークツリーの中ならそのワークツリー）
     location: argument
     description: 読むワークツリーのパス
-    constraints: 配信元の設定の `worktrees` に当たるパスだけ
+    constraints: 配信元の設定の `worktrees` に該当する、存在する絶対パスのみ。`~` で始まる値は絶対パスとして扱わない
   - name: filter
     type: Group | Condition
     required: false
@@ -2505,8 +2537,8 @@ exceptions:
       違反したキーのパスと理由を添える。
   - name: WorktreeNotMatchedError
     condition: |-
-      `worktree` が配信元の `worktrees` に当たらない。
-      渡したパスと `worktrees` の値を添える。
+      `worktree` が絶対パスでない、存在しない、または配信元の `worktrees` に該当しない。
+      指定したパス・該当しなかった条件・`worktrees` の値と、`describe(source)` が返却する `worktrees[].path` の絶対パスで指定することを添える。
   - name: InvalidArgumentError
     condition: |-
       - 知らない項目・型の合わない値を条件・並べ替え・`group_by` に渡した

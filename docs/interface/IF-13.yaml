@@ -196,6 +196,7 @@ request:
     required: true
     location: argument
     description: 配信元のフォルダか、その `project-index.yaml` の絶対パス
+    constraints: 絶対パスのみ。`~` で始まる値は絶対パスとして扱わない
   - name: file
     type: str
     required: true
@@ -256,6 +257,10 @@ exceptions:
     condition: |-
       配信元の読み込みが、端末の設定の `timeouts.admin_mcp_source_load_sec` までに終了しなかった。
       `isError: true`。添える内容は [起動](id:IF-15) の `SourceLoadingError` と同じ。
+  - name: InvalidArgumentError
+    condition: |-
+      `path` が絶対パスでない。
+      添える内容は [配信元の検査](id:IF-12) と同じ。共通の処理で確認するため、結合テストも配信元の検査が持つ。
 constraints:
   - item: 注釈
     constraint: '`readOnlyHint: true`'
