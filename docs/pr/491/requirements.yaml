@@ -32,10 +32,6 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-30T18:27:40.284635+00:00'
-  - page: docs/mcp-server/MCP-1.yaml
-    new: false
-    change: ファイルのパスで指定する文字列の基準のフォルダと、許可する場所を追記する
-    status: todo
   - page: content/prompts/mcp/project-index/tools/write-docs.yaml
     new: false
     change: ファイルのパスで指定する使用方法と、多数の箇所を書き換える場合は完成した全文のファイルで本文全体を置き換えることを追記する

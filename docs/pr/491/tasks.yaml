@@ -55,8 +55,11 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T18:27:42.500845+00:00'
   - process: エージェント・MCP サーバー設計
-    status: todo
-    note: write_docs の説明文の YAML と MCP-1
+    status: skipped
+    note: 対象外
+    reason: ツールの追加・削除と接続の変更が無く、引数は IF-6 が定めるため、MCP-1 は今の記載で要件を満たす。説明文はサーバーごとの YAML（content/prompts/mcp/project-index.yaml）が無く、ツールごとのファイルにあるため、実装の工程で修正する
+    updated_by: planner
+    updated_at: '2026-12-30T18:36:33.998306+00:00'
   - process: エージェントフロー・LLM 呼び出し設計
     status: skipped
     reason: エージェントフローと LLM 呼び出しを変えないため対象外
@@ -78,7 +81,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T18:07:10.822227+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    note: 機能の依存と分割は変えない。ファイルを受ける操作のモデルと、ファイルを内容の文字列に置き換える関数の定義のみのコードを作成する
+    updated_by: planner
+    updated_at: '2026-12-30T18:36:33.998306+00:00'
   - process: ドキュメント修正
     status: todo
     note: guide-document-write
@@ -86,5 +92,6 @@ tasks:
     status: todo
   - process: 実装
     status: todo
+    note: write_docs の説明文（content/prompts/mcp/project-index/tools/write-docs.yaml）の修正を含む
   - process: 結合テスト作成
     status: todo
