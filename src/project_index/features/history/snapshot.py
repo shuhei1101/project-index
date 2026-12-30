@@ -264,11 +264,10 @@ class SnapshotStore:
             if not self.dir.is_dir():
                 return
             repos = collect_repos(self.dir)
-            tally = PruneTally(
-                numbers={
-                    c: self._order.number_of(c) for commits, _ in repos.values() for c in commits
-                }
-            )
+            numbers = {
+                c: self._order.number_of(c) for commits, _ in repos.values() for c in commits
+            }
+            tally = PruneTally(numbers=numbers)
             # 前の削除の途中で残ったフォルダは、上限によらず削除する
             for _, temps in repos.values():
                 for folder in [f for f in temps if f.name.endswith(DELETED_SUFFIX)]:
@@ -321,6 +320,9 @@ class SnapshotStore:
                 return None
             try:
                 folder.rename(retired)
+            except FileNotFoundError:
+                # 候補の `{commit}.tmp` が、書き出しの完了で名前を変えて無くなった
+                return None
             except OSError as error:
                 logger.warning("リビジョンの書き出しを削除できなかった（%s・%s）", folder, error)
                 return None
