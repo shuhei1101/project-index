@@ -3268,3 +3268,9 @@ files:
   tags:
   - topic:pr
   - pr:487
+- path: 489/README.md
+  name: 'PR #489 目次と概要'
+  description: 'PR #489「#468 の反映作業のスクリプトの修正」の目次と概要を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:489
