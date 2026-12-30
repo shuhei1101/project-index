@@ -33,6 +33,11 @@ def find_worktree(source: ServedSource, path: Path) -> Path | None:
     return None
 
 
+def resolve_worktree_argument(source: ServedSource, worktree: str) -> Path:
+    """引数の `worktree` を検証し、該当する配信元のワークツリーを返す。"""
+    raise NotImplementedError
+
+
 def base_of(source: ServedSource, worktree: Path | None) -> Path:
     """文書の相対パスを解くフォルダ（ワークツリーでは、リポジトリからの相対位置をつなぐ）。"""
     if worktree is None:

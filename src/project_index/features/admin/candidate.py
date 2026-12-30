@@ -40,6 +40,11 @@ def find_config_file(root: Path) -> Path:
     return file
 
 
+def resolve_path_argument(path: str) -> Path:
+    """引数の `path` が絶対パスであることを検証し、正規化したパスを返す。"""
+    raise NotImplementedError
+
+
 def load_candidate(
     path: str,
     *,
