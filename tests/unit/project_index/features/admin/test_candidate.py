@@ -113,6 +113,7 @@ def test_resolve_path_argument(tmp_path: Path) -> None:
     [
         pytest.param("docs", id="relative"),
         pytest.param("~/sample", id="home"),
+        pytest.param("~nouser_zz/sample", id="unknown-user-home"),
         pytest.param("", id="empty"),
     ],
 )

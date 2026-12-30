@@ -406,6 +406,9 @@ def test_wait_target() -> None:
         SearchRequest(source=["a", "*"]),
         DescribeRequest(outside_scope=True),
         WriteRequest(cwd="/w/a", operations=[]),
+        WriteRequest(worktree="/w/x", cwd="/w/a", operations=[]),
+        WriteRequest(worktree="bug/foo", cwd="/w/a", operations=[]),
+        WriteRequest(worktree="~nouser_zz/x", cwd="/w/a", operations=[]),
         DescribeRequest(),
     ]
     # 実行
@@ -415,6 +418,9 @@ def test_wait_target() -> None:
         {"ids": ["a"]},
         {"every": True},
         {"every": True},
+        {"cwd": "/w/a"},
+        {"cwd": "/w/x"},
+        {"cwd": "/w/a"},
         {"cwd": "/w/a"},
         {},
     ]

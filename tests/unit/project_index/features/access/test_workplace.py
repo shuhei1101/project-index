@@ -358,6 +358,7 @@ def test_resolve_worktree_argument(worktree: str, cloned: ServedSource) -> None:
     [
         pytest.param("docs", "絶対パスではありません", id="relative"),
         pytest.param("~/x", "絶対パスではありません", id="home"),
+        pytest.param("~nouser_zz/x", "絶対パスではありません", id="unknown-user-home"),
         pytest.param("", "絶対パスではありません", id="empty"),
         pytest.param("{root}/.claude/worktrees/x/nope", "存在しません", id="missing-in-worktree"),
         pytest.param("{root}/.claude/worktrees/none", "存在しません", id="missing-worktree"),
