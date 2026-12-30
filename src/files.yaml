@@ -2090,6 +2090,17 @@ files:
     type: see_also
   - to: MOD-479-3
     type: see_also
+- path: project_index/migrations/settings/2/steps.yaml
+  name: 端末の設定のバージョン 2 への移し替えの手順
+  description: 最上位の時間の上限の 3 つのキーの `timeouts` への移動を受け持ち、`project-index migrate` の端末の設定の手順を修正するときに参照する。
+  tags:
+  - topic:設定の移し替え
+  - action:移行
+  related:
+  - to: IF-16
+    type: see_also
+  - to: MOD-479-3
+    type: see_also
 - path: project_index/schemas/aliases.schema.yaml
   name: alias-inject から取り込んだエイリアスのキーのスキーマ
   description: '`alias_type` を持つ行の文書のエイリアスのキーを検証するスキーマを受け持ち、取り込んだスキーマを更新するときに参照する。'

@@ -639,166 +639,51 @@ nav:
             - auto: {document: interface}
         - group: モジュール構成
           items:
-            - group: パッケージ
+            - group: 全体
               items:
-                - auto:
-                    document: module
-                    filter: {field: tags, op: eq, values: ['scope:パッケージ']}
-            - group: 入口
+                - page: module/MOD-1
+                - page: module/MOD-107
+                - page: module/MOD-120
+                - page: module/MOD-108
+                - page: module/MOD-2
+            - group: 設定と配信元
               items:
-                - auto:
-                    document: module
-                    filter: {field: tags, op: eq, values: ['scope:入口']}
-            - group: 起動
+                - page: module/MOD-118
+                - page: module/MOD-479-3
+                - page: module/MOD-121
+                - page: module/MOD-117
+            - group: 文書の読み込みと検査
               items:
-                - auto:
-                    document: module
-                    filter: {field: tags, op: eq, values: ['scope:起動']}
-            - group: 端末の設定
+                - page: module/MOD-113
+                - page: module/MOD-115
+                - page: module/MOD-109
+                - page: module/MOD-105
+                - page: module/MOD-479-4
+                - page: module/MOD-356-38
+                - page: module/MOD-111
+                - page: module/MOD-106
+            - group: 文書の操作
               items:
-                - auto:
-                    document: module
-                    filter: {field: tags, op: eq, values: ['scope:端末の設定']}
-            - group: 配信元
+                - page: module/MOD-119
+                - page: module/MOD-116
+                - page: module/MOD-122
+                - page: module/MOD-110
+                - page: module/MOD-114
+                - page: module/MOD-479-1
+            - group: 配信元の登録の補助
               items:
-                - auto:
-                    document: module
-                    filter: {field: tags, op: eq, values: ['scope:配信元']}
-            - group: 権限と作業場所
+                - page: module/MOD-106-1
+                - page: module/MOD-106-2
+                - page: module/MOD-113-1
+                - page: module/MOD-113-4
+            - group: API と管理
               items:
-                - auto:
-                    document: module
-                    filter: {field: tags, op: eq, values: ['scope:権限と作業場所']}
-            - group: 文書のストア
-              items:
-                - auto:
-                    document: module
-                    filter: {field: tags, op: eq, values: ['scope:文書のストア']}
-            - group: 検索
-              items:
-                - auto:
-                    document: module
-                    filter: {field: tags, op: eq, values: ['scope:検索']}
-            - group: 関連
-              items:
-                - auto:
-                    document: module
-                    filter: {field: tags, op: eq, values: ['scope:関連']}
-            - group: 変更
-              items:
-                - auto:
-                    document: module
-                    filter: {field: tags, op: eq, values: ['scope:変更']}
-            - group: 説明
-              items:
-                - auto:
-                    document: module
-                    filter: {field: tags, op: eq, values: ['scope:説明']}
-            - group: 書き込み
-              items:
-                - auto:
-                    document: module
-                    filter: {field: tags, op: eq, values: ['scope:書き込み']}
-            - group: 書き込みの後の通知
-              items:
-                - auto:
-                    document: module
-                    filter: {field: tags, op: eq, values: ['scope:書き込みの後の通知']}
-            - group: 検査
-              items:
-                - auto:
-                    document: module
-                    filter: {field: tags, op: eq, values: ['scope:検査']}
-            - group: 変換
-              items:
-                - auto:
-                    document: module
-                    filter: {field: tags, op: eq, values: ['scope:変換']}
-            - group: スクリプトの実行
-              items:
-                - auto:
-                    document: module
-                    filter: {field: tags, op: eq, values: ['scope:スクリプトの実行']}
-            - group: プロンプトの文書の変換
-              items:
-                - auto:
-                    document: module
-                    filter: {field: tags, op: eq, values: ['scope:プロンプトの文書の変換']}
-            - group: 履歴
-              items:
-                - auto:
-                    document: module
-                    filter: {field: tags, op: eq, values: ['scope:履歴']}
-            - group: 会話の記録
-              items:
-                - auto:
-                    document: module
-                    filter: {field: tags, op: eq, values: ['scope:会話の記録']}
-            - group: セッションの開始
-              items:
-                - auto:
-                    document: module
-                    filter: {field: tags, op: eq, values: ['scope:セッションの開始']}
-            - group: 文書のMCP
-              items:
-                - auto:
-                    document: module
-                    filter: {field: tags, op: eq, values: ['scope:文書のMCP']}
-            - group: 管理
-              items:
-                - auto:
-                    document: module
-                    filter: {field: tags, op: eq, values: ['scope:管理']}
-            - group: 再起動と更新
-              items:
-                - auto:
-                    document: module
-                    filter: {field: tags, op: eq, values: ['scope:再起動と更新']}
-            - group: 設定の移し替え
-              items:
-                - auto:
-                    document: module
-                    filter: {field: tags, op: eq, values: ['scope:設定の移し替え']}
-            - group: 読み取り API
-              items:
-                - auto:
-                    document: module
-                    filter: {field: tags, op: eq, values: ['scope:読み取り API']}
-            - group: アウトライン
-              items:
-                - auto:
-                    document: module
-                    filter: {field: tags, op: eq, values: ['scope:アウトライン']}
-            - group: 確認の時点
-              items:
-                - auto:
-                    document: module
-                    filter: {field: tags, op: eq, values: ['scope:確認の時点']}
-            - group: 本文のリンク
-              items:
-                - auto:
-                    document: module
-                    filter: {field: tags, op: eq, values: ['scope:本文のリンク']}
-            - group: メタデータの偏り
-              items:
-                - auto:
-                    document: module
-                    filter: {field: tags, op: eq, values: ['scope:メタデータの偏り']}
-            - group: 共通
-              items:
-                - auto:
-                    document: module
-                    filter: {field: tags, op: eq, values: ['scope:共通']}
-            - group: プラグイン
-              items:
-                - auto:
-                    document: module
-                    filter: {field: tags, op: eq, values: ['scope:プラグイン']}
-            - group: 変換のスクリプト
-              items:
-                - auto:
-                    document: module
-                    filter: {field: tags, op: eq, values: ['scope:変換のスクリプト']}
+                - page: module/MOD-112
+                - page: module/MOD-127
+                - page: module/MOD-352-8
+                - page: module/MOD-479-2
+                - page: module/MOD-479-5
+            - auto: {document: module}
         - group: MCP サーバー
           items:
             - auto: {document: mcp_server}

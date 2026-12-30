@@ -7,10 +7,8 @@ tags:
   - name: scope:パッケージ
 notes:
   分類: |-
-    1 つの分類を、`docs/module/` の設計書 1 件にする。
-    どの分類に属するかは、設計書のタグ `scope:{分類}` を 1 つのみ付けて表す。
-    `project-index.yaml` の `nav` の「モジュール構成」のグループは、このタグで設計書を並べる。
-    単体テスト `tests/unit/project_index/test_module_docs.py` が、タグの過不足と、`nav` のグループとの食い違いを確認する。
+    1 つの分類を、`docs/module/` の設計書 1 件にし、設計書のタグ `scope:{分類}` を付ける。
+    分類を追加したら、`project-index.yaml` の `nav` の「モジュール構成」で、意味の合うグループにページを追加する。
   依存の向き: |-
     `pyproject.toml` の import-linter の契約で、上の層から下の層への import だけを許可する（`TYPE_CHECKING` の中の import は対象外）。
 

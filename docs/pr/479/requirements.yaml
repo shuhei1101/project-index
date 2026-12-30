@@ -1,84 +1,134 @@
 docs:
   - page: project-index.yaml
     new: false
-    change: 設計書のスキーマの ref を v17.0.0 に変更し、nav の「管理の操作」のグループを削除する
-    status: todo
+    change: 設計書のスキーマの ref を v17.0.0 に変更し、nav のモジュール構成を意味のまとまりの 6 グループに再編する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:35:59.682584+00:00'
   - page: docs/module
     new: false
     change: ファイル単位の設計書 257 件を削除し、分類の設計書 27 件と目次を変更後のスキーマに合わせ、分類の設計書 5 件を新規作成する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:35:59.682584+00:00'
   - page: docs/interface
     new: false
     change: 廃止された項目・長文・文字数の超過を修正し、モジュール構成への参照を削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:35:59.682584+00:00'
   - page: docs/scenario
     new: false
     change: 文字数の超過と長文を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:35:59.682584+00:00'
   - page: docs/config/CFG-1.yaml
     new: false
     change: default と廃止された項目を削除し、settings[].file を files[].file と一致させ、長文と削除した設計書への参照を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:35:59.682584+00:00'
   - page: docs/nonfunctional/NFR-1.yaml
     new: false
     change: 変更後のスキーマの違反を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:35:59.682584+00:00'
   - page: docs/library
     new: false
     change: 変更後のスキーマの違反を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:35:59.682584+00:00'
   - page: docs/agent-flow
     new: false
     change: 変更後のスキーマの違反を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:35:59.682584+00:00'
   - page: docs/architecture/ARCH-1.yaml
     new: false
     change: 変更後のスキーマの違反を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:35:59.682584+00:00'
   - page: docs/data
     new: false
     change: 変更後のスキーマの違反を修正する（違反がある文書のみ）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:35:59.682584+00:00'
   - page: docs/er/ER-422-1.yaml
     new: false
     change: 変更後のスキーマの違反を修正する（違反がある場合のみ）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:35:59.682584+00:00'
   - page: docs/mcp-server
     new: false
     change: 変更後のスキーマの違反を修正する（違反がある文書のみ）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:35:59.682584+00:00'
   - page: docs/test-procedure/TP-1.yaml
     new: false
     change: 変更後のスキーマの違反を修正する（違反がある場合のみ）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:35:59.682584+00:00'
   - page: docs/dev-command/CMD-1.yaml
     new: false
     change: 削除した設計書を指す refs を修正し、変更後のスキーマに合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:35:59.682584+00:00'
   - page: docs/layout/LAY-73-1.yaml
     new: false
     change: ファイル単位の設計書の説明とファイル名の規則を削除し、変更後のスキーマに合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:35:59.682584+00:00'
   - page: src/files.yaml
     new: false
     change: implements の参照先を分類の設計書へ変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:35:59.682584+00:00'
   - page: plugins/project-index/files.yaml
     new: false
     change: 削除した設計書を指す関連を分類の設計書へ変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:35:59.682584+00:00'
   - page: schemas/files.yaml
     new: false
     change: 削除した設計書を指す関連を分類の設計書へ変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:35:59.682584+00:00'
   - page: files.yaml
     new: false
     change: scripts のファイルの関連を、新規作成する分類の設計書へ変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:35:59.682584+00:00'
   - page: tests/files.yaml
     new: false
     change: テストの説明と関連を、照合の削除に合わせる
     status: todo
+  - page: docs/glossary/GLO-1.yaml
+    new: false
+    change: 用語の説明を、変更後のスキーマの上限に合わせて要約する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:35:59.682584+00:00'
+  - page: docs/guide/配信元/guide-source-sqlite.yaml
+    new: false
+    change: CFG-1 の補足から移した、JSON 列の構造の参照先を修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:35:59.682584+00:00'
 scope_out:
   - item: project-index 以外のリポジトリの移行
     reason: リポジトリごとに起票済みで、本件では扱わない
