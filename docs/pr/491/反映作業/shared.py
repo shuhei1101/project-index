@@ -139,7 +139,8 @@ def _call_docs(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
 def probe_version() -> str:
     """確認の対象の文書の今のバージョンを 1 回取得する。"""
     condition = {"field": "id", "op": "eq", "values": [PROBE_DOC]}
-    result = _call_docs("search_docs", {"filter": condition})
+    # 既定の Markdown の応答は structuredContent を持たない
+    result = _call_docs("search_docs", {"filter": condition, "format": "json"})
     return result["structuredContent"]["items"][0]["values"]["version"]
 
 
