@@ -99,5 +99,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T11:46:34.468891+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
     note: 文書の MCP の読み取り・書き込み・直コミットのみを許可した作業場所からの読み取りと、管理の MCP の path の異常系を追加し、ファイルが変わらないことを確認する
+    updated_by: planner
+    updated_at: '2026-12-30T12:05:21.323916+00:00'
