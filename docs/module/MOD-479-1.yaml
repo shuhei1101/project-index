@@ -5,7 +5,7 @@ lead: 書き込んだファイルが管理用の YAML の範囲にあるかを�
 tags:
   - name: topic:通知
     main: true
-  - name: topic:管理用の YAML
+  - name: topic:メタデータ
   - name: action:判定
   - name: scope:書き込みの後の通知
 diagrams:
