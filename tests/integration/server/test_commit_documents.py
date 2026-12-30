@@ -925,6 +925,39 @@ def test_error_when_replace_content_unparseable(
     ]
 
 
+def test_error_when_text_from_file(
+    make_direct_commit_source: Callable[..., DirectCommitSource],
+    make_server: Callable[..., ServerEnv],
+    run_git: Callable[..., str],
+) -> None:
+    """文字列の代わりのファイルの指定を 400 で断り、ファイルを読み込まない（異常系）。"""
+    # 準備
+    direct = make_direct_commit_source(files=NOTES, write_api_kinds=["note"])
+    env = make_server(direct.spec)
+    file = direct.local / "n1.yaml"
+    file.write_text("id: n1\nname: outside-marker-7f3a\n", encoding="utf-8")
+    body = {
+        "writes": [
+            {
+                "op": "replace",
+                "id": "n1",
+                "expected_version": _version(direct.develop / "notes" / "n1.yaml"),
+                "content": {"@file": str(file)},
+            }
+        ],
+        "message": "docs: n1 をファイルの内容で置き換える",
+    }
+    before = _git_state(direct, run_git)
+    # 実行
+    response = env.client.post(URL, json=body)
+    # 検証
+    data = _json(response)
+    assert response.status_code == 400, data
+    assert any("content" in str(item["path"]) for item in objects(data["errors"]))
+    assert "outside-marker-7f3a" not in response.text
+    assert _git_state(direct, run_git) == before
+
+
 # 書き込みの API の 1 回の操作の件数の上限の ID
 BULK_IDS = [f"bulk-{index:04}" for index in range(1000)]
 BULK_PATHS = [f"notes/{doc_id}.yaml" for doc_id in BULK_IDS]
