@@ -47,6 +47,21 @@ def sample(make_served_source: Callable[..., ServedSource]) -> ServedSource:
     )
 
 
+@pytest.fixture
+def cloned(tmp_path: Path, make_served_source: Callable[..., ServedSource]) -> ServedSource:
+    """実在するワークツリー x（中に `docs`）を持つ Git の配信元 sample を返す。"""
+    (tmp_path / ".claude" / "worktrees" / "x" / "docs").mkdir(parents=True)
+    return make_served_source(
+        id="sample",
+        root=tmp_path,
+        config_files=[tmp_path / "project-index.yaml"],
+        is_git=True,
+        repo_root=tmp_path,
+        scope_write=[str(tmp_path)],
+        worktree_globs=[str(tmp_path / ".claude" / "worktrees" / "*")],
+    )
+
+
 def test_resolve_read_targets(
     sample: ServedSource, make_registry: Callable[..., FakeRegistry]
 ) -> None:
@@ -193,6 +208,7 @@ def test_resolve_read_targets_when_reload_disabled(
 
 
 def test_resolve_read_targets_when_worktree_reloads_config(
+    tmp_path: Path,
     make_served_source: Callable[..., ServedSource],
     make_source_config: Callable[..., SourceConfig],
     make_registry: Callable[..., FakeRegistry],
@@ -200,13 +216,15 @@ def test_resolve_read_targets_when_worktree_reloads_config(
 ) -> None:
     """ワークツリーの設定で作り直した配信元を持たせる（正常系）。"""
     # 準備
+    worktree = tmp_path / ".claude" / "worktrees" / "x"
+    worktree.mkdir(parents=True)
     source = make_served_source(
         id="sample",
-        root=Path("/r/docs-src"),
+        root=tmp_path / "docs-src",
         is_git=True,
-        repo_root=Path("/r"),
-        scope_write=["/r/docs-src"],
-        worktree_globs=WORKTREE_GLOBS,
+        repo_root=tmp_path,
+        scope_write=[str(tmp_path / "docs-src")],
+        worktree_globs=[str(tmp_path / ".claude" / "worktrees" / "*")],
     )
     registry = make_registry(source)
     notes = DocumentTable(
@@ -214,11 +232,11 @@ def test_resolve_read_targets_when_worktree_reloads_config(
     )
     reloaded = make_served_source(
         id="sample",
-        root=Path("/r/.claude/worktrees/x/docs-src"),
+        root=worktree / "docs-src",
         config=make_source_config(documents=[notes]),
         is_git=True,
-        repo_root=Path("/r/.claude/worktrees/x"),
-        worktree_globs=WORKTREE_GLOBS,
+        repo_root=worktree,
+        worktree_globs=[str(tmp_path / ".claude" / "worktrees" / "*")],
     )
     calls: list[Path] = []
 
@@ -230,30 +248,31 @@ def test_resolve_read_targets_when_worktree_reloads_config(
 
     monkeypatch.setattr(service_module, "load_source_at", fake_load_source_at)
     # 実行
-    by_worktree = resolve_read_targets(
-        registry=registry, worktree="/r/.claude/worktrees/x", cwd="/r/.claude/worktrees/x"
-    )
-    by_cwd = resolve_read_targets(registry=registry, cwd="/r/.claude/worktrees/x")
+    by_worktree = resolve_read_targets(registry=registry, worktree=str(worktree), cwd=str(worktree))
+    by_cwd = resolve_read_targets(registry=registry, cwd=str(worktree))
     # 検証
     assert [row.id for row in by_worktree[0].source.config.documents] == ["notes"]
     assert [row.id for row in by_cwd[0].source.config.documents] == ["notes"]
-    assert calls == [Path("/r/.claude/worktrees/x"), Path("/r/.claude/worktrees/x")]
+    assert calls == [worktree, worktree]
 
 
 def test_resolve_read_targets_when_worktree_config_invalid(
+    tmp_path: Path,
     make_served_source: Callable[..., ServedSource],
     make_registry: Callable[..., FakeRegistry],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """ワークツリーの設定が検証に通らない（異常系）。"""
     # 準備
+    worktree = tmp_path / ".claude" / "worktrees" / "x"
+    worktree.mkdir(parents=True)
     source = make_served_source(
         id="sample",
-        root=Path("/r/docs-src"),
+        root=tmp_path / "docs-src",
         is_git=True,
-        repo_root=Path("/r"),
-        scope_write=["/r/docs-src"],
-        worktree_globs=WORKTREE_GLOBS,
+        repo_root=tmp_path,
+        scope_write=[str(tmp_path / "docs-src")],
+        worktree_globs=[str(tmp_path / ".claude" / "worktrees" / "*")],
     )
     registry = make_registry(source)
 
@@ -268,9 +287,7 @@ def test_resolve_read_targets_when_worktree_config_invalid(
     monkeypatch.setattr(service_module, "load_source_at", fake_load_source_at)
     # 実行・検証
     with pytest.raises(ValidationFailedError, match="documents\\[0\\]\\.typo"):
-        resolve_read_targets(
-            registry=registry, worktree="/r/.claude/worktrees/x", cwd="/r/.claude/worktrees/x"
-        )
+        resolve_read_targets(registry=registry, worktree=str(worktree), cwd=str(worktree))
 
 
 def test_resolve_read_targets_when_all(
@@ -305,15 +322,43 @@ def test_resolve_read_targets_when_not_readable(
 
 
 def test_resolve_read_targets_when_worktree_not_matched(
-    sample: ServedSource, make_registry: Callable[..., FakeRegistry]
+    tmp_path: Path, sample: ServedSource, make_registry: Callable[..., FakeRegistry]
 ) -> None:
     """ワークツリーに当たらない（異常系）。"""
     # 準備
     registry = make_registry(sample)
     # 実行・検証
     with pytest.raises(WorktreeNotMatchedError) as exc_info:
-        resolve_read_targets(registry=registry, worktree="/tmp/x", cwd="/r")
+        resolve_read_targets(registry=registry, worktree=str(tmp_path), cwd="/r")
     assert exc_info.value.patterns == sample.worktree_globs
+
+
+@pytest.mark.parametrize(
+    "worktree",
+    [
+        pytest.param("bug/foo", id="relative"),
+        pytest.param("{root}/.claude/worktrees/x/nope", id="missing-in-worktree"),
+        pytest.param("{root}/.claude/worktrees/none", id="missing-worktree"),
+    ],
+)
+def test_resolve_read_targets_when_worktree_invalid(
+    worktree: str,
+    cloned: ServedSource,
+    make_registry: Callable[..., FakeRegistry],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """絶対パスでない・存在しない worktree は、サーバーの作業場所のワークツリーに読み替えない（異常系）。"""
+    # 準備
+    registry = make_registry(cloned)
+    monkeypatch.chdir(cloned.root / ".claude" / "worktrees" / "x")
+    # 実行・検証
+    with pytest.raises(WorktreeNotMatchedError, match="worktree"):
+        resolve_read_targets(
+            registry=registry,
+            worktree=worktree.format(root=cloned.root),
+            cwd=str(cloned.root),
+            reload_worktree=False,
+        )
 
 
 def test_resolve_read_targets_when_ref_on_folder(
@@ -352,13 +397,14 @@ def test_resolve_write_target(
 
 
 def test_resolve_write_target_when_reload_disabled(
-    sample: ServedSource,
+    cloned: ServedSource,
     make_registry: Callable[..., FakeRegistry],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """再読み込みしないときは配信中の配信元のまま（正常系）。"""
     # 準備
-    registry = make_registry(sample)
+    worktree = cloned.root / ".claude" / "worktrees" / "x"
+    registry = make_registry(cloned)
     calls: list[Path] = []
 
     def record_load(source: ServedSource, root: Path, *, exclusion_check: object) -> ServedSource:
@@ -369,14 +415,42 @@ def test_resolve_write_target_when_reload_disabled(
     # 実行
     result = resolve_write_target(
         registry=registry,
-        worktree="/r/.claude/worktrees/x",
-        cwd="/r/.claude/worktrees/x/docs",
+        worktree=str(worktree),
+        cwd=str(worktree / "docs"),
         reload_worktree=False,
     )
     # 検証
-    assert result.source is sample
-    assert result.worktree == Path("/r/.claude/worktrees/x")
+    assert result.source is cloned
+    assert result.worktree == worktree
     assert calls == []
+
+
+@pytest.mark.parametrize(
+    "worktree",
+    [
+        pytest.param("bug/foo", id="relative"),
+        pytest.param("{root}/.claude/worktrees/x/nope", id="missing-in-worktree"),
+        pytest.param("{root}/.claude/worktrees/none", id="missing-worktree"),
+    ],
+)
+def test_resolve_write_target_when_worktree_invalid(
+    worktree: str,
+    cloned: ServedSource,
+    make_registry: Callable[..., FakeRegistry],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """絶対パスでない・存在しない worktree は、サーバーの作業場所のワークツリーに読み替えない（異常系）。"""
+    # 準備
+    registry = make_registry(cloned)
+    monkeypatch.chdir(cloned.root / ".claude" / "worktrees" / "x")
+    # 実行・検証
+    with pytest.raises(WorktreeNotMatchedError, match="worktree"):
+        resolve_write_target(
+            registry=registry,
+            worktree=worktree.format(root=cloned.root),
+            cwd=str(cloned.root),
+            reload_worktree=False,
+        )
 
 
 def test_resolve_write_target_when_folder(
@@ -537,15 +611,16 @@ def test_resolve_read_targets_when_not_readable_guides_outside(
 
 
 def test_resolve_write_target_when_worktree_config(
-    sample: ServedSource,
+    cloned: ServedSource,
     make_served_source: Callable[..., ServedSource],
     make_registry: Callable[..., FakeRegistry],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """ワークツリーの設定で再読み込みした配信元を使う（正常系）。"""
     # 準備
-    registry = make_registry(sample)
-    reloaded = make_served_source(id="sample", root=Path("/r/.claude/worktrees/x"))
+    worktree = cloned.root / ".claude" / "worktrees" / "x"
+    registry = make_registry(cloned)
+    reloaded = make_served_source(id="sample", root=worktree)
     calls: list[tuple[ServedSource, Path]] = []
 
     def fake_load_source_at(
@@ -556,12 +631,10 @@ def test_resolve_write_target_when_worktree_config(
 
     monkeypatch.setattr(service_module, "load_source_at", fake_load_source_at)
     # 実行
-    result = resolve_write_target(
-        registry=registry, worktree="/r/.claude/worktrees/x", cwd="/r/.claude/worktrees/x"
-    )
+    result = resolve_write_target(registry=registry, worktree=str(worktree), cwd=str(worktree))
     # 検証
     assert result.source is reloaded
-    assert calls == [(sample, Path("/r/.claude/worktrees/x"))]
+    assert calls == [(cloned, worktree)]
 
 
 def test_resolve_write_target_when_folder_not_reloaded(
@@ -587,13 +660,14 @@ def test_resolve_write_target_when_folder_not_reloaded(
 
 
 def test_resolve_write_target_when_worktree_config_invalid(
-    sample: ServedSource,
+    cloned: ServedSource,
     make_registry: Callable[..., FakeRegistry],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """ワークツリーの設定が検証に通らない（異常系）。"""
     # 準備
-    registry = make_registry(sample)
+    worktree = cloned.root / ".claude" / "worktrees" / "x"
+    registry = make_registry(cloned)
     error = ValidationFailedError(message="sample: project-index.yaml: required")
 
     def fake_load_source_at(
@@ -604,9 +678,7 @@ def test_resolve_write_target_when_worktree_config_invalid(
     monkeypatch.setattr(service_module, "load_source_at", fake_load_source_at)
     # 実行・検証
     with pytest.raises(ValidationFailedError) as exc_info:
-        resolve_write_target(
-            registry=registry, worktree="/r/.claude/worktrees/x", cwd="/r/.claude/worktrees/x"
-        )
+        resolve_write_target(registry=registry, worktree=str(worktree), cwd=str(worktree))
     assert exc_info.value is error
 
 

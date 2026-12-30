@@ -3,10 +3,17 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from project_index.features.access.types import Target, script_at
+from project_index.features.access.types import WORKTREE_DESCRIPTION, Target, script_at
+from project_index.features.changes.types import ChangesRequest
+from project_index.features.describe.types import DescribeRequest
+from project_index.features.related.types import RelatedRequest
+from project_index.features.search.types import MatchWordsRequest, SearchRequest
+from project_index.features.write.types import DeleteRequest, WriteRequest
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from pydantic import BaseModel
 
     from project_index.features.sources.types import ServedSource
 
@@ -44,3 +51,23 @@ def test_script_at(
     result = script_at(target)
     # 検証
     assert result == expected
+
+
+@pytest.mark.parametrize(
+    "model",
+    [
+        pytest.param(DescribeRequest, id="describe"),
+        pytest.param(SearchRequest, id="search_docs"),
+        pytest.param(RelatedRequest, id="trace_related"),
+        pytest.param(ChangesRequest, id="list_changes"),
+        pytest.param(MatchWordsRequest, id="list_match_words"),
+        pytest.param(WriteRequest, id="write_docs"),
+        pytest.param(DeleteRequest, id="delete_docs"),
+    ],
+)
+def test_worktree_description(model: type[BaseModel]) -> None:
+    """文書の MCP の全てのツールの worktree に、絶対パスで指定する説明が付く（正常系）。"""
+    # 実行
+    description = model.model_fields["worktree"].description
+    # 検証
+    assert description == WORKTREE_DESCRIPTION
