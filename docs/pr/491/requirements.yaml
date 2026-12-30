@@ -35,7 +35,9 @@ docs:
   - page: content/prompts/mcp/project-index/tools/write-docs.yaml
     new: false
     change: ファイルのパスで指定する使用方法と、多数の箇所を書き換える場合は完成した全文のファイルで本文全体を置き換えることを追記する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T18:52:57.786549+00:00'
   - page: docs/guide/文書の検索と書き込み/guide-document-write.yaml
     new: false
     change: 作成済みのファイルの内容を文書に書き込む依頼の方法と、読み込めない場合の対処を追加する

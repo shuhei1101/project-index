@@ -96,7 +96,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T18:46:13.796446+00:00'
   - process: 実装
-    status: todo
+    status: done
     note: write_docs の説明文（content/prompts/mcp/project-index/tools/write-docs.yaml）の修正を含む
+    updated_by: planner
+    updated_at: '2026-12-30T18:52:58.435490+00:00'
   - process: 結合テスト作成
     status: todo
