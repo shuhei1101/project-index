@@ -50,8 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T10:04:23.670362+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
     note: IF-15 の制約「リビジョンの書き出しの上限」に、書き出しと削除が重なる場合の動作を追記する
+    updated_by: planner
+    updated_at: '2026-12-30T10:08:11.727750+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: エージェントと MCP サーバーを変えないため対象外
@@ -78,10 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T10:04:23.670362+00:00'
   - process: モジュール構成設計
-    status: skipped
-    reason: 機能の依存と分割を変えないため対象外
+    status: todo
     updated_by: planner
-    updated_at: '2026-12-30T10:04:23.670362+00:00'
+    updated_at: '2026-12-30T10:08:21.184900+00:00'
+    note: 機能の依存と分割は変えない。UseOrder に追加する使用番号の取得の定義のみのコードを作成する
   - process: ドキュメント修正
     status: skipped
     reason: 設計書は IF-15 のみで、インターフェース定義設計で修正するため対象外
