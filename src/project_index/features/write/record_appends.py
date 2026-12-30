@@ -86,6 +86,7 @@ def merge_record_appends(session: WriteSession, path: str) -> None:
             continue
         if get_field(base.file_map, records) is None:
             set_field(base.file_map, records, [])
+        # 配列の最後の値がフロー形式で、直後にコメントの行がある場合、コメントは追加した全ての要素の後ろに残る
         records_of(base.file_map, records).extend(elements)
     # 元のファイルがあれば、その配列の字下げに合わせる
     session.pending[path] = dump_roundtrip(base.file_map, original=base.source or None)

@@ -25,11 +25,12 @@ if TYPE_CHECKING:
 
 # 確認する索引のサーバーの管理の MCP
 ADMIN_MCP = f"http://127.0.0.1:{os.environ.get('PROJECT_INDEX_PORT', '8786')}/_admin/mcp/"
-# `status` の 1 回の応答を待つ秒数の上限
+# `status` の 1 回の応答を待つ秒数の上限（負荷平均 50 の端末の実測が 25 秒を超えたため、その約 2 倍）
 STATUS_TIMEOUT_SEC = 60
-# `verify` が合格を待つ秒数の上限
+# `verify` が合格を待つ秒数の上限。全ての配信元の読み込みの実測の最大 60 秒と、3 回目までの再試行の間隔 70 秒の合計に、
+# 余裕 50% を加えて切り上げた値。起動する側の待ちの上限は、最後の `status` の 60 秒を加えた値より長い 300 秒にする
 WAIT_SEC = 200
-# `verify` が状態を取得する間隔の秒数
+# `verify` が状態を取得する間隔の秒数（配信元の読み込みの再試行の、最初の間隔 10 秒より短くする）
 INTERVAL_SEC = 5
 # 状態を取得できない 1 回分の失敗（接続の失敗・時間切れ・応答の誤り）
 FETCH_ERRORS = (OSError, HTTPException, ValueError, KeyError)

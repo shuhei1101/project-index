@@ -15,7 +15,7 @@ requirements:
     external_constraint: 未確定
     source_kind: 未確定
     value: 未確定
-    rationale: 手元の端末で常駐させる OS（WSL を含む）は、起動と常駐の仕組みを決めるモジュール構成設計で決める
+    rationale: 手元の端末で常駐させる OS（WSL を含む）は、起動と常駐の仕組みを決めるときに決定する
   - id: NFR-2
     name: 通信
     english_name: bind_address

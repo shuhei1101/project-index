@@ -6,7 +6,7 @@ import sys
 
 sys.dont_write_bytecode = True
 
-from _common import (  # noqa: E402  `__pycache__` を作らない設定の後に import する
+from common import (  # noqa: E402  `__pycache__` を作らない設定の後に import する
     BRANCH,
     INDEX_NAME,
     KNOWLEDGE,

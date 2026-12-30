@@ -6,7 +6,7 @@ import sys
 
 sys.dont_write_bytecode = True
 
-from _common import BRANCH, StepError, check_worktree, report, run_git_network  # noqa: E402  `__pycache__` を作らない設定の後に import する
+from common import BRANCH, StepError, check_worktree, report, run_git_network  # noqa: E402  `__pycache__` を作らない設定の後に import する
 
 
 def main() -> int:

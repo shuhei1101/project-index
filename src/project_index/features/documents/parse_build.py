@@ -35,6 +35,7 @@ def _no_reuse(_keys: Sequence[ParsedDocumentKey]) -> Mapping[ParsedDocumentKey, 
     return {}
 
 
+# 本文のファイルのパスの解決と判定は、`loader.py` にも配置できない（`loader.py` がこのファイルを import するため循環する）
 def resolve_body_path(path: str, value: object) -> str | None:
     """`body_file` の列の値を管理用の YAML のフォルダから解き、配信元の直下からのパスを返す。"""
     if not isinstance(value, str) or not value:

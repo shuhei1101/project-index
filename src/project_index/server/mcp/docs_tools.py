@@ -316,7 +316,8 @@ def _match_words(
 
 READ_ONLY = ToolAnnotations(read_only_hint=True)
 
-# 文書の MCP が登録するツールの行（登録の順）
+# 文書の MCP が登録するツールの行（登録の順）。
+# ツールの登録とプロンプトの ID の並びはこの表から作るため、ツールの追加・削除ではこの表のみを変える
 DOCS_TOOLS: tuple[ToolRow, ...] = (
     DocsTool[SearchRequest, SearchResult](
         name="search_docs",

@@ -23,9 +23,14 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
+# しきい値の導き方は docs/pr/106/しきい値の測定/README.md
+# 3 にすると、次の段階へ進む判定の件数が 4〜7 倍になる
 MIN_HEADINGS = 2
+# 0.4 と 0.5 で、判定の件数は変わらない
 MAX_CODE_BLOCK_RATIO = 0.5
+# 0.2 にすると、英語の識別子が多い日本語のページも該当する
 MIN_JAPANESE_RATIO = 0.1
+# 測定した範囲で 2 番目に大きいファイルの約 5 倍（最大は lint のログ 1 件で、ほかは全て 300 KB 未満）
 MAX_READ_BYTES = 1_048_576
 MARKDOWN_SUFFIXES = frozenset({".md", ".markdown"})
 SCRIPT_SUFFIXES = frozenset({".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"})

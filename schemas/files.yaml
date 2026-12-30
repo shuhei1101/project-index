@@ -6,9 +6,6 @@ files:
   tags:
   - topic:スキーマ
   - topic:配信元
-  related:
-  - to: MOD-121
-    type: see_also
 - path: common.schema.yaml
   name: プロンプトのスキーマが参照する共通の型
   description: プロンプトのスキーマが `$ref` で参照する ID などの共通の型を受け持ち、setup が配信元へ配置する共通の型を修正するときに参照する。
@@ -16,7 +13,7 @@ files:
   - topic:スキーマ
   - topic:プロンプト
   related:
-  - to: MOD-356-38
+  - to: IF-18
     type: see_also
 - path: openapi.json
   name: 読み取り API・端末の設定の API の OpenAPI
@@ -26,7 +23,7 @@ files:
   - topic:api
   - tool:openapi
   related:
-  - to: MOD-120
+  - to: ARCH-1
     type: see_also
 - path: project-index.schema.json
   name: 配信元の設定の JSON Schema
@@ -36,7 +33,7 @@ files:
   - topic:設定
   - tool:jsonschema
   related:
-  - to: MOD-121
+  - to: CFG-1
     type: see_also
 - path: prompt.schema.yaml
   name: プロンプトの YAML のスキーマ
@@ -45,9 +42,9 @@ files:
   - topic:スキーマ
   - topic:プロンプト
   related:
-  - to: MOD-356-38
-    type: see_also
   - to: LIB-8
+    type: see_also
+  - to: IF-18
     type: see_also
 checkpoint:
   commit: b993fd808f7e5508c0f2e02101c1f615d2b4674b

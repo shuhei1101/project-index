@@ -81,20 +81,20 @@ tasks:
     updated_at: '2026-12-30T07:12:48.543934+00:00'
   - process: モジュール構成設計
     status: skipped
-    reason: クラス・関数の構成を変えない。分類の設計書の新規作成と修正はドキュメント修正で扱う
+    reason: クラス・関数の構成を変えない。モジュール構成の設計書は全て削除し、ドキュメント修正で扱う
     updated_by: planner
     updated_at: '2026-12-30T07:12:48.543934+00:00'
   - process: ドキュメント修正
-    status: done
-    note: ファイル単位のモジュール構成の削除と、設計書のスキーマの移行。対象は更新ドキュメントのとおり
+    status: todo
+    note: モジュール構成（ファイル単位・機能単位）の全ての削除、理由・制約の移動、設計書のスキーマの移行。対象は更新ドキュメントのとおり
     updated_by: planner
-    updated_at: '2026-12-30T07:36:02.197771+00:00'
+    updated_at: '2026-12-30T07:59:14.096615+00:00'
   - process: 単体テスト作成
     status: todo
     note: test_module_docs.py の削除と、test_query.py の CFG-1 の照合の削除
   - process: 実装
     status: todo
-    note: 既定値の理由のコメントと、反映作業のスクリプト
+    note: 既定値・固定値の理由のコメントはドキュメント修正で追加済み。lint・単体テストの全件の合格と、結合テストの実行範囲の判定
   - process: 結合テスト作成
     status: todo
     note: 新規のテストは作成しない。全件を実行する

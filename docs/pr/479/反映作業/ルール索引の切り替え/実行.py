@@ -8,7 +8,7 @@ sys.dont_write_bytecode = True
 
 import difflib  # noqa: E402  `__pycache__` を作らない設定の後に import する
 
-from _common import (  # noqa: E402  `__pycache__` を作らない設定の後に import する
+from common import (  # noqa: E402  `__pycache__` を作らない設定の後に import する
     APPLY_SUBJECT,
     INDEX_NAME,
     KNOWLEDGE,

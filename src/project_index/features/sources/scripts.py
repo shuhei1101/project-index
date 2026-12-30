@@ -79,6 +79,8 @@ def run_script_at(
 
 def script_stamp(base: Path, run: Sequence[str], *, use_git: bool) -> str:
     """`run` が指すファイルのフォルダの配下（`__pycache__` を除く）の `stat` のハッシュを返す。"""
+    # 同じフォルダの配下から import するファイルの変更でも結果が変わるため、フォルダの配下の全てのファイルを含める
+    # （`__pycache__` は、スクリプトの実行で変わるため除外する）
     folders = _script_folders(base, run)
     # 作業ツリーにスクリプトのファイルが無い（コマンドだけの `run`）
     if not folders:

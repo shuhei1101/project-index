@@ -40,6 +40,11 @@ OLD_REFS: frozenset[str | None] = frozenset({OLD_REF})
 NEW_REFS: frozenset[str | None] = frozenset({None})
 EXCLUDE_LINE = f'      - "**/{PROJECT}/**"'
 EXCLUDE_ARGS_LINE = f"        - {PROJECT}"
+# モジュール構成の設計書の、フォルダ・種類・ID の接頭辞。knowledge#819 が、変更後の文書を案内するエントリから
+# モジュール構成を除外するため、変更前の文書が案内されないことのみを必須にする
+MODULE_FOLDER = "docs/module/"
+MODULE_KIND = "module"
+MODULE_ID_PREFIX = "MOD-"
 V_MODEL_RULE = "docs/rule/dev-v-model.yaml"
 WRITE_TOOL = "mcp__plugin_project-index_project-index__write_docs"
 # git の 1 回の実行の上限（秒）。実測の最長 4.4 秒に、負荷と通信の遅延を見込んだ余裕を加えた値
@@ -88,6 +93,13 @@ class Case:
     # 切り替えの前と後に案内される文書の `ref`。`ref` を指定しない案内は None
     before: frozenset[str | None]
     after: frozenset[str | None]
+    # 変更後の文書の案内が無い索引も合格にするか
+    allows_no_new: bool = False
+
+    def accepts(self, refs: frozenset[str | None], *, switched_index: bool) -> bool:
+        """案内された文書の `ref` が、切り替えの前か後の期待に合うかを返却する。"""
+        expected = self.after if switched_index else self.before
+        return refs == expected or (self.allows_no_new and expected == NEW_REFS and not refs)
 
 
 def run_git(step: str, *args: str, cwd: Path = KNOWLEDGE) -> str:
@@ -415,6 +427,7 @@ def build_cases(text: str) -> list[Case]:
                         match=_path_match(f"{root}/{relative}"),
                         before=before,
                         after=after,
+                        allows_no_new=relative.startswith(MODULE_FOLDER),
                     )
                 )
             for operation in operations:
@@ -425,6 +438,8 @@ def build_cases(text: str) -> list[Case]:
                         match=_tool_match(project, operation),
                         before=before,
                         after=after,
+                        allows_no_new=operation.get("kind") == MODULE_KIND
+                        or operation.get("id", "").startswith(MODULE_ID_PREFIX),
                     )
                 )
     empty = frozenset[str | None]()
@@ -461,8 +476,8 @@ def failed_cases(text: str, *, switched_index: bool) -> tuple[list[str], int]:
         refs = frozenset(
             None if (ref := tool.args.get("ref")) is None else str(ref) for tool in tools
         )
-        expected = case.after if switched_index else case.before
-        if refs != expected:
+        if not case.accepts(refs, switched_index=switched_index):
+            expected = case.after if switched_index else case.before
             failures.append(
                 f"{case.name}（{case.rule}）: {sorted(map(str, refs))}（期待は {sorted(map(str, expected))}）"
             )

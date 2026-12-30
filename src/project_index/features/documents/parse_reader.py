@@ -97,7 +97,8 @@ class ParseReader:
     def __init__(self, store: ParseStore, gate: BackgroundGate) -> None:
         self.store = store
         self.gate = gate
-        # どこかのキャッシュか文書が保持している、ファイル・文書の値・本文
+        # どこかのキャッシュか文書が保持している、ファイル・文書の値・本文。
+        # 弱参照のため、台帳が単位を破棄すると、ほかに使用していない解析結果も解放される
         self._files = WeakValueDictionary[ParsedFileKey, ParsedFile]()
         self._documents = WeakValueDictionary[ParsedDocumentKey, ParsedDocument]()
         self._bodies = WeakValueDictionary[str, ParsedBody]()

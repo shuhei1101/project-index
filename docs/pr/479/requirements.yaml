@@ -1,13 +1,13 @@
 docs:
   - page: project-index.yaml
     new: false
-    change: 設計書のスキーマの ref を v17.0.0 に変更し、nav のモジュール構成を意味のまとまりの 6 グループに再編する
+    change: '設計書のスキーマの ref を v17.0.0 に変更し、nav の「モジュール構成」のグループを削除する。id: module の行は残す'
     status: done
     updated_by: planner
     updated_at: '2026-12-30T07:35:59.682584+00:00'
   - page: docs/module
     new: false
-    change: ファイル単位の設計書 257 件を削除し、分類の設計書 27 件と目次を変更後のスキーマに合わせ、分類の設計書 5 件を新規作成する
+    change: ファイル単位 257 件・機能単位 27 件の設計書と目次を全て削除する
     status: done
     updated_by: planner
     updated_at: '2026-12-30T07:35:59.682584+00:00'
@@ -31,7 +31,7 @@ docs:
     updated_at: '2026-12-30T07:35:59.682584+00:00'
   - page: docs/nonfunctional/NFR-1.yaml
     new: false
-    change: 変更後のスキーマの違反を修正する
+    change: 変更後のスキーマの違反と、モジュール構成設計を指す根拠の記載を修正する
     status: done
     updated_by: planner
     updated_at: '2026-12-30T07:35:59.682584+00:00'
@@ -79,37 +79,37 @@ docs:
     updated_at: '2026-12-30T07:35:59.682584+00:00'
   - page: docs/dev-command/CMD-1.yaml
     new: false
-    change: 削除した設計書を指す refs を修正し、変更後のスキーマに合わせる
+    change: モジュール構成を指す refs を削除し、変更後のスキーマに合わせる
     status: done
     updated_by: planner
     updated_at: '2026-12-30T07:35:59.682584+00:00'
   - page: docs/layout/LAY-73-1.yaml
     new: false
-    change: ファイル単位の設計書の説明とファイル名の規則を削除し、変更後のスキーマに合わせる
+    change: module フォルダの記載を削除し、バージョンの持ち方を追加して、変更後のスキーマに合わせる
     status: done
     updated_by: planner
     updated_at: '2026-12-30T07:35:59.682584+00:00'
   - page: src/files.yaml
     new: false
-    change: implements の参照先を分類の設計書へ変更する
+    change: モジュール構成への関連を削除するか、機能の入出力などを定める設計書への see_also に変更する
     status: done
     updated_by: planner
     updated_at: '2026-12-30T07:35:59.682584+00:00'
   - page: plugins/project-index/files.yaml
     new: false
-    change: 削除した設計書を指す関連を分類の設計書へ変更する
+    change: モジュール構成への関連を、対応するインターフェース定義などへの see_also に変更する
     status: done
     updated_by: planner
     updated_at: '2026-12-30T07:35:59.682584+00:00'
   - page: schemas/files.yaml
     new: false
-    change: 削除した設計書を指す関連を分類の設計書へ変更する
+    change: モジュール構成への関連を、関係する設計書への see_also に変更するか削除する
     status: done
     updated_by: planner
     updated_at: '2026-12-30T07:35:59.682584+00:00'
   - page: files.yaml
     new: false
-    change: scripts のファイルの関連を、新規作成する分類の設計書へ変更する
+    change: scripts のファイルの、モジュール構成への関連を変更するか削除する
     status: done
     updated_by: planner
     updated_at: '2026-12-30T07:35:59.682584+00:00'
@@ -129,6 +129,24 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-30T07:35:59.682584+00:00'
+  - page: docs/index.yaml
+    new: false
+    change: module/ の行を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T08:00:06.851872+00:00'
+  - page: docs/guide/配信元/guide-source-code.yaml
+    new: false
+    change: 記載例の ID を、廃止する種類の ID から IF-1 へ変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T08:00:06.851872+00:00'
+  - page: .claude-plugin/files.yaml
+    new: false
+    change: モジュール構成への関連を LAY-73-1 への see_also に変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T08:00:06.851872+00:00'
 scope_out:
   - item: project-index 以外のリポジトリの移行
     reason: リポジトリごとに起票済みで、本件では扱わない
@@ -141,6 +159,9 @@ scope_out:
     plan: none
   - item: files.yaml などの先頭にある、エディター用のスキーマの URL（design-schemas/v9.2.0）の更新
     reason: エディターの補完のみに使用し、検査は project-index.yaml の ref で行うため、案内とスキーマの食い違いを生まない
+    plan: none
+  - item: test_retry_queue_replace が、端末の負荷が高い場合に失敗することがある
+    reason: 入れ替えの前に、20 ミリ秒後の再試行が実行されることによる。単体で 3 回再実行すると全て合格し、今回の変更とも関係しない
     plan: none
 use_cases:
   - kind: composite

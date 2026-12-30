@@ -3,8 +3,8 @@
 origin -> 複製した bare リポジトリ
 ==> 実行
 前提確認: ok
---- /tmp/tmp.JDK0vdOt1C/k/develop/rules.yaml
-+++ /tmp/tmp.JDK0vdOt1C/k/develop/rules.yaml
+--- /tmp/tmp.eyZsLRWtpM/k/develop/rules.yaml
++++ /tmp/tmp.eyZsLRWtpM/k/develop/rules.yaml
 @@ -77,6 +77,7 @@
        - "**/docs/scenario/*.yaml"
      exclude:
@@ -961,6 +961,982 @@ origin -> 複製した bare リポジトリ
        tool: mcp__plugin_project-index_project-index__search_docs
        args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["dev-v-model"]}, "view": "full", "outside_scope": true}'
 @@ -2684,6 +2766,7 @@
+     name: dev-v-model の実装ファイル（rule-inject の試行）
+     paths:
+       - "**/rule-inject/**/{src,hooks,scripts}/**/*.py"
++      - "**/project-index/**/{src,hooks,scripts}/**/*.py"
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["dev-v-model"]}, "view": "full", "outside_scope": true}'
+切り替えた索引の照合: ok（258 件の操作）
+検証: ok
+ルール索引の書き換え: changed
+端末の worktree への取り込み: changed
+終了コード: 0
+==> 確認
+案内される文書: ok（258 件の操作）
+origin の索引: ok
+終了コード: 0
+==> 実行
+前提確認: ok
+切り替えた索引の照合: ok（258 件の操作）
+検証: ok
+ルール索引の書き換え: skipped
+端末の worktree への取り込み: skipped
+終了コード: 0
+==> 切り戻し
+前提確認: ok
+検証: ok
+ルール索引の書き戻し: changed
+端末の worktree への取り込み: changed
+終了コード: 0
+==> 切り戻しの後の比較
+rules.yaml: ok
+==> 実行後の片付け
+複製: 削除済み
+本物の索引: 変更なし
+
+==> knowledge#819 の適用後を模した索引での実行（変更後の文書を案内するエントリから、モジュール構成のエントリと条件を除外した複製）
+エントリの削除 2 件・条件の除外 2 件
+==> 置き換えた箇所
+/home/shuhei2441/repo/knowledge/.claude/worktrees/develop -> 複製したクローン
+origin -> 複製した bare リポジトリ
+==> 実行
+前提確認: ok
+--- /tmp/tmp.z7fuzIZoeA/k/develop/rules.yaml
++++ /tmp/tmp.z7fuzIZoeA/k/develop/rules.yaml
+@@ -77,6 +77,7 @@
+       - "**/docs/scenario/*.yaml"
+     exclude:
+       - "**/rule-inject/**"
++      - "**/project-index/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -85,6 +86,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -93,12 +95,13 @@
+     name: scenario 1（rule-inject の試行）
+     paths:
+       - "**/rule-inject/**/docs/scenario/*.yaml"
++      - "**/project-index/**/docs/scenario/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - scenario
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -108,6 +111,7 @@
+       - "**/docs/interface/*.yaml"
+     exclude:
+       - "**/rule-inject/**"
++      - "**/project-index/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -116,6 +120,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -124,12 +129,13 @@
+     name: interface 2（rule-inject の試行）
+     paths:
+       - "**/rule-inject/**/docs/interface/*.yaml"
++      - "**/project-index/**/docs/interface/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - interface
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -139,6 +145,7 @@
+       - "**/docs/module/*.yaml"
+     exclude:
+       - "**/rule-inject/**"
++      - "**/project-index/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -147,6 +154,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -156,6 +164,7 @@
+       - "**/docs/architecture/*.yaml"
+     exclude:
+       - "**/rule-inject/**"
++      - "**/project-index/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -164,6 +173,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -172,12 +182,13 @@
+     name: architecture 4（rule-inject の試行）
+     paths:
+       - "**/rule-inject/**/docs/architecture/*.yaml"
++      - "**/project-index/**/docs/architecture/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - architecture
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -187,6 +198,7 @@
+       - "**/docs/nonfunctional/*.yaml"
+     exclude:
+       - "**/rule-inject/**"
++      - "**/project-index/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -195,6 +207,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -203,12 +216,13 @@
+     name: nonfunctional 5（rule-inject の試行）
+     paths:
+       - "**/rule-inject/**/docs/nonfunctional/*.yaml"
++      - "**/project-index/**/docs/nonfunctional/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - nonfunctional
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -218,6 +232,7 @@
+       - "**/docs/config/*.yaml"
+     exclude:
+       - "**/rule-inject/**"
++      - "**/project-index/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -226,6 +241,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -234,12 +250,13 @@
+     name: config 6（rule-inject の試行）
+     paths:
+       - "**/rule-inject/**/docs/config/*.yaml"
++      - "**/project-index/**/docs/config/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - config
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -249,6 +266,7 @@
+       - "**/docs/er/*.yaml"
+     exclude:
+       - "**/rule-inject/**"
++      - "**/project-index/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -257,6 +275,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -265,12 +284,13 @@
+     name: er 7（rule-inject の試行）
+     paths:
+       - "**/rule-inject/**/docs/er/*.yaml"
++      - "**/project-index/**/docs/er/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - er
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -280,6 +300,7 @@
+       - "**/docs/data/*.yaml"
+     exclude:
+       - "**/rule-inject/**"
++      - "**/project-index/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -288,6 +309,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -296,12 +318,13 @@
+     name: data 8（rule-inject の試行）
+     paths:
+       - "**/rule-inject/**/docs/data/*.yaml"
++      - "**/project-index/**/docs/data/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - data
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -311,6 +334,7 @@
+       - "**/docs/state-transition/*.yaml"
+     exclude:
+       - "**/rule-inject/**"
++      - "**/project-index/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -319,6 +343,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -327,12 +352,13 @@
+     name: state_transition 9（rule-inject の試行）
+     paths:
+       - "**/rule-inject/**/docs/state-transition/*.yaml"
++      - "**/project-index/**/docs/state-transition/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - state_transition
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -342,6 +368,7 @@
+       - "**/docs/screen/*.yaml"
+     exclude:
+       - "**/rule-inject/**"
++      - "**/project-index/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -350,6 +377,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -358,12 +386,13 @@
+     name: screen 10（rule-inject の試行）
+     paths:
+       - "**/rule-inject/**/docs/screen/*.yaml"
++      - "**/project-index/**/docs/screen/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - screen
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -373,6 +402,7 @@
+       - "**/docs/dataflow/*.yaml"
+     exclude:
+       - "**/rule-inject/**"
++      - "**/project-index/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -381,6 +411,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -389,12 +420,13 @@
+     name: dataflow 11（rule-inject の試行）
+     paths:
+       - "**/rule-inject/**/docs/dataflow/*.yaml"
++      - "**/project-index/**/docs/dataflow/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - dataflow
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -404,6 +436,7 @@
+       - "**/docs/external-api/*.yaml"
+     exclude:
+       - "**/rule-inject/**"
++      - "**/project-index/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -412,6 +445,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -420,12 +454,13 @@
+     name: external_api 12（rule-inject の試行）
+     paths:
+       - "**/rule-inject/**/docs/external-api/*.yaml"
++      - "**/project-index/**/docs/external-api/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - external_api
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -435,6 +470,7 @@
+       - "**/docs/library/*.yaml"
+     exclude:
+       - "**/rule-inject/**"
++      - "**/project-index/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -443,6 +479,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -451,12 +488,13 @@
+     name: library 13（rule-inject の試行）
+     paths:
+       - "**/rule-inject/**/docs/library/*.yaml"
++      - "**/project-index/**/docs/library/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - library
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -466,6 +504,7 @@
+       - "**/docs/test-procedure/*.yaml"
+     exclude:
+       - "**/rule-inject/**"
++      - "**/project-index/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -474,6 +513,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -482,12 +522,13 @@
+     name: test_procedure 14（rule-inject の試行）
+     paths:
+       - "**/rule-inject/**/docs/test-procedure/*.yaml"
++      - "**/project-index/**/docs/test-procedure/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - test_procedure
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -497,6 +538,7 @@
+       - "**/docs/dev-command/*.yaml"
+     exclude:
+       - "**/rule-inject/**"
++      - "**/project-index/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -505,6 +547,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -513,12 +556,13 @@
+     name: dev_command 15（rule-inject の試行）
+     paths:
+       - "**/rule-inject/**/docs/dev-command/*.yaml"
++      - "**/project-index/**/docs/dev-command/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - dev_command
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -529,6 +573,7 @@
+     exclude:
+       - "**/index.yaml"
+       - "**/rule-inject/**"
++      - "**/project-index/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -537,6 +582,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -545,6 +591,7 @@
+     name: component 16（rule-inject の試行）
+     paths:
+       - "**/rule-inject/**/docs/component/**/*.yaml"
++      - "**/project-index/**/docs/component/**/*.yaml"
+     exclude:
+       - "**/index.yaml"
+     tools:
+@@ -552,7 +599,7 @@
+     args:
+       operations.kind:
+         - component
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -562,6 +609,7 @@
+       - "**/docs/skill/*.yaml"
+     exclude:
+       - "**/rule-inject/**"
++      - "**/project-index/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -570,6 +618,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -578,12 +627,13 @@
+     name: agent_flow 17（rule-inject の試行）
+     paths:
+       - "**/rule-inject/**/docs/skill/*.yaml"
++      - "**/project-index/**/docs/skill/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - skill
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -594,6 +644,7 @@
+       - "**/docs/index.yaml"
+     exclude:
+       - "**/rule-inject/**"
++      - "**/project-index/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -602,6 +653,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -611,12 +663,14 @@
+     paths:
+       - "**/rule-inject/**/docs/**/index.yaml"
+       - "**/rule-inject/**/docs/index.yaml"
++      - "**/project-index/**/docs/**/index.yaml"
++      - "**/project-index/**/docs/index.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - index
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -1440,12 +1494,14 @@
+     paths: ['**/docs/glossary/*.yaml']
+     exclude:
+       - "**/rule-inject/**"
++      - "**/project-index/**"
+     tools: [mcp__*__write_docs]
+     args:
+       operations.kind: [glossary]
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -1456,7 +1512,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.kind: [glossary]
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -1477,6 +1533,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     on: [mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -1486,7 +1543,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.kind: [human_escalation]
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     on: [mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -1498,6 +1555,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     on: [mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -1507,7 +1565,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.kind: [review_checklist]
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     on: [mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -1589,6 +1647,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/scenario.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -1597,7 +1656,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^SC-]
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/scenario.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -1608,6 +1667,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/interface.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -1616,7 +1676,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^IF-]
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/interface.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -1627,6 +1687,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/module.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -1637,6 +1698,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/architecture.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -1645,7 +1707,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^ARCH-]
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/architecture.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -1656,6 +1718,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/nonfunctional.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -1664,7 +1727,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^NFR-]
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/nonfunctional.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -1675,6 +1738,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/config.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -1683,7 +1747,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^CFG-]
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/config.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -1694,6 +1758,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/er.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -1702,7 +1767,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^ER-]
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/er.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -1713,6 +1778,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/data.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -1721,7 +1787,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^DATA-]
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/data.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -1732,6 +1798,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/state_transition.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -1740,7 +1807,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^ST-]
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/state_transition.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -1751,6 +1818,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/screen.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -1759,7 +1827,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^SCR-]
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/screen.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -1770,6 +1838,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/dataflow.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -1778,7 +1847,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^DF-]
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/dataflow.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -1789,6 +1858,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/external_api.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -1797,7 +1867,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^API-]
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/external_api.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -1808,6 +1878,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/library.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -1816,7 +1887,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^LIB-]
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/library.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -1827,6 +1898,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/test_procedure.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -1835,7 +1907,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^TP-]
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/test_procedure.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -1846,6 +1918,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/dev_command.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -1854,7 +1927,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^CMD-]
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/dev_command.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -1865,6 +1938,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/component.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -1873,7 +1947,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^CMP-]
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/component.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -1884,6 +1958,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/glossary.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -1892,7 +1967,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^GLO-]
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/glossary.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -1970,12 +2045,14 @@
+       - "**/docs/component/**/*.yaml"
+     exclude:
+       - "**/rule-inject/**"
++      - "**/project-index/**"
+     tools: [mcp__*__write_docs]
+     args:
+       operations.kind: [nonfunctional, architecture, scenario, interface, screen, component, module]
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["dev-v-model"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -1985,10 +2062,13 @@
+       - "**/rule-inject/**/tests/{unit,integration,e2e,nfr,external}/**"
+       - "**/rule-inject/**/docs/{nonfunctional,architecture,scenario,interface,screen}/*.yaml"
+       - "**/rule-inject/**/docs/component/**/*.yaml"
++      - "**/project-index/**/tests/{unit,integration,e2e,nfr,external}/**"
++      - "**/project-index/**/docs/{nonfunctional,architecture,scenario,interface,screen}/*.yaml"
++      - "**/project-index/**/docs/component/**/*.yaml"
+     tools: [mcp__*__write_docs]
+     args:
+       operations.kind: [nonfunctional, architecture, scenario, interface, screen, component]
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["dev-v-model"]}, "view": "full", "outside_scope": true}'
+@@ -1999,6 +2079,7 @@
+     exclude_args:
+       source:
+         - rule-inject
++        - project-index
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["dev-v-model"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2007,7 +2088,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^(NFR|ARCH|SC|IF|SCR|CMP)-]
+-      source: [rule-inject]
++      source: [rule-inject, project-index]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["dev-v-model"]}, "view": "full", "outside_scope": true}'
+@@ -2661,6 +2742,7 @@
      name: dev-v-model の実装ファイル（rule-inject の試行）
      paths:
        - "**/rule-inject/**/{src,hooks,scripts}/**/*.py"

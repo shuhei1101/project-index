@@ -6,6 +6,8 @@ if TYPE_CHECKING:
     from project_index.shared.json_types import YamlObject, YamlValue
 
 
+# 型の決まっていない値（`object`）を `isinstance` で絞ると、要素の型が `Unknown` になり、型検査の違反になる。
+# `object` の値は `is_dict`・`is_list` で絞る（`YamlValue` の値は `isinstance` で要素の型まで絞れる）
 def is_dict(value: object) -> TypeIs[dict[object, object]]:
     """値が辞書かを判定し、真なら `dict[object, object]` に絞り込む。"""
     return isinstance(value, dict)

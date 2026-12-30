@@ -169,13 +169,6 @@ entries:
         content_types: [design_doc]
         naming: ['MCP-{n}.yaml', index.yaml]
       - type: folder
-        name: module
-        contents: モジュール構成（機能ごとの全体構成）
-        content_types: [design_doc]
-        naming:
-          - MOD-{n}.yaml
-          - index.yaml
-      - type: folder
         name: nonfunctional
         contents: 非機能要件
         content_types: [design_doc]
@@ -528,3 +521,7 @@ refs:
 notes:
   Git で管理する生成物: |-
     `schemas/project-index.schema.json` は配信元の 1 行目の `$schema` が raw の URL で指すため、生成物でも Git で管理する。
+  バージョンの持ち方: |-
+    プロジェクトのバージョンは `version.ini` とタグが持つ。パッケージのバージョン（`pyproject.toml`）とは一致させない。
+
+    マーケットプレースに掲載するプラグインのため、`marketplace.json` の `plugins[].version` と `plugin.json` の `version` は、どちらも記載しない。

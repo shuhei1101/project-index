@@ -5,66 +5,50 @@ files:
   description: インストール済みのパッケージからバージョンを引くときの配布名を受け持ち、入口の __init__.py を修正するときに参照する。
   tags:
   - topic:入口
-  related:
-  - to: MOD-107
-    type: implements
 - path: project_index/__main__.py
   name: '`project-index` コマンドの引数の組み立てと main'
   description: '`project-index` コマンドの引数の組み立てと main を受け持ち、入口の __main__.py を修正するときに参照する。'
   tags:
   - topic:入口
-  related:
-  - to: MOD-107
-    type: implements
 - path: project_index/commands.py
   name: '`project-index` の `serve` 以外のサブコマンド（`files`・`outline`・`links`・`skew`・`changed`・`checkpoint`・`migrate`）の実行'
   description: '`project-index` の `serve` 以外のサブコマンド（`files`・`outline`・`links`・`skew`・`changed`・`checkpoint`・`migrate`）の実行を受け持ち、起動の commands.py を修正するときに参照する。'
   tags:
   - topic:cli
   - action:起動
-  related:
-  - to: MOD-120
-    type: implements
 - path: project_index/features/access/service.py
   name: MCP の引数からの読み書きする場所の解決
   description: MCP の引数からの読み書きする場所の解決を受け持ち、権限と作業場所の service.py を修正するときに参照する。
   tags:
   - topic:権限と作業場所
-  related:
-  - to: MOD-117
-    type: implements
 - path: project_index/features/access/types.py
   name: 配信元の権限・作業場所・読み書きする場所・権限のレベルの型
   description: 配信元の権限・作業場所・読み書きする場所・権限のレベルの型を受け持ち、権限と作業場所の types.py を修正するときに参照する。
   tags:
   - topic:権限と作業場所
-  related:
-  - to: MOD-117
-    type: implements
 - path: project_index/features/access/workplace.py
   name: 作業場所からの使用できる配信元と権限
   description: 作業場所からの使用できる配信元と権限を受け持ち、権限と作業場所の workplace.py を修正するときに参照する。
   tags:
   - topic:権限と作業場所
-  related:
-  - to: MOD-117
-    type: implements
 - path: project_index/features/admin/candidate.py
   name: 配信元の設定のファイルの検索と、端末の設定によらない配信元の組み立て
   description: 配信元の設定のファイルの検索と、端末の設定によらない配信元の組み立てを受け持ち、管理の candidate.py を修正するときに参照する。
   tags:
   - topic:管理
   related:
-  - to: MOD-352-8
-    type: implements
+  - to: IF-12
+    type: see_also
+  - to: IF-13
+    type: see_also
 - path: project_index/features/admin/check_project.py
   name: 管理の MCP の `check_project` の中身
   description: 管理の MCP の `check_project` の中身を受け持ち、管理の check_project.py を修正するときに参照する。
   tags:
   - topic:管理
   related:
-  - to: MOD-352-8
-    type: implements
+  - to: IF-12
+    type: see_also
 - path: project_index/features/admin/nav_operations.py
   name: '`write_nav` の操作 1 件を、`nav` の複製のタブと group に適用する処理'
   description: '`write_nav` の操作 1 件を、`nav` の複製のタブと group に適用する処理を受け持ち、管理の nav_operations.py を修正するときに参照する。'
@@ -73,96 +57,92 @@ files:
   - action:管理
   - topic:nav
   related:
-  - to: MOD-352-8
-    type: implements
+  - to: IF-14
+    type: see_also
 - path: project_index/features/admin/render.py
   name: '管理の MCP の `format: markdown` の応答の文'
   description: '管理の MCP の `format: markdown` の応答の文を組み立てる処理を受け持ち、管理の render.py を修正するときに参照する。'
   tags:
   - topic:管理
-  related:
-  - to: MOD-352-8
-    type: implements
 - path: project_index/features/admin/service.py
   name: 管理の MCP の `status`・`reload` の中身
   description: 管理の MCP の `status`・`reload` の中身を受け持ち、管理の service.py を修正するときに参照する。
   tags:
   - topic:管理
   related:
-  - to: MOD-352-8
-    type: implements
+  - to: IF-8
+    type: see_also
+  - to: IF-9
+    type: see_also
 - path: project_index/features/admin/try_convert.py
   name: 管理の MCP の `try_convert` の中身
   description: 管理の MCP の `try_convert` の中身を受け持ち、管理の try_convert.py を修正するときに参照する。
   tags:
   - topic:管理
   related:
-  - to: MOD-352-8
-    type: implements
+  - to: IF-13
+    type: see_also
 - path: project_index/features/admin/types.py
   name: 管理の MCP の `status`・`reload`・`check_project`・`try_convert` の要求と結果の型
   description: 管理の MCP の `status`・`reload`・`check_project`・`try_convert` の要求と結果の型を受け持ち、管理の操作の types.py を修正するときに参照する。
   tags:
   - topic:管理
-  related:
-  - to: MOD-352-8
-    type: implements
 - path: project_index/features/admin/write_nav.py
   name: 管理の MCP の write_nav の中身
   description: 管理の MCP の `write_nav` の中身を受け持ち、管理の write_nav.py を修正するときに参照する。
   tags:
   - topic:管理
   related:
-  - to: MOD-352-8
-    type: implements
+  - to: IF-14
+    type: see_also
 - path: project_index/features/changes/compare.py
   name: 変わったキー・差分の行・語の出現数の比べ方
   description: 変わったキー・差分の行・語の出現数の比べ方を受け持ち、変更の compare.py を修正するときに参照する。
   tags:
   - topic:変更
   related:
-  - to: MOD-110
-    type: implements
+  - to: IF-4
+    type: see_also
 - path: project_index/features/changes/items.py
   name: 変更の項目の組み立て
   description: 変更の項目の組み立てを受け持ち、変更の items.py を修正するときに参照する。
   tags:
   - topic:変更
   related:
-  - to: MOD-110
-    type: implements
+  - to: IF-4
+    type: see_also
 - path: project_index/features/changes/render.py
   name: '`list_changes` の結果の Markdown'
   description: '`list_changes` の結果の Markdown を受け持ち、変更の render.py を修正するときに参照する。'
   tags:
   - topic:変更
   related:
-  - to: MOD-110
-    type: implements
+  - to: IF-4
+    type: see_also
 - path: project_index/features/changes/service.py
   name: '`list_changes` の起点と、要求の確認・量の上限'
   description: '`list_changes` の起点と、要求の確認・量の上限を受け持ち、変更の service.py を修正するときに参照する。'
   tags:
   - topic:変更
   related:
-  - to: MOD-110
-    type: implements
+  - to: IF-4
+    type: see_also
 - path: project_index/features/changes/sides.py
   name: 比べる前と後の文書と語の増減の組み立て
   description: 比べる前と後の文書と語の増減の組み立てを受け持ち、変更の sides.py を修正するときに参照する。
   tags:
   - topic:変更
   related:
-  - to: MOD-110
-    type: implements
+  - to: IF-4
+    type: see_also
 - path: project_index/features/changes/types.py
   name: '`list_changes` の要求と結果の型'
   description: '`list_changes` の要求と結果の型を受け持ち、変更の types.py を修正するときに参照する。'
   tags:
   - topic:変更
   related:
-  - to: MOD-110
-    type: implements
+  - to: IF-4
+    type: see_also
 - path: project_index/features/checkpoint/changed.py
   name: 中身が変わったファイルの一覧
   description: 確認の時点の読み取りと、起点の選択・中身が変わった行のファイルの一覧を受け持ち、確認の時点の changed.py を修正するときに参照する。
@@ -171,8 +151,8 @@ files:
   - topic:変更
   - tool:git
   related:
-  - to: MOD-106-2
-    type: implements
+  - to: IF-106-2
+    type: see_also
 - path: project_index/features/checkpoint/record.py
   name: 確認の時点の記録
   description: 管理用の YAML の `checkpoint` への確認の時点の書き込みを受け持ち、確認の時点の record.py を修正するときに参照する。
@@ -180,412 +160,317 @@ files:
   - topic:確認の時点
   - tool:ruamel.yaml
   related:
-  - to: MOD-106-2
-    type: implements
+  - to: IF-106-3
+    type: see_also
 - path: project_index/features/checkpoint/types.py
   name: 確認の時点・起点・変わったファイルの一覧の型
   description: 確認の時点の記録・起点・変わったファイルの一覧と管理用の YAML が無い例外の型を受け持ち、確認の時点の types.py を修正するときに参照する。
   tags:
   - topic:確認の時点
   related:
-  - to: MOD-106-2
-    type: implements
+  - to: IF-106-2
+    type: see_also
+  - to: IF-106-3
+    type: see_also
 - path: project_index/features/convert/decisions.py
   name: 配信元の `decisions.folders` から検討事項の文書を探す処理
   description: 配信元の `decisions.folders` から検討事項の文書を探す処理を受け持ち、変換の decisions.py を修正するときに参照する。
   tags:
   - topic:変換
   related:
-  - to: MOD-109
-    type: implements
+  - to: IF-26
+    type: see_also
+  - to: IF-27
+    type: see_also
 - path: project_index/features/convert/service.py
   name: '`converters[]` の実行と結果のキャッシュ'
   description: '`converters[]` の実行と結果のキャッシュを受け持ち、変換の service.py を修正するときに参照する。'
   tags:
   - topic:変換
   related:
-  - to: MOD-109
-    type: implements
+  - to: IF-25
+    type: see_also
 - path: project_index/features/convert/types.py
   name: 変換の結果と変換の失敗のデータモデル
   description: 変換の結果と変換の失敗のデータモデルを受け持ち、変換の types.py を修正するときに参照する。
   tags:
   - topic:変換
-  related:
-  - to: MOD-109
-    type: implements
 - path: project_index/features/describe/render.py
   name: '`describe` の結果の Markdown'
   description: '`describe` の結果の Markdown を受け持ち、説明の render.py を修正するときに参照する。'
   tags:
   - topic:説明
   related:
-  - to: MOD-119
-    type: implements
+  - to: IF-1
+    type: see_also
 - path: project_index/features/describe/service.py
   name: '`describe` の使える配信元・説明書と種類・種類のスキーマ'
   description: '`describe` の使える配信元・説明書と種類・種類のスキーマを受け持ち、説明の service.py を修正するときに参照する。'
   tags:
   - topic:説明
   related:
-  - to: MOD-119
-    type: implements
+  - to: IF-1
+    type: see_also
 - path: project_index/features/describe/source_checks.py
   name: 配信元ごとの検査（同期のずれ・エイリアスのキーの違反・`nav` の警告）の結果を `describe` の警告に渡す処理
   description: 配信元ごとの検査（同期のずれ・エイリアスのキーの違反・`nav` の警告）の結果を `describe` の警告に渡す処理を受け持ち、説明の source_checks.py を修正するときに参照する。
   tags:
   - topic:説明
   related:
-  - to: MOD-119
-    type: implements
+  - to: IF-1
+    type: see_also
 - path: project_index/features/describe/types.py
   name: '`describe` の要求と結果の型'
   description: '`describe` の要求と結果の型を受け持ち、説明の types.py を修正するときに参照する。'
   tags:
   - topic:説明
   related:
-  - to: MOD-119
-    type: implements
+  - to: IF-1
+    type: see_also
 - path: project_index/features/describe/warnings.py
   name: 引数なしの `describe` に添える警告（使える配信元の同期のずれ・古い設定と、配信していない配信元）
   description: 引数なしの `describe` に添える警告（使える配信元の同期のずれ・古い設定と、配信していない配信元）を受け持ち、説明の warnings.py を修正するときに参照する。
   tags:
   - topic:説明
   related:
-  - to: MOD-119
-    type: implements
+  - to: IF-1
+    type: see_also
 - path: project_index/features/documents/aliases.py
   name: エイリアスのキーの検証と、用語の収集・照合
   description: エイリアスのキーの検証と、用語の収集・照合を受け持ち、文書のストアの aliases.py を修正するときに参照する。
   tags:
   - topic:文書のストア
   related:
-  - to: MOD-113
-    type: implements
+  - to: IF-5
+    type: see_also
 - path: project_index/features/documents/cache_ledger.py
   name: キャッシュの文書の共有・大きさの見積もり・使用した順の台帳
   description: キャッシュの文書の共有・大きさの見積もり・使用した順の台帳を受け持ち、文書のストアの cache_ledger.py を修正する際に参照する。
   tags:
   - topic:文書のストア
   - topic:キャッシュ
-  related:
-  - to: MOD-113
-    type: implements
 - path: project_index/features/documents/cache_budget.py
   name: キャッシュのメモリの上限の判定・破棄・補正
   description: キャッシュのメモリの上限の判定・破棄・補正を受け持ち、文書のストアの cache_budget.py を修正する際に参照する。
   tags:
   - topic:文書のストア
   - topic:キャッシュ
-  related:
-  - to: MOD-113
-    type: implements
 - path: project_index/features/documents/document_caches.py
   name: 文書のストアの全てのキャッシュのまとめと、単位の破棄・内訳の集計
   description: 文書のストアの全てのキャッシュのまとめと、単位の破棄・内訳の集計を受け持ち、文書のストアの document_caches.py を修正する際に参照する。
   tags:
   - topic:文書のストア
   - topic:キャッシュ
-  related:
-  - to: MOD-113
-    type: implements
 - path: project_index/features/documents/common_keys.py
   name: 共通のキーの値の型の判定と、型に合わない共通のキーの同期のずれの行
   description: 共通のキーの値が宣言した型に合うかの判定と、型に合わない共通のキーの同期のずれの行を受け持ち、文書のストアの common_keys.py を修正するときに参照する。
   tags:
   - topic:文書のストア
-  related:
-  - to: MOD-113
-    type: implements
 - path: project_index/features/documents/dates_cache.py
   name: Git の配信元のファイルの日時のキャッシュ
   description: Git の配信元のファイルの日時のキャッシュを受け持ち、文書のストアの dates_cache.py を修正するときに参照する。
   tags:
   - topic:文書のストア
-  related:
-  - to: MOD-113
-    type: implements
 - path: project_index/features/documents/field_paths.py
   name: 項目のパスの解釈と、項目の値の取得
   description: 項目のパスの解釈と、項目の値の取得を受け持ち、文書のストアの field_paths.py を修正するときに参照する。
   tags:
   - topic:文書のストア
-  related:
-  - to: MOD-113
-    type: implements
 - path: project_index/features/documents/field_write.py
   name: 項目の値の設定と削除
   description: 項目の値の設定と削除を受け持ち、文書のストアの field_write.py を修正するときに参照する。
   tags:
   - topic:文書のストア
-  related:
-  - to: MOD-113
-    type: implements
 - path: project_index/features/documents/fields.py
   name: メタデータの解決と、参照の欠けの確認
   description: メタデータの解決と、参照の欠けの確認を受け持ち、文書のストアの fields.py を修正するときに参照する。
   tags:
   - topic:文書のストア
-  related:
-  - to: MOD-113
-    type: implements
 - path: project_index/features/documents/file_cache.py
   name: '`ref` の無い読む場所のファイルごとの読み込みの結果のキャッシュ'
   description: '`ref` の無い読む場所のファイルごとの読み込みの結果のキャッシュを受け持ち、文書のストアの file_cache.py を修正するときに参照する。'
   tags:
   - topic:文書のストア
-  related:
-  - to: MOD-113
-    type: implements
 - path: project_index/features/documents/indexable.py
   name: たどるフォルダと、管理用の YAML に記載するファイルの判定
   description: たどるフォルダと、管理用の YAML に記載するファイルの判定を受け持ち、文書のストアの indexable.py を修正するときに参照する。
   tags:
   - topic:文書のストア
   related:
-  - to: MOD-113
-    type: implements
+  - to: IF-17
+    type: see_also
 - path: project_index/features/documents/loader.py
   name: ファイルの収集と、ファイルからの文書の作成
   description: ファイルの収集と、ファイルからの文書の作成を受け持ち、文書のストアの loader.py を修正するときに参照する。
   tags:
   - topic:文書のストア
-  related:
-  - to: MOD-113
-    type: implements
 - path: project_index/features/documents/pages.py
   name: 文書のページのパスと、パスや ID からの文書の引き当て
   description: 文書のページのパスと、パスや ID からの文書の引き当てを受け持ち、文書のストアの pages.py を修正するときに参照する。
   tags:
   - topic:文書のストア
-  related:
-  - to: MOD-113
-    type: implements
 - path: project_index/features/documents/ref_paths.py
   name: 参照の型の項目のパスの解決
   description: 参照の型の項目のパスの解決を受け持ち、文書のストアの ref_paths.py を修正するときに参照する。
   tags:
   - topic:文書のストア
-  related:
-  - to: MOD-113
-    type: implements
 - path: project_index/features/documents/revision_cache.py
   name: '`ref` を持つ読む場所の commit のファイルの一覧と、ファイルごとの読み込みの結果のキャッシュ'
   description: '`ref` を持つ読む場所の commit のファイルの一覧と、ファイルごとの読み込みの結果のキャッシュを受け持ち、文書のストアの revision_cache.py を修正するときに参照する。'
   tags:
   - topic:文書のストア
-  related:
-  - to: MOD-113
-    type: implements
 - path: project_index/features/documents/revision_loads.py
   name: リビジョンの読み込みの結果と文書のページの索引の保持
   description: リビジョンの読み込みの結果と文書のページの索引の保持を受け持ち、文書のストアの revision_loads.py を修正するときに参照する。
   tags:
   - topic:文書のストア
-  related:
-  - to: MOD-113
-    type: implements
 - path: project_index/features/documents/file_contents.py
   name: 作業ツリーのファイルか commit の blob の、内容の SHA と内容の取得
   description: 作業ツリーのファイルか commit の blob の、内容の SHA と内容の取得を受け持ち、文書のストアの file_contents.py を修正するときに参照する。
   tags:
   - topic:文書のストア
-  related:
-  - to: MOD-113
-    type: implements
 - path: project_index/features/documents/load_results.py
   name: 集めた文書からの、ID の重なりの除外と読み込みの結果の組み立て
   description: 集めた文書からの、ID の重なりの除外と読み込みの結果の組み立てを受け持ち、文書のストアの load_results.py を修正するときに参照する。
   tags:
   - topic:文書のストア
-  related:
-  - to: MOD-113
-    type: implements
 - path: project_index/features/documents/parse_build.py
   name: ファイルの内容からの解析結果の作成と、解析結果からの文書の組み立て
   description: ファイルの内容からの解析結果の作成と、解析結果からの文書の組み立てを受け持ち、文書のストアの parse_build.py を修正するときに参照する。
   tags:
   - topic:文書のストア
-  related:
-  - to: MOD-113
-    type: implements
 - path: project_index/features/documents/parse_database.py
   name: 解析結果の保存先のファイルの作成・再作成・接続・ロックの待ち・縮小
   description: 解析結果の保存先のファイルの作成・再作成・接続・ロックの待ち・縮小を受け持ち、文書のストアの parse_database.py を修正するときに参照する。
   tags:
   - topic:文書のストア
   related:
-  - to: MOD-113
-    type: implements
+  - to: ER-422-1
+    type: see_also
 - path: project_index/features/documents/parse_reader.py
   name: 保持・保存した解析結果とファイルの解析の順の読み込みと、読み込みの記録
   description: 保持・保存した解析結果とファイルの解析の順の読み込みと、読み込みの記録を受け持ち、文書のストアの parse_reader.py を修正するときに参照する。
   tags:
   - topic:文書のストア
-  related:
-  - to: MOD-113
-    type: implements
 - path: project_index/features/documents/parse_rows.py
   name: 保存先の行の値の作成と、行の追加・取得・更新・削除の SQL
   description: 保存先の行の値の作成と、行の追加・取得・更新・削除の SQLを受け持ち、文書のストアの parse_rows.py を修正するときに参照する。
   tags:
   - topic:文書のストア
   related:
-  - to: MOD-113
-    type: implements
+  - to: ER-422-1
+    type: see_also
 - path: project_index/features/documents/parse_store.py
   name: 解析結果の行の取得・保存・照合
   description: 解析結果の行の取得・保存・照合を受け持ち、文書のストアの parse_store.py を修正するときに参照する。
   tags:
   - topic:文書のストア
   related:
-  - to: MOD-113
-    type: implements
+  - to: ER-422-1
+    type: see_also
 - path: project_index/features/documents/parse_upkeep.py
   name: 解析結果の保存先の、間隔ごとの保存・最終使用日時の更新・容量の確認
   description: 解析結果の保存先の、間隔ごとの保存・最終使用日時の更新・容量の確認を受け持ち、文書のストアの parse_upkeep.py を修正するときに参照する。
   tags:
   - topic:文書のストア
   related:
-  - to: MOD-113
-    type: implements
+  - to: ER-422-1
+    type: see_also
 - path: project_index/features/documents/parsed.py
   name: ファイル・文書・本文の解析結果と、その鍵の型
   description: ファイル・文書・本文の解析結果と、その鍵の型を受け持ち、文書のストアの parsed.py を修正するときに参照する。
   tags:
   - topic:文書のストア
-  related:
-  - to: MOD-113
-    type: implements
 - path: project_index/features/documents/revision_pages.py
   name: commit を書き出さずに文書のページの文書を引き当てる処理
   description: '`ref` を持つ読む場所で、commit を書き出さず全文書も読み込まずに文書のページの文書を引き当てることを受け持ち、文書のストアの revision_pages.py を修正するときに参照する。'
   tags:
   - topic:文書のストア
-  related:
-  - to: MOD-113
-    type: implements
 - path: project_index/features/documents/schema.py
   name: 配信元が起動時に読んだ行のスキーマと、`records` の行のスキーマ
   description: 配信元が起動時に読んだ行のスキーマと、`records` の行のスキーマを受け持ち、文書のストアの schema.py を修正するときに参照する。
   tags:
   - topic:文書のストア
-  related:
-  - to: MOD-113
-    type: implements
 - path: project_index/features/documents/schema_cache.py
   name: 種類のスキーマのキャッシュ
   description: 種類のスキーマのキャッシュを受け持ち、文書のストアの schema_cache.py を修正するときに参照する。
   tags:
   - topic:文書のストア
-  related:
-  - to: MOD-113
-    type: implements
 - path: project_index/features/documents/sqlite_documents.py
   name: SQLite の表の行の文書の読み込みと、ファイルの行の結果へのつなぎ
   description: SQLite の表の行の文書の読み込みと、ファイルの行の結果へのつなぎを受け持ち、文書のストアの sqlite_documents.py を修正するときに参照する。
   tags:
   - topic:文書のストア
-  related:
-  - to: MOD-113
-    type: implements
 - path: project_index/features/documents/sqlite_rows.py
   name: SQLite の表の行の読み込み・読み直し・表と列の確認
   description: SQLite の表を読み取り専用で開いて 1 行 1 件の文書にし、ファイルが変わったときだけ読み直す処理と、表と列の確認を受け持ち、文書のストアの sqlite_rows.py を修正するときに参照する。
   tags:
   - topic:文書のストア
   - topic:sqlite
-  related:
-  - to: MOD-113
-    type: implements
 - path: project_index/features/documents/store.py
   name: 読む場所ごとの文書の読み込みと、ID の引き当て・種類のスキーマ・文書の場所
   description: 読む場所ごとの文書の読み込みと、ID の引き当て・種類のスキーマ・文書の場所を受け持ち、文書のストアの store.py を修正するときに参照する。
   tags:
   - topic:文書のストア
-  related:
-  - to: MOD-113
-    type: implements
 - path: project_index/features/documents/sync.py
   name: メタデータのずれの確かめ
   description: メタデータのずれの確かめを受け持ち、文書のストアの sync.py を修正するときに参照する。
   tags:
   - topic:文書のストア
   related:
-  - to: MOD-113
-    type: implements
+  - to: IF-12
+    type: see_also
 - path: project_index/features/documents/types.py
   name: 文書・読み込みの誤りと結果・同期のずれ・エイリアスの型
   description: 文書・読み込みの誤りと結果・同期のずれ・エイリアスの型を受け持ち、文書のストアの types.py を修正するときに参照する。
   tags:
   - topic:文書のストア
-  related:
-  - to: MOD-113
-    type: implements
 - path: project_index/features/documents/worktree_walks.py
   name: ワークツリーごとのたどった結果と排他
   description: ワークツリーごとのたどった結果と排他を受け持ち、文書のストアの worktree_walks.py を修正するときに参照する。
   tags:
   - topic:文書のストア
-  related:
-  - to: MOD-113
-    type: implements
 - path: project_index/features/history/blob.py
   name: commit のファイルの blob の内容を、書き出さずに 1 本の `git cat-file --batch` から読む処理
   description: commit のファイルの blob の内容を、書き出さずに 1 本の `git cat-file --batch` から読む処理を受け持ち、履歴の blob.py を修正するときに参照する。
   tags:
   - topic:履歴
-  related:
-  - to: MOD-111
-    type: implements
 - path: project_index/features/history/query.py
   name: git によるリビジョンの解決・一覧・変わったファイル・ファイルの日時・ワークツリーの一覧
   description: git によるリビジョンの解決・一覧・変わったファイル・ファイルの日時・ワークツリーの一覧を受け持ち、履歴の query.py を修正するときに参照する。
   tags:
   - topic:履歴
-  related:
-  - to: MOD-111
-    type: implements
 - path: project_index/features/history/snapshot.py
   name: リビジョンの書き出し
   description: リビジョンの書き出しを受け持ち、履歴の snapshot.py を修正するときに参照する。
   tags:
   - topic:履歴
-  related:
-  - to: MOD-111
-    type: implements
 - path: project_index/features/history/types.py
   name: リビジョン・変わったファイル・ファイルの日時・commit・ワークツリーの型
   description: リビジョン・変わったファイル・ファイルの日時・commit・ワークツリーの型を受け持ち、履歴の types.py を修正するときに参照する。
   tags:
   - topic:履歴
-  related:
-  - to: MOD-111
-    type: implements
 - path: project_index/features/lifecycle/control.py
   name: 再起動の要求での uvicorn の停止と、停止の後に `run_serve` が同じプロセスを置き換えるかの判定
   description: 再起動の要求での uvicorn の停止と、停止の後に `run_serve` が同じプロセスを置き換えるかの判定を受け持ち、再起動と更新の control.py を修正するときに参照する。
   tags:
   - topic:再起動と更新
   related:
-  - to: MOD-479-2
-    type: implements
+  - to: IF-10
+    type: see_also
 - path: project_index/features/lifecycle/types.py
   name: 管理の MCP の `restart`・`update` の結果の型と定数
   description: 管理の MCP の `restart`・`update` の結果の型と定数を受け持ち、再起動と更新の types.py を修正するときに参照する。
   tags:
   - topic:再起動と更新
-  related:
-  - to: MOD-479-2
-    type: implements
 - path: project_index/features/lifecycle/update.py
   name: 端末の設定の `clone` を更新し、移し替えが要らなければ再起動を要求する処理
   description: 端末の設定の `clone` を更新し、移し替えが要らなければ再起動を要求する処理を受け持ち、再起動と更新の update.py を修正するときに参照する。
   tags:
   - topic:再起動と更新
   related:
-  - to: MOD-479-2
-    type: implements
+  - to: IF-11
+    type: see_also
 - path: project_index/features/links/service.py
   name: 本文のリンクとパスの取り出し
   description: 本文のリンクとパスの取り出しと、実在するファイルへの解決・1 行の JSON への変換を受け持ち、本文のリンクの service.py を修正するときに参照する。
@@ -593,40 +478,40 @@ files:
   - topic:関連
   - topic:リンク
   related:
-  - to: MOD-113-1
-    type: implements
+  - to: IF-113-1
+    type: see_also
 - path: project_index/features/links/types.py
   name: 本文が指すファイルと取り出し方の型
   description: 本文が指すファイルと取り出し方の型を受け持ち、本文のリンクの types.py を修正するときに参照する。
   tags:
   - topic:関連
   related:
-  - to: MOD-113-1
-    type: implements
+  - to: IF-113-1
+    type: see_also
 - path: project_index/features/migrate/service.py
   name: '`project-index migrate` の対象と適用する手順を決め、バックアップを取ってから 1 回だけ書き込む処理'
   description: '`project-index migrate` の対象と適用する手順を決め、バックアップを取ってから 1 回だけ書き込む処理を受け持ち、設定の移し替えの service.py を修正するときに参照する。'
   tags:
   - topic:設定の移し替え
   related:
-  - to: MOD-479-3
-    type: implements
+  - to: IF-16
+    type: see_also
 - path: project_index/features/migrate/steps.py
   name: パッケージに入れた移し替えの手順を、メモリの上の YAML に 1 つずつ適用する処理
   description: パッケージに入れた移し替えの手順を、メモリの上の YAML に 1 つずつ適用する処理を受け持ち、設定の移し替えの steps.py を修正するときに参照する。
   tags:
   - topic:設定の移し替え
   related:
-  - to: MOD-479-3
-    type: implements
+  - to: IF-16
+    type: see_also
 - path: project_index/features/migrate/types.py
   name: '`project-index migrate` の手順・対象・例外の型と終了コード'
   description: '`project-index migrate` の手順・対象・例外の型と終了コードを受け持ち、設定の移し替えの types.py を修正するときに参照する。'
   tags:
   - topic:設定の移し替え
   related:
-  - to: MOD-479-3
-    type: implements
+  - to: IF-16
+    type: see_also
 - path: project_index/features/outline/code.py
   name: コードと package.json のアウトラインの取り出し
   description: Python・TypeScript・JavaScript の関数・クラス・import と docstring、package.json の説明の取り出しを受け持ち、アウトラインの code.py を修正するときに参照する。
@@ -634,8 +519,8 @@ files:
   - topic:アウトライン
   - tool:ast
   related:
-  - to: MOD-106-1
-    type: implements
+  - to: IF-106-1
+    type: see_also
 - path: project_index/features/outline/markdown.py
   name: Markdown のアウトラインの取り出し
   description: Markdown の見出し・コードブロック・リンク・日本語の割合とフロントマターの説明の取り出しを受け持ち、アウトラインの markdown.py を修正するときに参照する。
@@ -643,8 +528,8 @@ files:
   - topic:アウトライン
   - topic:markdown
   related:
-  - to: MOD-106-1
-    type: implements
+  - to: IF-106-1
+    type: see_also
 - path: project_index/features/outline/service.py
   name: アウトラインの対象の選択と次の段階へ進む判定
   description: アウトラインを取り出す対象の選択・読み取り・次の段階へ進む判定と、1 行の JSON への変換を受け持ち、アウトラインの service.py を修正するときに参照する。
@@ -652,16 +537,16 @@ files:
   - topic:アウトライン
   - topic:メタデータ
   related:
-  - to: MOD-106-1
-    type: implements
+  - to: IF-106-1
+    type: see_also
 - path: project_index/features/outline/types.py
   name: アウトラインと次の段階へ進む理由の型
   description: アウトラインと次の段階へ進む理由の型を受け持ち、アウトラインの types.py を修正するときに参照する。
   tags:
   - topic:アウトライン
   related:
-  - to: MOD-106-1
-    type: implements
+  - to: IF-106-1
+    type: see_also
 - path: project_index/features/post_write/classify.py
   name: 書き込んだ 1 つのパスの、管理用の YAML の範囲と行の有無の判定
   description: 書き込んだ 1 つのパスについて、管理用の YAML の範囲と行の有無を親のフォルダのみから判定する処理を受け持ち、書き込みの後の通知の classify.py を修正する際に参照する。
@@ -669,8 +554,8 @@ files:
   - topic:通知
   - topic:メタデータ
   related:
-  - to: MOD-479-1
-    type: implements
+  - to: IF-35
+    type: see_also
 - path: project_index/features/post_write/judge_pool.py
   name: 判定の子プロセスの起動・依頼の受け渡し・再起動・終了
   description: 判定の子プロセスの起動・依頼の受け渡し・再起動・終了を受け持ち、書き込みの後の通知の judge_pool.py を修正する際に参照する。
@@ -678,8 +563,8 @@ files:
   - topic:通知
   - topic:サーバー
   related:
-  - to: MOD-479-1
-    type: implements
+  - to: IF-35
+    type: see_also
 - path: project_index/features/post_write/judge_worker.py
   name: 判定の子プロセスのエントリーポイント
   description: 標準入力の判定の依頼を 1 行ずつ判定し、標準出力へ結果を返却するエントリーポイントを受け持ち、書き込みの後の通知の judge_worker.py を修正する際に参照する。
@@ -687,8 +572,8 @@ files:
   - topic:通知
   - topic:サーバー
   related:
-  - to: MOD-479-1
-    type: implements
+  - to: IF-35
+    type: see_also
 - path: project_index/features/post_write/notified.py
   name: 会話キーごとの、書き込みの後の通知をしたパスの記録
   description: 会話キーごとに通知したパスをプロセスのメモリに記録し、未通知のパスだけを取り出す処理を受け持ち、書き込みの後の通知の notified.py を修正するときに参照する。
@@ -696,8 +581,8 @@ files:
   - topic:通知
   - topic:会話
   related:
-  - to: MOD-479-1
-    type: implements
+  - to: IF-35
+    type: see_also
 - path: project_index/features/post_write/service.py
   name: 書き込んだパスごとの判定の依頼の作成と、判定の結果からの通知と文面の作成
   description: 書き込んだパスごとに配信元を選んで判定の依頼を作り、判定の結果から未通知のファイルの通知と文面を作る処理を受け持ち、書き込みの後の通知の service.py を修正するときに参照する。
@@ -705,8 +590,8 @@ files:
   - topic:通知
   - topic:メタデータ
   related:
-  - to: MOD-479-1
-    type: implements
+  - to: IF-35
+    type: see_also
 - path: project_index/features/post_write/types.py
   name: '`POST /_admin/post-write` の本文・応答・判定の依頼の型と、通知の文面のプロンプトの ID'
   description: '`POST /_admin/post-write` の本文・応答・判定の依頼の型と、通知の文面のプロンプトの ID・ルールの索引のファイル名を受け持ち、書き込みの後の通知の types.py を修正するときに参照する。'
@@ -714,8 +599,8 @@ files:
   - topic:通知
   - topic:型ヒント
   related:
-  - to: MOD-479-1
-    type: implements
+  - to: IF-35
+    type: see_also
 - path: project_index/features/prompt_doc/__init__.py
   name: プロンプトの文書の変換のパッケージ
   description: プロンプトの文書の変換のパッケージの説明を受け持ち、パッケージの受け持つことを確かめるときに参照する。
@@ -727,56 +612,56 @@ files:
   tags:
   - topic:プロンプトの文書の変換
   related:
-  - to: MOD-356-38
-    type: implements
+  - to: IF-18
+    type: see_also
 - path: project_index/features/prompt_doc/markdown.py
   name: プロンプトの YAML を読み、変数の表・テンプレート・例の組のセクションを持つ mdmark の Markdown にする処理
   description: プロンプトの YAML を読み、変数の表・テンプレート・例の組のセクションを持つ mdmark の Markdown にする処理を受け持ち、プロンプトの文書の変換の markdown.py を修正するときに参照する。
   tags:
   - topic:プロンプトの文書の変換
   related:
-  - to: MOD-356-38
-    type: implements
+  - to: IF-18
+    type: see_also
 - path: project_index/features/prompt_doc/render.py
   name: プロンプトの部品を Jinja2 で描画する処理
   description: プロンプトの部品を Jinja2 で描画する処理を受け持ち、プロンプトの文書の変換の render.py を修正するときに参照する。
   tags:
   - topic:プロンプトの文書の変換
   related:
-  - to: MOD-356-38
-    type: implements
+  - to: IF-18
+    type: see_also
 - path: project_index/features/prompt_doc/runtime.py
   name: 起動時にプロンプトの YAML を検査して MCP の instructions・ツールの description を描画する処理
   description: 起動時にプロンプトの YAML を検査して MCP の instructions・ツールの description を描画する処理を受け持ち、プロンプトの文書の変換の runtime.py を修正するときに参照する。
   tags:
   - topic:プロンプトの文書の変換
   related:
-  - to: MOD-356-38
-    type: implements
+  - to: IF-18
+    type: see_also
 - path: project_index/features/prompt_doc/traced.py
   name: 変数の値の出どころの追跡と、Jinja2 の環境の組み立て
   description: 変数の値の出どころの追跡と、Jinja2 の環境の組み立てを受け持ち、プロンプトの文書の変換の traced.py を修正するときに参照する。
   tags:
   - topic:プロンプトの文書の変換
   related:
-  - to: MOD-356-38
-    type: implements
+  - to: IF-18
+    type: see_also
 - path: project_index/features/prompt_doc/types.py
   name: '`project-index prompt-doc` が読むプロンプトの YAML のモデルと、描画の結果・例外の型'
   description: '`project-index prompt-doc` が読むプロンプトの YAML のモデルと、描画の結果・例外の型を受け持ち、プロンプトの文書の変換の types.py を修正するときに参照する。'
   tags:
   - topic:プロンプトの文書の変換
   related:
-  - to: MOD-356-38
-    type: implements
+  - to: IF-18
+    type: see_also
 - path: project_index/features/read/nav.py
   name: '`nav` の `auto` に該当する文書の数・`filter` の検証・警告（管理の MCP と配信元の説明が使う）'
   description: '`nav` の `auto` に該当する文書の数・`filter` の検証・警告（管理の MCP と配信元の説明が使う）を受け持ち、読み取り API の nav.py を修正するときに参照する。'
   tags:
   - topic:読み取りAPI
   related:
-  - to: MOD-127
-    type: implements
+  - to: IF-23
+    type: see_also
 - path: project_index/features/read/files.py
   name: 配信元のファイルの中身の取得
   description: 配信元のファイルの中身の取得（範囲・シンボリックリンク・大きさの判定と Content-Type の決定）を受け持ち、読み取り API の files.py を修正するときに参照する。
@@ -784,96 +669,87 @@ files:
   - topic:読み取りAPI
   - topic:ファイル
   related:
-  - to: MOD-127
-    type: implements
+  - to: IF-385-1
+    type: see_also
 - path: project_index/features/read/paths.py
   name: 文書のページのパスと、読み取り API が読む場所
   description: 文書のページのパスと、読み取り API が読む場所を受け持ち、読み取り API の paths.py を修正するときに参照する。
   tags:
   - topic:読み取りAPI
-  related:
-  - to: MOD-127
-    type: implements
 - path: project_index/features/read/search.py
   name: 語での検索
   description: 語での検索を受け持ち、読み取り API の search.py を修正するときに参照する。
   tags:
   - topic:読み取りAPI
   related:
-  - to: MOD-127
-    type: implements
+  - to: IF-28
+    type: see_also
 - path: project_index/features/read/service.py
   name: 読み取り API の配信元の設定・文書の一覧・文書の取得・検討事項の取得
   description: 読み取り API の配信元の設定・文書の一覧・文書の取得・検討事項の取得を受け持ち、読み取り API の service.py を修正するときに参照する。
   tags:
   - topic:読み取りAPI
-  related:
-  - to: MOD-127
-    type: implements
 - path: project_index/features/read/types.py
   name: 読み取り API の要求と応答のデータモデル
   description: 読み取り API の要求と応答のデータモデルを受け持ち、読み取り API の types.py を修正するときに参照する。
   tags:
   - topic:読み取りAPI
-  related:
-  - to: MOD-127
-    type: implements
 - path: project_index/features/related/graph.py
   name: 関連の取り出しとたどり
   description: 関連の取り出しとたどりを受け持ち、関連の graph.py を修正するときに参照する。
   tags:
   - topic:関連
   related:
-  - to: MOD-122
-    type: implements
+  - to: IF-3
+    type: see_also
 - path: project_index/features/related/render.py
   name: '`trace_related` の結果の Markdown'
   description: '`trace_related` の結果の Markdown を受け持ち、関連の render.py を修正するときに参照する。'
   tags:
   - topic:関連
   related:
-  - to: MOD-122
-    type: implements
+  - to: IF-3
+    type: see_also
 - path: project_index/features/related/service.py
   name: '`trace_related` の関連のたどりと関連の候補'
   description: '`trace_related` の関連のたどりと関連の候補を受け持ち、関連の service.py を修正するときに参照する。'
   tags:
   - topic:関連
   related:
-  - to: MOD-122
-    type: implements
+  - to: IF-3
+    type: see_also
 - path: project_index/features/related/suggest.py
   name: 関連の候補の提案
   description: 関連の候補の提案を受け持ち、関連の suggest.py を修正するときに参照する。
   tags:
   - topic:関連
   related:
-  - to: MOD-122
-    type: implements
+  - to: IF-3
+    type: see_also
 - path: project_index/features/related/types.py
   name: '`trace_related` の要求と結果の型'
   description: '`trace_related` の要求と結果の型を受け持ち、関連の types.py を修正するときに参照する。'
   tags:
   - topic:関連
   related:
-  - to: MOD-122
-    type: implements
+  - to: IF-3
+    type: see_also
 - path: project_index/features/search/body_parts.py
   name: 本文の切り出し
   description: 本文の切り出しを受け持ち、検索の body_parts.py を修正するときに参照する。
   tags:
   - topic:検索
   related:
-  - to: MOD-116
-    type: implements
+  - to: IF-2
+    type: see_also
 - path: project_index/features/search/cursor.py
   name: 続きのカーソルの作成と解読
   description: 続きのカーソルの作成と解読を受け持ち、検索の cursor.py を修正するときに参照する。
   tags:
   - topic:検索
   related:
-  - to: MOD-116
-    type: implements
+  - to: IF-2
+    type: see_also
 - path: project_index/features/search/excluded_kinds.py
   name: '`search_docs` の `filter` の `kind` の条件が、行に閉じる違反で除外した行の種類を指すときの通知'
   description: '`search_docs` の `filter` の `kind` の条件が、行に閉じる違反で除外した行の種類を指すときの通知を受け持ち、検索の excluded_kinds.py を修正するときに参照する。'
@@ -882,40 +758,40 @@ files:
   - topic:配信元
   - topic:警告
   related:
-  - to: MOD-116
-    type: implements
+  - to: IF-2
+    type: see_also
 - path: project_index/features/search/exclusion.py
   name: 文書の行の除く条件の検査
   description: 文書の行の `search_exclude` を行のスキーマから作った項目で検査する処理を受け持ち、検索の exclusion.py を修正するときに参照する。
   tags:
   - topic:検索
   related:
-  - to: MOD-116
-    type: implements
+  - to: IF-2
+    type: see_also
 - path: project_index/features/search/fields.py
   name: 項目の値・計算項目・使える項目・見出しの行
   description: 項目の値・計算項目・使える項目・見出しの行を受け持ち、検索の fields.py を修正するときに参照する。
   tags:
   - topic:検索
   related:
-  - to: MOD-116
-    type: implements
+  - to: IF-2
+    type: see_also
 - path: project_index/features/search/filter_check.py
   name: 条件の木の確認
   description: 条件の木の確認を受け持ち、検索の filter_check.py を修正するときに参照する。
   tags:
   - topic:検索
   related:
-  - to: MOD-116
-    type: implements
+  - to: IF-2
+    type: see_also
 - path: project_index/features/search/filters.py
   name: 条件の照合・語の照合・正規表現・比べる値の解釈
   description: 条件の照合・語の照合・正規表現・比べる値の解釈を受け持ち、検索の filters.py を修正するときに参照する。
   tags:
   - topic:検索
   related:
-  - to: MOD-116
-    type: implements
+  - to: IF-2
+    type: see_also
 - path: project_index/features/search/hits.py
   name: 条件に該当した文書と、その無作為の並び・この会話で返却済みの文書の除外
   description: 条件に該当した文書と、その無作為の並び・この会話で返却済みの文書の除外を受け持ち、検索の hits.py を修正するときに参照する。
@@ -923,144 +799,143 @@ files:
   - topic:クエリ
   - action:検索
   related:
-  - to: MOD-116
-    type: implements
+  - to: IF-2
+    type: see_also
 - path: project_index/features/search/items.py
   name: 検索の結果の項目の組み立てと、量の上限への収め方
   description: 検索の結果の項目の組み立てと、量の上限への収め方を受け持ち、検索の items.py を修正するときに参照する。
   tags:
   - topic:検索
   related:
-  - to: MOD-116
-    type: implements
+  - to: IF-2
+    type: see_also
 - path: project_index/features/search/load_targets.py
   name: 読む場所ごとの文書の読み込みと、読めなかった理由の通知
   description: 読む場所ごとの文書の読み込みと、読めなかった理由の通知を受け持ち、検索の load_targets.py を修正するときに参照する。
   tags:
   - topic:検索
   related:
-  - to: MOD-116
-    type: implements
+  - to: IF-2
+    type: see_also
 - path: project_index/features/search/narrow.py
   name: 保存した照合用の文字列での、文書の候補の絞り込み
   description: 保存した照合用の文字列での、文書の候補の絞り込みを受け持ち、検索の narrow.py を修正するときに参照する。
   tags:
   - topic:検索
   related:
-  - to: MOD-116
-    type: implements
+  - to: IF-2
+    type: see_also
 - path: project_index/features/search/ordering.py
   name: 検索の結果の並べ替えと集計
   description: 検索の結果の並べ替えと集計を受け持ち、検索の ordering.py を修正するときに参照する。
   tags:
   - topic:検索
   related:
-  - to: MOD-116
-    type: implements
+  - to: IF-2
+    type: see_also
 - path: project_index/features/search/render.py
   name: '`search_docs` の結果の Markdown'
   description: '`search_docs` の結果の Markdown を受け持ち、検索の render.py を修正するときに参照する。'
   tags:
   - topic:検索
   related:
-  - to: MOD-116
-    type: implements
+  - to: IF-2
+    type: see_also
 - path: project_index/features/search/search_exclude.py
   name: '`search_exclude` の条件の確認と照合'
   description: '`search_exclude` の条件の確認と照合を受け持ち、検索の search_exclude.py を修正するときに参照する。'
   tags:
   - topic:検索
   related:
-  - to: MOD-116
-    type: implements
+  - to: IF-2
+    type: see_also
 - path: project_index/features/search/service.py
   name: '`search_docs` の起点と、絞り込み・量の上限'
   description: '`search_docs` の起点と、絞り込み・量の上限を受け持ち、検索の service.py を修正するときに参照する。'
   tags:
   - topic:検索
   related:
-  - to: MOD-116
-    type: implements
+  - to: IF-2
+    type: see_also
 - path: project_index/features/search/snippets.py
   name: 行の分割・抜粋の検索・当たった行の数・一致した箇所の抜き出し
   description: 行の分割・抜粋の検索・当たった行の数・一致した箇所の抜き出しを受け持ち、検索の snippets.py を修正するときに参照する。
   tags:
   - topic:検索
   related:
-  - to: MOD-116
-    type: implements
+  - to: IF-2
+    type: see_also
 - path: project_index/features/search/terms.py
   name: 用語の一覧と、その Markdown
   description: 用語の一覧と、その Markdown を受け持ち、検索の terms.py を修正するときに参照する。
   tags:
   - topic:検索
   related:
-  - to: MOD-116
-    type: implements
+  - to: IF-5
+    type: see_also
 - path: project_index/features/search/types.py
   name: '`search_docs`・用語の一覧の要求と結果の型'
   description: '`search_docs`・用語の一覧の要求と結果の型を受け持ち、検索の types.py を修正するときに参照する。'
   tags:
   - topic:検索
   related:
-  - to: MOD-116
-    type: implements
+  - to: IF-2
+    type: see_also
 - path: project_index/features/seen/store.py
   name: 会話キーごとの返却済み・前回読んだ内容・閲覧と編集の SQLite への記録と読み出し
   description: 会話キーごとの返却済み・前回読んだ内容・閲覧と編集の SQLite への記録と読み出しを受け持ち、会話の記録の store.py を修正するときに参照する。
   tags:
   - topic:会話の記録
-  related:
-  - to: MOD-106
-    type: implements
 - path: project_index/features/seen/types.py
   name: 会話の記録の会話キー・前回読んだ内容・閲覧と編集の記録の型
   description: 会話の記録の会話キー・前回読んだ内容・閲覧と編集の記録の型を受け持ち、会話の記録の types.py を修正するときに参照する。
   tags:
   - topic:会話の記録
-  related:
-  - to: MOD-106
-    type: implements
 - path: project_index/features/session_start/service.py
   name: '`/clear`・圧縮の後に、その会話の返却済みの記録と通知済みの記録を削除する処理'
   description: '`/clear`・圧縮の後に、その会話の返却済みの記録と通知済みの記録を削除する処理を受け持ち、セッションの開始の service.py を修正するときに参照する。'
   tags:
   - topic:セッションの開始
   related:
-  - to: MOD-479-5
-    type: implements
+  - to: IF-21
+    type: see_also
 - path: project_index/features/session_start/types.py
   name: '`POST /_admin/session-start` の本文と応答の型と、返却済みの記録を削除する理由'
   description: '`POST /_admin/session-start` の本文と応答の型と、返却済みの記録を削除する理由を受け持ち、セッションの開始の types.py を修正するときに参照する。'
   tags:
   - topic:セッションの開始
   related:
-  - to: MOD-479-5
-    type: implements
+  - to: IF-21
+    type: see_also
 - path: project_index/features/settings/query.py
   name: 端末の設定の場所・読み込みと検証・待ち受けのポート
   description: 端末の設定の場所・読み込みと検証・待ち受けのポートを受け持ち、端末の設定の query.py を修正するときに参照する。
   tags:
   - topic:端末の設定
   related:
-  - to: MOD-118
-    type: implements
+  - to: CFG-1
+    type: see_also
 - path: project_index/features/settings/service.py
   name: '`sources[]` の保存'
   description: '`sources[]` の保存を受け持ち、端末の設定の service.py を修正するときに参照する。'
   tags:
   - topic:端末の設定
   related:
-  - to: MOD-118
-    type: implements
+  - to: IF-30
+    type: see_also
+  - to: IF-31
+    type: see_also
+  - to: IF-32
+    type: see_also
+  - to: IF-33
+    type: see_also
+  - to: IF-34
+    type: see_also
 - path: project_index/features/settings/types.py
   name: 端末の設定と、端末の設定の API の `sources[]` の要求と結果の型
   description: 端末の設定と、端末の設定の API の `sources[]` の要求と結果の型を受け持ち、端末の設定の types.py を修正するときに参照する。
   tags:
   - topic:端末の設定
-  related:
-  - to: MOD-118
-    type: implements
 - path: project_index/features/skew/service.py
   name: メタデータの偏りの洗い出し
   description: 管理用の YAML と行の案の読み込み・`description` の類似度・偏りの洗い出しと JSON への変換を受け持ち、メタデータの偏りの service.py を修正するときに参照する。
@@ -1068,41 +943,35 @@ files:
   - topic:メタデータ
   - topic:タグ
   related:
-  - to: MOD-113-4
-    type: implements
+  - to: IF-113-2
+    type: see_also
 - path: project_index/features/skew/types.py
   name: メタデータの偏りの型
   description: 数える行・ほぼ同じ `description` の組・偏ったタグ・結果と入力を読めない例外の型を受け持ち、メタデータの偏りの types.py を修正するときに参照する。
   tags:
   - topic:メタデータ
   related:
-  - to: MOD-113-4
-    type: implements
+  - to: IF-113-2
+    type: see_also
 - path: project_index/features/sources/assemble.py
   name: 設定の YAML の読み込みと配信元の組み立て
   description: 設定の YAML の読み込みと配信元の組み立てを受け持ち、配信元の assemble.py を修正するときに参照する。
   tags:
   - topic:配信元
-  related:
-  - to: MOD-121
-    type: implements
 - path: project_index/features/sources/builtin.py
   name: クローンのガイドを組み込みの配信元にする処理
   description: 端末の設定に project-index の行が無いとき、クローンのガイドを読み取りだけの組み込みの配信元にする処理を受け持ち、配信元の builtin.py を修正するときに参照する。
   tags:
   - topic:配信元
   - topic:ガイド
-  related:
-  - to: MOD-121
-    type: implements
 - path: project_index/features/sources/config_check.py
   name: 配信元の設定の検証と、違反の範囲ごとの分類
   description: 配信元の設定の検証と、違反の範囲ごとの分類を受け持ち、配信元の config_check.py を修正するときに参照する。
   tags:
   - topic:配信元
   related:
-  - to: MOD-121
-    type: implements
+  - to: CFG-1
+    type: see_also
 - path: project_index/features/sources/config_rows.py
   name: 配信元の設定の `documents[]` の行とテーブルの行に閉じる検査
   description: 配信元の設定の `documents[]` の行とテーブルの行に閉じる検査を受け持ち、配信元の config_rows.py を修正するときに参照する。
@@ -1110,16 +979,13 @@ files:
   - topic:配信元
   - action:検証
   related:
-  - to: MOD-121
-    type: implements
+  - to: CFG-1
+    type: see_also
 - path: project_index/features/sources/direct_commit_config.py
   name: 端末の設定の直コミットの確認と、直コミットの作業場所の付与
   description: 端末の設定の直コミットの確認と、直コミットの作業場所の付与を受け持ち、配信元の direct_commit_config.py を修正するときに参照する。
   tags:
   - topic:配信元
-  related:
-  - to: MOD-121
-    type: implements
 - path: project_index/features/sources/json_columns.py
   name: SQLite の JSON 列の構造の宣言の参照先の確認と、定義の名前の付け替え
   description: SQLite の JSON 列の構造の宣言について、参照先の確認と、列ごとの定義の名前の付け替えを受け持ち、配信元の json_columns.py を修正する際に参照する。
@@ -1130,181 +996,121 @@ files:
   - topic:json
   - action:検証
   - action:変換
-  related:
-  - to: MOD-121
-    type: implements
 - path: project_index/features/sources/merge.py
   name: 設定の YAML のマージ
   description: 設定の YAML のマージを受け持ち、配信元の merge.py を修正するときに参照する。
   tags:
   - topic:配信元
-  related:
-  - to: MOD-121
-    type: implements
 - path: project_index/features/sources/registry.py
   name: 配信する配信元の一覧と再読み込み
   description: 配信する配信元の一覧と再読み込みを受け持ち、配信元の registry.py を修正するときに参照する。
   tags:
   - topic:配信元
-  related:
-  - to: MOD-121
-    type: implements
 - path: project_index/features/sources/retry_queue.py
   name: 一時的に失敗した配信元の行の再試行の待ち行列
   description: 一時的に読み込みに失敗した配信元の行を、間隔を空けて裏で再試行する待ち行列を受け持ち、再試行の間隔や順を修正するときに参照する。
   tags:
   - topic:配信元
   - action:再試行
-  related:
-  - to: MOD-121
-    type: implements
 - path: project_index/features/sources/temporary.py
   name: 一時的な失敗の違反の型と理由の文面
   description: git の時間切れなどの一時的な失敗を設定の違反と区別する型と理由の文面を受け持ち、一時的な失敗の扱いを修正するときに参照する。
   tags:
   - topic:配信元
   - topic:エラー
-  related:
-  - to: MOD-121
-    type: implements
 - path: project_index/features/sources/registry_status.py
   name: 配信元の一覧の行の差し替えと、一時的な失敗のときの前の設定での配信の維持
   description: 配信元の一覧の行の差し替え・ID の重なる行の除外・一時的な失敗のときの前の設定での配信の維持を受け持ち、配信元の registry_status.py を修正するときに参照する。
   tags:
   - topic:配信元
-  related:
-  - to: MOD-121
-    type: implements
 - path: project_index/features/sources/reload_rows.py
   name: 端末の設定の行の読み直しと、行 1 つの読み込み
   description: 端末の設定の行の読み直しと、行 1 つの読み込みを受け持ち、配信元の reload_rows.py を修正するときに参照する。
   tags:
   - topic:配信元
-  related:
-  - to: MOD-121
-    type: implements
 - path: project_index/features/sources/row_check.py
   name: 文書の行 1 つ分の検証とスキーマのファイルの確認
   description: 文書の行 1 つ分の検証とスキーマのファイルの確認を受け持ち、配信元の row_check.py を修正するときに参照する。
   tags:
   - topic:配信元
   related:
-  - to: MOD-121
-    type: implements
+  - to: CFG-1
+    type: see_also
 - path: project_index/features/sources/row_waiters.py
   name: 端末の設定の行ごとの読み込みの進み具合と、読み込みを待つ要求
   description: 端末の設定の行ごとの読み込みの進み具合と、読み込みを待つ要求を受け持ち、配信元の row_waiters.py を修正するときに参照する。
   tags:
   - topic:配信元
-  related:
-  - to: MOD-121
-    type: implements
 - path: project_index/features/sources/schema_ref.py
   name: '`documents[].schema` でほかの配信元のリビジョンのスキーマを指す参照の型と、その読み取り'
   description: '`documents[].schema` でほかの配信元のリビジョンのスキーマを指す参照の型と、その読み取りを受け持ち、配信元の schema_ref.py を修正するときに参照する。'
   tags:
   - topic:配信元
-  related:
-  - to: MOD-121
-    type: implements
 - path: project_index/features/sources/script_check.py
   name: 配信元のスクリプトのファイルの確認
   description: 配信元のスクリプトのファイルの確認を受け持ち、配信元の script_check.py を修正するときに参照する。
   tags:
   - topic:配信元
-  related:
-  - to: MOD-121
-    type: implements
 - path: project_index/features/sources/scripts.py
   name: 配信元のスクリプトのリビジョンからの実行と、スクリプトのフォルダの状態のハッシュ
   description: 配信元のスクリプトを `config_commit` のリビジョンから取り出して動かす処理と、スクリプトのフォルダの状態のハッシュを受け持ち、配信元の scripts.py を修正するときに参照する。
   tags:
   - topic:配信元
-  related:
-  - to: MOD-121
-    type: implements
 - path: project_index/features/sources/service.py
   name: 配信元の読み込み
   description: 配信元の読み込みを受け持ち、配信元の service.py を修正するときに参照する。
   tags:
   - topic:配信元
-  related:
-  - to: MOD-121
-    type: implements
 - path: project_index/features/sources/source_at.py
   name: 作業場所の配信元の再読み込みとそのキャッシュ
   description: 配信中の配信元の設定を、作業ツリーかワークツリーの同じ場所から再読み込みする処理とそのキャッシュを受け持ち、配信元の source_at.py を修正するときに参照する。
   tags:
   - topic:配信元
-  related:
-  - to: MOD-121
-    type: implements
 - path: project_index/features/sources/types.py
   name: 配信元の設定・文書の行・スクリプト・配信中の配信元・状態の型
   description: 配信元の設定・文書の行・スクリプト・配信中の配信元・状態の型を受け持ち、配信元の types.py を修正するときに参照する。
   tags:
   - topic:配信元
-  related:
-  - to: MOD-121
-    type: implements
 - path: project_index/features/validation/check_slots.py
   name: 書き込みの検査の同時起動数の制限と、検査の並列の実行
   description: 書き込みの検査の同時起動数の制限と、検査の並列の実行を受け持ち、検査の check_slots.py を修正する際に参照する。
   tags:
   - topic:検査
   - topic:並列
-  related:
-  - to: MOD-115
-    type: implements
 - path: project_index/features/validation/markdown.py
   name: スキーマで Markdown と宣言したキーのうち操作で変えた値を mdmark で点検し、描画時の記載方法の警告を違反にする処理
   description: スキーマで Markdown と宣言したキーのうち操作で変えた値を mdmark で点検し、描画時の記載方法の警告を違反にする処理を受け持ち、検査の markdown.py を修正するときに参照する。
   tags:
   - topic:検査
-  related:
-  - to: MOD-115
-    type: implements
 - path: project_index/features/validation/parallel_checks.py
   name: 複数の文書の検査のスクリプトと mdmark の点検の並列の起動
   description: 複数の文書の検査のスクリプトと mdmark の点検を並べて起動する処理を受け持ち、検査の parallel_checks.py を修正する際に参照する。
   tags:
   - topic:検査
   - topic:並列
-  related:
-  - to: MOD-115
-    type: implements
 - path: project_index/features/validation/rules.py
   name: スキーマ・ID の形・関連の種類の検査
   description: スキーマ・ID の形・関連の種類の検査を受け持ち、検査の rules.py を修正するときに参照する。
   tags:
   - topic:検査
-  related:
-  - to: MOD-115
-    type: implements
 - path: project_index/features/validation/scripts.py
   name: '`validators[]` の出力の解釈'
   description: '`validators[]` の出力の解釈を受け持ち、検査の scripts.py を修正するときに参照する。'
   tags:
   - topic:検査
-  related:
-  - to: MOD-115
-    type: implements
 - path: project_index/features/validation/service.py
   name: 検査をまとめて実行する処理と、読み取りの結果のキャッシュ
   description: 検査をまとめて実行する処理と、読み取りの結果のキャッシュを受け持ち、検査の service.py を修正するときに参照する。
   tags:
   - topic:検査
-  related:
-  - to: MOD-115
-    type: implements
 - path: project_index/features/write/apply.py
   name: 項目の操作の適用
   description: 項目の操作の適用を受け持ち、書き込みの apply.py を修正するときに参照する。
   tags:
   - topic:書き込み
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/array_elements.py
   name: 列名が `[]`・`[{キー}]` を含む共通のキーへの操作を、オブジェクトの配列の要素へ適用する処理
   description: 列名が `[]`・`[{キー}]` を含む共通のキーへの操作を、オブジェクトの配列の要素へ適用する処理を受け持ち、書き込みの array_elements.py を修正するときに参照する。
@@ -1312,16 +1118,16 @@ files:
   - topic:文書
   - action:書き込み
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/array_keys.py
   name: 配列の要素の指定の展開
   description: 配列の要素の指定の展開を受け持ち、書き込みの array_keys.py を修正するときに参照する。
   tags:
   - topic:書き込み
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/body.py
   name: 操作の `@body` と `body_file` の列の確認と、作る文書の本文
   description: 操作の `@body` と `body_file` の列の確認と、作る文書の本文を受け持ち、書き込みの body.py を修正するときに参照する。
@@ -1329,8 +1135,8 @@ files:
   - topic:文書
   - action:書き込み
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/check_state.py
   name: 1 回の書き込みの検査の結果と、後でまとめて実行する検査の保持
   description: 1 回の書き込みの検査の結果と、後でまとめて実行する検査の保持を受け持ち、書き込みの check_state.py を修正する際に参照する。
@@ -1339,16 +1145,16 @@ files:
   - topic:検査
   - topic:並列
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/columns.py
   name: 共通のキーの列名への読み替えと、指定したキーへの戻し
   description: 共通のキーの列名への読み替えと、指定したキーへの戻しを受け持ち、書き込みの columns.py を修正するときに参照する。
   tags:
   - topic:書き込み
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/commit_checks.py
   name: 直コミットの本文と秘密の値の検査と、書き込みの後の生成
   description: 直コミットの本文と秘密の値の検査と、書き込みの後の生成を受け持ち、書き込みの commit_checks.py を修正するときに参照する。
@@ -1357,8 +1163,8 @@ files:
   - action:書き込み
   - action:コミット
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/commit_documents.py
   name: 書き込みの API の要求を 1 つの直コミットにする起点
   description: 書き込みの API の要求を 1 つの直コミットにする起点を受け持ち、書き込みの commit_documents.py を修正するときに参照する。
@@ -1367,8 +1173,8 @@ files:
   - action:書き込み
   - action:コミット
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-38
+    type: see_also
 - path: project_index/features/write/commit_documents_apply.py
   name: 書き込みの API の書き込みと削除の確認と適用
   description: 書き込みの API の書き込みと削除の確認と適用を受け持ち、書き込みの commit_documents_apply.py を修正するときに参照する。
@@ -1377,8 +1183,8 @@ files:
   - action:書き込み
   - action:コミット
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-38
+    type: see_also
 - path: project_index/features/write/commit_documents_run.py
   name: 書き込みの API の 1 回の要求の、今のブランチと一時のワークツリーへの書き込み
   description: 書き込みの API の 1 回の要求の、今のブランチと一時のワークツリーへの書き込みを受け持ち、書き込みの commit_documents_run.py を修正するときに参照する。
@@ -1387,8 +1193,8 @@ files:
   - action:書き込み
   - action:コミット
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-38
+    type: see_also
 - path: project_index/features/write/commit_plan.py
   name: 直コミットの書き込む先の決定と、書き込む前の変更の確認
   description: 直コミットの書き込む先の決定と、書き込む前の変更の確認を受け持ち、書き込みの commit_plan.py を修正するときに参照する。
@@ -1396,8 +1202,8 @@ files:
   - topic:書き込み
   - topic:直コミット
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/commit_run.py
   name: '`commit` を指定した `write_docs`・`delete_docs` を取り込みからプッシュまで進める処理'
   description: '`commit` を指定した `write_docs`・`delete_docs` を取り込みからプッシュまで進める処理を受け持ち、書き込みの commit_run.py を修正するときに参照する。'
@@ -1406,8 +1212,8 @@ files:
   - action:書き込み
   - action:コミット
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/commit_target.py
   name: 直コミットの配信元と計画・書く場所・排他・期限
   description: 直コミットの配信元と計画・書く場所・排他・期限を受け持ち、書き込みの commit_target.py を修正するときに参照する。
@@ -1416,16 +1222,16 @@ files:
   - action:書き込み
   - action:コミット
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/commit_types.py
   name: 書き込みの API の直コミットの要求と結果の型
   description: 書き込みの API の直コミットの要求と結果の型を受け持ち、書き込みの commit_types.py を修正するときに参照する。
   tags:
   - topic:書き込み
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-38
+    type: see_also
 - path: project_index/features/write/conflict.py
   name: 書き込みの API が衝突したときのブランチへのコミットとスクリプトの実行
   description: 書き込みの API が衝突したときの、編集を始めたときのコミットの確認・一時のワークツリーでのブランチへのコミット・衝突したときのスクリプトの実行を受け持ち、書き込みの conflict.py を修正するときに参照する。
@@ -1433,8 +1239,8 @@ files:
   - topic:書き込み
   - topic:直コミット
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/content_check.py
   name: '`replace` の `content` の構文の、子プロセスでの並列の確認'
   description: '`replace` の `content` の構文を子プロセスで並べて確認する処理を受け持ち、書き込みの content_check.py を修正する際に参照する。'
@@ -1444,8 +1250,8 @@ files:
   - topic:並列
   - topic:性能
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/content_check_worker.py
   name: '`content` の確認の子プロセスのエントリーポイント'
   description: 標準入力の `content` の並びを読み込み、読み込みの誤りを標準出力へ返却するエントリーポイントを受け持ち、書き込みの content_check_worker.py を修正する際に参照する。
@@ -1454,8 +1260,8 @@ files:
   - topic:yaml
   - tool:ruamel.yaml
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/delete_apply.py
   name: 削除の対象の確認と参照の除外と、文書の削除の適用
   description: 削除の対象の確認と参照の除外と、文書の削除の適用を受け持ち、書き込みの delete_apply.py を修正するときに参照する。
@@ -1463,8 +1269,8 @@ files:
   - topic:文書
   - action:書き込み
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-7
+    type: see_also
 - path: project_index/features/write/direct_commit.py
   name: 直コミットの取得・コミット・プッシュ・照合・戻し
   description: 直コミットの取得・コミット・プッシュ・照合・戻しを受け持ち、書き込みの direct_commit.py を修正するときに参照する。
@@ -1472,8 +1278,8 @@ files:
   - topic:書き込み
   - topic:直コミット
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/batch_check.py
   name: 書き換えた文書のまとめての検査と、改名前の ID の決定
   description: 書き換えた文書をまとめての入力の検査にかける処理と、検査に指定する改名前の ID の決定を受け持ち、書き込みの後のまとめての検査を修正するときに参照する。
@@ -1482,8 +1288,8 @@ files:
   - action:書き込み
   - action:検査
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/dispatch.py
   name: 操作を種類ごとの適用へ振り分けて順に適用する処理と、書き込みの前後の確認
   description: 操作を種類ごとの適用へ振り分けて順に適用する処理と、書き込みの前後の確認を受け持ち、書き込みの dispatch.py を修正するときに参照する。
@@ -1491,8 +1297,8 @@ files:
   - topic:文書
   - action:書き込み
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/document_check.py
   name: 新しい内容を文書にして検査し、合格したら記録する処理
   description: 新しい内容を文書にして検査し、合格したら記録する処理を受け持ち、書き込みの document_check.py を修正するときに参照する。
@@ -1500,32 +1306,32 @@ files:
   - topic:文書
   - action:書き込み
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/hints.py
   name: '`write_docs` のスキーマの違反に、違反した項目のスキーマの説明を添える処理'
   description: '`write_docs` のスキーマの違反に、違反した項目のスキーマの説明を添える処理を受け持ち、書き込みの hints.py を修正するときに参照する。'
   tags:
   - topic:書き込み
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/ids.py
   name: '`ids.format` からの ID の生成'
   description: '`ids.format` からの ID の生成を受け持ち、書き込みの ids.py を修正するときに参照する。'
   tags:
   - topic:書き込み
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/locks.py
   name: 配信元ごとの書き込みの排他
   description: 配信元ごとの書き込みの排他を受け持ち、書き込みの locks.py を修正するときに参照する。
   tags:
   - topic:書き込み
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/op_create.py
   name: '`create` の操作の適用'
   description: '`create` の操作の適用を受け持ち、書き込みの op_create.py を修正するときに参照する。'
@@ -1533,8 +1339,8 @@ files:
   - topic:文書
   - action:書き込み
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/op_rename.py
   name: '`rename` の操作の適用'
   description: '`rename` の操作の適用を受け持ち、書き込みの op_rename.py を修正するときに参照する。'
@@ -1542,8 +1348,8 @@ files:
   - topic:文書
   - action:書き込み
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/op_replace_text.py
   name: '`replace_text` の操作の適用'
   description: '`replace_text` の操作の適用を受け持ち、書き込みの op_replace_text.py を修正するときに参照する。'
@@ -1551,8 +1357,8 @@ files:
   - topic:文書
   - action:書き込み
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/op_update.py
   name: '`update`・`replace` の操作の適用'
   description: '`update`・`replace` の操作の適用を受け持ち、書き込みの op_update.py を修正するときに参照する。'
@@ -1560,8 +1366,8 @@ files:
   - topic:文書
   - action:書き込み
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/operations.py
   name: '`write_docs` の操作の `op` ごとのモデルと、件数と `op` ごとの必須のキーの確認'
   description: '`write_docs` の操作の `op` ごとのモデルと、件数と `op` ごとの必須のキーの確認を受け持ち、書き込みの operations.py を修正するときに参照する。'
@@ -1569,8 +1375,8 @@ files:
   - topic:文書
   - action:書き込み
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/owners.py
   name: ファイルを持つ文書と、配信元の文書でないファイルの判定
   description: ファイルを持つ文書と、配信元の文書でないファイルの判定を受け持ち、書き込みの owners.py を修正するときに参照する。
@@ -1578,16 +1384,16 @@ files:
   - topic:文書
   - action:書き込み
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/placement.py
   name: 新しい文書の配置先
   description: 新しい文書の配置先を受け持ち、書き込みの placement.py を修正するときに参照する。
   tags:
   - topic:書き込み
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/record_appends.py
   name: '`records` の配列へ追加する要素の保持と、ファイル全体の内容への 1 回でのまとめ'
   description: '`records` の配列へ追加する要素を操作の間で保持し、ファイル全体の内容へ 1 回でまとめる処理を受け持ち、書き込みの record_appends.py を修正するときに参照する。'
@@ -1596,16 +1402,16 @@ files:
   - topic:性能
   - tool:ruamel.yaml
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/references.py
   name: '`rename` の改名後のパスと、参照元の旧 ID・旧パスを指す箇所の書き換え'
   description: '`rename` の改名後のパスの決定と、参照元の旧 ID・旧パスを指す箇所の書き換えを受け持ち、書き込みの references.py を修正するときに参照する。'
   tags:
   - topic:書き込み
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/rename_plan.py
   name: '`rename` の改名の前後の ID とパスと、改名した文書と参照元の本文の書き換え'
   description: '`rename` の改名の前後の ID とパスと、改名した文書と参照元の本文の書き換えを受け持ち、書き込みの rename_plan.py を修正するときに参照する。'
@@ -1613,8 +1419,8 @@ files:
   - topic:文書
   - action:書き込み
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/rename_referrers.py
   name: '`rename` で同じ配信元のほかの文書の参照を書き換える処理'
   description: '`rename` で同じ配信元のほかの文書の参照を書き換える処理を受け持ち、書き込みの rename_referrers.py を修正するときに参照する。'
@@ -1622,16 +1428,16 @@ files:
   - topic:文書
   - action:書き込み
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/replace.py
   name: '`replace_text` の文書の配下の文字列の値の置換'
   description: '`replace_text` の文書の配下の文字列の値の置換を受け持ち、書き込みの replace.py を修正するときに参照する。'
   tags:
   - topic:書き込み
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/secrets.py
   name: 直コミットで書き込む値の秘密の値の照合
   description: 直コミットで書き込む値の秘密の値の照合を受け持ち、書き込みの secrets.py を修正するときに参照する。
@@ -1639,16 +1445,16 @@ files:
   - topic:書き込み
   - topic:直コミット
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/service.py
   name: '`write_docs`・`delete_docs` の操作の適用・検査・書き換えと、バージョンの確かめ'
   description: '`write_docs`・`delete_docs` の操作の適用・検査・書き換えと、バージョンの確かめを受け持ち、書き込みの service.py を修正するときに参照する。'
   tags:
   - topic:書き込み
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/session.py
   name: 1 回の書き込み・削除の作業状態と、ファイルの内容と文書の行き来
   description: 1 回の書き込み・削除の作業状態と、ファイルの内容と文書の行き来を受け持ち、書き込みの session.py を修正するときに参照する。
@@ -1656,8 +1462,8 @@ files:
   - topic:文書
   - action:書き込み
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/source_config.py
   name: 書き込みの API の配信元の設定の直コミットの許可・原本の取得・書き換えられないキー・検査
   description: 書き込みの API が配信元の設定（`project-index.yaml`）を直コミットで書き換えるときの許可・原本の取得・書き換えられないキー・検査を受け持ち、書き込みの source_config.py を修正するときに参照する。
@@ -1665,48 +1471,45 @@ files:
   - topic:書き込み
   - topic:設定
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-38
+    type: see_also
 - path: project_index/features/write/text_edits.py
   name: 文字列の項目の置き換えと本文の適用
   description: 文字列の項目の置き換えと本文の適用を受け持ち、書き込みの text_edits.py を修正するときに参照する。
   tags:
   - topic:書き込み
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/features/write/types.py
   name: '`write_docs`・`delete_docs` の要求と結果の型'
   description: '`write_docs`・`delete_docs` の要求と結果の型を受け持ち、書き込みの types.py を修正するときに参照する。'
   tags:
   - topic:書き込み
   related:
-  - to: MOD-114
-    type: implements
+  - to: IF-6
+    type: see_also
 - path: project_index/integrations/git.py
   name: git の実行と、リポジトリの直下の解決
   description: git の実行と、リポジトリの直下の解決を受け持ち、履歴の git.py を修正するときに参照する。
   tags:
   - topic:履歴
-  related:
-  - to: MOD-111
-    type: implements
 - path: project_index/integrations/mdmark.py
   name: mdmark の CLI の `check --text -` で Markdown の文字列を点検し、出力をずれの並びにする処理
   description: mdmark の CLI の `check --text -` で Markdown の文字列を点検し、出力をずれの並びにする処理を受け持ち、スクリプトの実行の mdmark.py を修正するときに参照する。
   tags:
   - topic:スクリプトの実行
   related:
-  - to: MOD-105
-    type: implements
+  - to: LIB-7
+    type: see_also
 - path: project_index/main.py
   name: '`project-index serve`・`project-index migrate` の部品の配線と、配信元の再読み込み'
   description: '`project-index serve`・`project-index migrate` の部品の配線と、配信元の再読み込みを受け持ち、起動の main.py を修正するときに参照する。'
   tags:
   - topic:起動
   related:
-  - to: MOD-120
-    type: implements
+  - to: IF-15
+    type: see_also
 - path: project_index/reload.py
   name: 配信元の一覧の再読み込みと、配信元の内容をキャッシュした部品のキャッシュの破棄・裏での検査
   description: 配信元の一覧の再読み込みと、配信元の内容をキャッシュした部品のキャッシュの破棄・裏での検査を受け持ち、起動の reload.py を修正するときに参照する。
@@ -1715,66 +1518,51 @@ files:
   - action:読み込み
   - topic:キャッシュ
   related:
-  - to: MOD-120
-    type: implements
+  - to: IF-9
+    type: see_also
 - path: project_index/serve_logging.py
   name: '`project-index serve` のログの出力先（標準エラーと `{状態の配置先}/project-index.log`）の設定と後片付け'
   description: '`project-index serve` のログの出力先（標準エラーと `{状態の配置先}/project-index.log`）の設定と後片付けを受け持ち、起動の serve_logging.py を修正するときに参照する。'
   tags:
   - topic:ログ
   - topic:サーバー
-  related:
-  - to: MOD-120
-    type: implements
 - path: project_index/server/app.py
   name: ルートと MCP のマウントをまとめたアプリの組み立て
   description: ルートと MCP のマウントをまとめたアプリの組み立てを受け持ち、起動の app.py を修正するときに参照する。
   tags:
   - topic:起動
-  related:
-  - to: MOD-120
-    type: implements
 - path: project_index/server/deps.py
   name: 配線済みの関数の型と、ルートがそれを受け取る依存の注入
   description: 配線済みの関数の型と、ルートがそれを受け取る依存の注入を受け持ち、起動の deps.py を修正するときに参照する。
   tags:
   - topic:起動
   - topic:di
-  related:
-  - to: MOD-120
-    type: implements
 - path: project_index/server/error_handlers.py
   name: 例外の problem+json への変換
   description: 例外の problem+json への変換を受け持ち、起動の error_handlers.py を修正するときに参照する。
   tags:
   - topic:起動
-  related:
-  - to: MOD-120
-    type: implements
 - path: project_index/server/lifespan.py
   name: MCP のセッションの管理と、記録の削除
   description: MCP のセッションの管理と、記録の削除を受け持ち、起動の lifespan.py を修正するときに参照する。
   tags:
   - topic:起動
-  related:
-  - to: MOD-120
-    type: implements
 - path: project_index/server/mcp/admin.py
   name: 管理の MCP の組み立て（ツールの登録）
   description: 管理の MCP の組み立て（ツールの登録）を受け持ち、文書の MCP の admin.py を修正するときに参照する。
   tags:
   - topic:文書のMCP
   related:
-  - to: MOD-112
-    type: implements
+  - to: MCP-2
+    type: see_also
 - path: project_index/server/mcp/docs.py
   name: 文書の MCP の組み立て（ツールの登録）
   description: 文書の MCP の組み立て（ツールの登録）を受け持ち、文書の MCP の docs.py を修正するときに参照する。
   tags:
   - topic:文書のMCP
   related:
-  - to: MOD-112
-    type: implements
+  - to: MCP-1
+    type: see_also
 - path: project_index/server/mcp/docs_tools.py
   name: 文書の MCP のツールの表（名前・注釈・要求のモデル・サービスの呼び出し・描画）
   description: 文書の MCP のツールの表（名前・注釈・要求のモデル・サービスの呼び出し・描画）を受け持ち、文書の MCP の docs_tools.py を修正するときに参照する。
@@ -1783,8 +1571,8 @@ files:
   - topic:ツール
   - topic:テーブル
   related:
-  - to: MOD-112
-    type: implements
+  - to: MCP-1
+    type: see_also
 - path: project_index/server/mcp/prompt_ids.py
   name: 2 つの MCP が描画するプロンプトの ID の並び
   description: 2 つの MCP が描画するプロンプトの ID の並びを受け持ち、文書の MCP の prompt_ids.py を修正するときに参照する。
@@ -1792,17 +1580,11 @@ files:
   - tool:mcp
   - topic:プロンプト
   - topic:ツール
-  related:
-  - to: MOD-112
-    type: implements
 - path: project_index/server/mcp/result.py
   name: ツールの結果・エラーの変換と、2 つの MCP のツール名とプロンプトの ID
   description: ツールの結果・エラーの変換と、2 つの MCP のツール名とプロンプトの ID を受け持ち、文書の MCP の result.py を修正するときに参照する。
   tags:
   - topic:文書のMCP
-  related:
-  - to: MOD-112
-    type: implements
 - path: project_index/server/openapi.py
   name: 読み取り API・端末の設定の API の OpenAPI の作成
   description: 読み取り API・端末の設定の API の OpenAPI の作成を受け持ち、起動の openapi.py を修正するときに参照する。
@@ -1810,16 +1592,13 @@ files:
   - topic:起動
   - tool:openapi
   related:
-  - to: MOD-120
-    type: implements
+  - to: ARCH-1
+    type: see_also
 - path: project_index/server/origin.py
   name: 端末の設定の API への、ブラウザからの別のオリジンの書き込みの確認
   description: 端末の設定の API への、ブラウザからの別のオリジンの書き込みの確認を受け持ち、共通の origin.py を修正するときに参照する。
   tags:
   - topic:共通
-  related:
-  - to: MOD-108
-    type: implements
 - path: project_index/server/routes/__init__.py
   name: 複数の機能を呼ぶ HTTP のルーター
   description: 複数の機能を呼ぶ HTTP のルーターのパッケージを受け持ち、ルーターを追加するときに参照する。
@@ -1832,32 +1611,58 @@ files:
   - topic:通知
   - topic:ルート
   related:
-  - to: MOD-120
-    type: implements
+  - to: IF-35
+    type: see_also
 - path: project_index/server/routes/read.py
   name: 読み取り API のルーター（`/sources` の下）
   description: 読み取り API のルーター（`/sources` の下）を受け持ち、起動の routes/read.py を修正するときに参照する。
   tags:
   - topic:読み取りAPI
   related:
-  - to: MOD-120
-    type: implements
+  - to: IF-22
+    type: see_also
+  - to: IF-23
+    type: see_also
+  - to: IF-24
+    type: see_also
+  - to: IF-25
+    type: see_also
+  - to: IF-26
+    type: see_also
+  - to: IF-27
+    type: see_also
+  - to: IF-28
+    type: see_also
+  - to: IF-29
+    type: see_also
+  - to: IF-39
+    type: see_also
+  - to: IF-385-1
+    type: see_also
 - path: project_index/server/routes/session_start.py
   name: '`POST /_admin/session-start` のルート'
   description: '`POST /_admin/session-start` のルートを受け持ち、起動の routes/session_start.py を修正するときに参照する。'
   tags:
   - topic:セッションの開始
   related:
-  - to: MOD-120
-    type: implements
+  - to: IF-21
+    type: see_also
 - path: project_index/server/routes/settings.py
   name: 端末の設定のルーター（`GET`・`PUT`・`POST /settings/sources`）
   description: 端末の設定のルーター（`GET`・`PUT`・`POST /settings/sources`）を受け持ち、起動の routes/settings.py を修正するときに参照する。
   tags:
   - topic:端末の設定
   related:
-  - to: MOD-120
-    type: implements
+  - to: IF-30
+    type: see_also
+  - to: IF-31
+    type: see_also
+  - to: IF-32
+    type: see_also
+  - to: IF-33
+    type: see_also
+  - to: IF-34
+    type: see_also
 - path: project_index/server/routes/write.py
   name: 画面のサーバーが呼ぶ書き込みの API（`POST /sources/{source}/commits`）のルート
   description: 画面のサーバーが呼ぶ書き込みの API（`POST /sources/{source}/commits`）のルートを受け持ち、起動の routes/write.py を修正するときに参照する。
@@ -1865,49 +1670,34 @@ files:
   - topic:書き込み
   - topic:直コミット
   related:
-  - to: MOD-120
-    type: implements
+  - to: IF-38
+    type: see_also
 - path: project_index/shared/api_model.py
   name: 読み取り API の DTO の基底（キーは camelCase）
   description: 読み取り API の DTO の基底（キーは camelCase）を受け持ち、共通の api_model.py を修正するときに参照する。
   tags:
   - topic:共通
-  related:
-  - to: MOD-108
-    type: implements
 - path: project_index/shared/background.py
   name: 裏の処理の関所
   description: 要求の応答中に裏の検査と書き出しが使用する時間を抑える関所を受け持ち、共通の background.py を修正するときに参照する。
   tags:
   - topic:共通
   - topic:検査
-  related:
-  - to: MOD-108
-    type: implements
 - path: project_index/shared/child_process.py
   name: 子プロセスの制限時間つきの実行と、実行できるかの確認
   description: 子プロセスの制限時間つきの実行と、実行できるかの確認を受け持ち、共通の child_process.py を修正するときに参照する。
   tags:
   - topic:共通
-  related:
-  - to: MOD-108
-    type: implements
 - path: project_index/shared/commit_errors.py
   name: 直コミットのエラーの階層
   description: 直コミットのエラーの階層を受け持ち、共通の commit_errors.py を修正するときに参照する。
   tags:
   - topic:共通
-  related:
-  - to: MOD-108
-    type: implements
 - path: project_index/shared/exit_codes.py
   name: '`project-index` のコマンドが返す終了コード'
   description: '`project-index` のコマンドが返す終了コードを受け持ち、共通の exit_codes.py を修正するときに参照する。'
   tags:
   - topic:共通
-  related:
-  - to: MOD-108
-    type: implements
 - path: project_index/shared/json_types.py
   name: YAML・JSON から読み込んだ値の再帰の型エイリアス
   description: YAML・JSON から読み込んだ値の再帰の型エイリアスを受け持ち、共通の json_types.py を修正するときに参照する。
@@ -1915,26 +1705,17 @@ files:
   - topic:型ヒント
   - topic:yaml
   - topic:json
-  related:
-  - to: MOD-108
-    type: implements
 - path: project_index/shared/memory.py
   name: RSS の取得と、解放済みの領域の OS への返却
   description: RSS の取得と、解放済みの領域の OS への返却を受け持ち、共通の memory.py を修正する際に参照する。
   tags:
   - topic:共通
   - topic:メモリ
-  related:
-  - to: MOD-108
-    type: implements
 - path: project_index/shared/lru.py
   name: 件数の上限を超えたら使用した順の古いキーから捨てる辞書
   description: 件数の上限を超えたら使用した順の古いキーから捨てる辞書を受け持ち、共通の lru.py を修正するときに参照する。
   tags:
   - topic:共通
-  related:
-  - to: MOD-108
-    type: implements
 - path: project_index/shared/timeouts.py
   name: 端末の設定の待ち時間の上限と、時間切れの表示の文面
   description: 端末の設定の待ち時間の上限の値と、時間切れの表示の文面を受け持ち、共通の timeouts.py を修正するときに参照する。
@@ -1943,131 +1724,86 @@ files:
   - topic:タイムアウト
   - topic:設定
   related:
-  - to: MOD-108
-    type: implements
+  - to: CFG-1
+    type: see_also
 - path: project_index/shared/use_order.py
   name: ディスクのキャッシュのパスを使用した順に並べる記録
   description: ディスクのキャッシュのパスを使用した順に並べる記録を受け持ち、共通の use_order.py を修正するときに参照する。
   tags:
   - topic:共通
-  related:
-  - to: MOD-108
-    type: implements
 - path: project_index/shared/runtime.py
   name: 実行スロットと稼働中の記録
   description: 文書の MCP・読み取り API と管理の MCP の専用の実行スロットと、要求ごと・定期の稼働中の記録を受け持ち、共通の runtime.py を修正するときに参照する。
   tags:
   - topic:共通
   - topic:性能
-  related:
-  - to: MOD-108
-    type: implements
 - path: project_index/shared/deadline.py
   name: 1 回のツールの呼び出しの期限と、要求ごとの待ちの上限
   description: 1 回のツールの呼び出しの期限と、要求ごとの待ちの上限を受け持ち、共通の deadline.py を修正するときに参照する。
   tags:
   - topic:共通
-  related:
-  - to: MOD-108
-    type: implements
 - path: project_index/shared/errors.py
   name: '`ProjectIndexError` と、MCP・読み取り API が返すエラーの階層'
   description: '`ProjectIndexError` と、MCP・読み取り API が返すエラーの階層を受け持ち、共通の errors.py を修正するときに参照する。'
   tags:
   - topic:共通
-  related:
-  - to: MOD-108
-    type: implements
 - path: project_index/shared/files.py
   name: 一時ファイルからのファイルの置き換え
   description: 一時ファイルからのファイルの置き換えと、ファイルの変更を判定する値の取得を受け持ち、共通の files.py を修正するときに参照する。
   tags:
   - topic:共通
   - topic:ファイル
-  related:
-  - to: MOD-108
-    type: implements
 - path: project_index/shared/hashing.py
   name: 内容のハッシュ（文書のバージョン）
   description: 内容のハッシュ（文書のバージョン）を受け持ち、共通の hashing.py を修正するときに参照する。
   tags:
   - topic:共通
-  related:
-  - to: MOD-108
-    type: implements
 - path: project_index/shared/match_text.py
   name: 照合で比べる文字列の正規化と、値の中の文字列の取り出し
   description: 照合で比べる文字列の正規化と、値の中の文字列の取り出しを受け持ち、共通の match_text.py を修正するときに参照する。
   tags:
   - topic:共通
-  related:
-  - to: MOD-108
-    type: implements
 - path: project_index/shared/narrowing.py
   name: YAML・JSON から読んだ値の辞書・配列への絞り込み
   description: YAML・JSON から読んだ値の辞書・配列への絞り込みを受け持ち、共通の narrowing.py を修正するときに参照する。
   tags:
   - topic:共通
-  related:
-  - to: MOD-108
-    type: implements
 - path: project_index/shared/paths.py
   name: 作業場所の glob の照合とパスの正規化
   description: 作業場所の glob の照合とパスの正規化を受け持ち、共通の paths.py を修正するときに参照する。
   tags:
   - topic:共通
-  related:
-  - to: MOD-108
-    type: implements
 - path: project_index/shared/schema_check.py
   name: JSON Schema の違反を、項目のパスつきの `Violation` にする処理
   description: JSON Schema の違反を、項目のパスつきの `Violation` にする処理を受け持ち、共通の schema_check.py を修正するときに参照する。
   tags:
   - topic:共通
-  related:
-  - to: MOD-108
-    type: implements
 - path: project_index/shared/schema_merge.py
   name: 検査の合否を変えずに JSON Schema を合わせる処理
   description: JSON Schema を検査の合否を変えずに 1 つに合わせる処理と、合わせたスキーマから項目のスキーマを取得する処理を受け持ち、共通の schema_merge.py を修正する際に参照する。
   tags:
   - topic:共通
   - topic:スキーマ
-  related:
-  - to: MOD-108
-    type: implements
 - path: project_index/shared/schema_refs.py
   name: JSON Schema の `$ref` を参照先の中身で置き換える処理
   description: JSON Schema の `$ref` を参照先の中身で置き換える処理を受け持ち、共通の schema_refs.py を修正するときに参照する。
   tags:
   - topic:共通
-  related:
-  - to: MOD-108
-    type: implements
 - path: project_index/shared/source_access.py
   name: 作業場所から使える配信元と権限の型
   description: 作業場所から使える配信元と権限の型を受け持ち、共通の source_access.py を修正するときに参照する。
   tags:
   - topic:共通
-  related:
-  - to: MOD-108
-    type: implements
 - path: project_index/shared/version.py
   name: 動いているプロセスが起動した時点の project-index のバージョン
   description: 動いているプロセスが起動した時点の project-index のバージョンを受け持ち、共通の version.py を修正するときに参照する。
   tags:
   - topic:共通
-  related:
-  - to: MOD-108
-    type: implements
 - path: project_index/shared/yaml_io.py
   name: YAML の読み込みと、往復編集の読み書き
   description: YAML の読み込みと、往復編集の読み書きを受け持ち、共通の yaml_io.py を修正するときに参照する。
   tags:
   - topic:共通
-  related:
-  - to: MOD-108
-    type: implements
 - path: project_index/migrations/project-index/2/steps.yaml
   name: 配信元の設定のバージョン 2 への移し替えの手順
   description: '`documents[].type` の削除と `metadata` の固定値・参照の持ち替えを受け持ち、`project-index migrate` のバージョン 2 の手順を修正するときに参照する。'
@@ -2076,8 +1812,6 @@ files:
   - action:移行
   related:
   - to: IF-16
-    type: see_also
-  - to: MOD-479-3
     type: see_also
 - path: project_index/migrations/project-index/3/steps.yaml
   name: 配信元の設定のバージョン 3 への移し替えの手順
@@ -2088,8 +1822,6 @@ files:
   related:
   - to: IF-16
     type: see_also
-  - to: MOD-479-3
-    type: see_also
 - path: project_index/migrations/settings/2/steps.yaml
   name: 端末の設定のバージョン 2 への移し替えの手順
   description: 最上位の時間の上限の 3 つのキーの `timeouts` への移動を受け持ち、`project-index migrate` の端末の設定の手順を修正するときに参照する。
@@ -2098,8 +1830,6 @@ files:
   - action:移行
   related:
   - to: IF-16
-    type: see_also
-  - to: MOD-479-3
     type: see_also
 - path: project_index/schemas/aliases.schema.yaml
   name: alias-inject から取り込んだエイリアスのキーのスキーマ
@@ -2110,8 +1840,6 @@ files:
   - tool:alias-inject
   related:
   - to: LIB-9
-    type: see_also
-  - to: MOD-113
     type: see_also
 - path: project_index/schemas/aliases.source.yaml
   name: エイリアスのキーのスキーマの取り込み元
@@ -2129,9 +1857,6 @@ files:
   - topic:スキーマ
   - topic:設定
   - tool:jsonschema
-  related:
-  - to: MOD-121
-    type: see_also
 - path: project_index/schemas/settings.schema.yaml
   name: 端末の設定の検証のスキーマ
   description: サーバーが端末の設定 `settings.yaml` を検証するスキーマを受け持ち、端末の設定のキーを追加・修正するときに参照する。
@@ -2139,9 +1864,6 @@ files:
   - topic:スキーマ
   - topic:端末の設定
   - tool:jsonschema
-  related:
-  - to: MOD-118
-    type: see_also
 - path: project_index/shared/settings.py
   name: 環境変数と端末の設定を重ねる Settings
   description: 環境変数 → 端末の設定の本文 → 既定の順に重ねる Settings を受け持ち、共通の settings.py を修正するときに参照する。
@@ -2149,24 +1871,20 @@ files:
   - topic:設定
   - topic:環境変数
   related:
-  - to: MOD-108
-    type: implements
+  - to: CFG-1
+    type: see_also
+  - to: LIB-347-1
+    type: see_also
 - path: project_index/shared/logger.py
   name: JSON Lines のフォーマッタとロガーの取得
   description: ログを JSON Lines の 1 行にするフォーマッタとロガーの取得を受け持ち、共通の logger.py を修正するときに参照する。
   tags:
   - topic:ログ
-  related:
-  - to: MOD-108
-    type: implements
 - path: project_index/shared/child_env.py
   name: 子プロセスへ引き継ぐ環境変数
   description: git と配信元のスクリプトの子プロセスへ引き継ぐ環境変数の組み立てを受け持ち、共通の child_env.py を修正するときに参照する。
   tags:
   - topic:環境変数
-  related:
-  - to: MOD-108
-    type: implements
 - path: project_index/features/sources/path_matcher.py
   name: 文書の行の `paths`・`exclude` と、ファイルのパスの照合
   description: 文書の行の `paths`・`exclude` とファイルのパスの照合を受け持ち、配信元の path_matcher.py を修正する際に参照する。
@@ -2174,9 +1892,6 @@ files:
   - topic:配信元
   - topic:パス
   - topic:正規表現
-  related:
-  - to: MOD-121
-    type: implements
 - path: project_index/shared/yaml_plain.py
   name: 素の値の辞書の、往復編集の書き出しと同じ文字列への書き出し
   description: 素の値の辞書を、往復編集の書き出しと同じ YAML の文字列に短い時間で書き出す処理を受け持ち、共通の yaml_plain.py を修正する際に参照する。
@@ -2184,9 +1899,6 @@ files:
   - topic:共通
   - topic:yaml
   - tool:ruamel.yaml
-  related:
-  - to: MOD-108
-    type: implements
   id: src/project_index/shared/yaml_plain.py
 checkpoint:
   commit: b993fd808f7e5508c0f2e02101c1f615d2b4674b

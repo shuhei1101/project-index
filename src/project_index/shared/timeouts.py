@@ -47,11 +47,11 @@ class Timeouts(BaseModel):
     write_api_response_sec: int = Field(default=70, ge=17)
     # 書き込みの API で、要求を受けてからファイルを書き換え始めてよい上限
     write_api_write_deadline_sec: int = Field(default=54, ge=1)
-    # git のコマンド 1 回
+    # git のコマンド 1 回（実測の最長 4.4 秒に、負荷が高い場合の遅延の余裕を加えた値）
     git_sec: int = Field(default=30, ge=1)
-    # リビジョンを書き出す `git archive` 1 回
+    # リビジョンを書き出す `git archive` 1 回（低い負荷では 1.1 秒以下だが、高い負荷で 20 秒を超えた記録があるため、その 3 倍）
     git_archive_sec: int = Field(default=60, ge=1)
-    # `update` が実行する更新のコマンド 1 回
+    # `update` が実行する更新のコマンド 1 回（`npm install` の実測の最大 30.5 秒の約 4 倍）
     update_command_sec: int = Field(default=120, ge=1, le=240)
     # `update` が実行する mdmark の CLI の確認 1 回
     update_check_sec: int = Field(default=10, ge=1, le=30)
@@ -61,15 +61,18 @@ class Timeouts(BaseModel):
     parse_store_load_sec: float = Field(default=0.5, gt=0)
     # 裏の処理での、解析結果の保存先の書き込み 1 回
     parse_store_upkeep_sec: int = Field(default=10, ge=1)
-    # フックがサーバーへの接続を待つ上限（サーバーは検証のみを行う）
+    # フックがサーバーへの接続を待つ上限（サーバーは検証のみを行う）。
+    # 2,000 回の実測の最大は 0.016 秒だが、接続の失敗を未起動と判定するため、高い負荷を見込む
     hook_connect_sec: int = Field(default=3, ge=1, le=5)
-    # フックがサーバーの応答を待つ上限（サーバーは検証のみを行う）
+    # フックがサーバーの応答を待つ上限（サーバーは検証のみを行う）。834 件の実測の最大 2.97 秒の約 3 倍
     hook_request_sec: int = Field(default=10, ge=1, le=20)
-    # 管理の MCP が、配信元の読み込みを待つ上限
+    # 管理の MCP が、配信元の読み込みを待つ上限（実測の最長 60 秒の 2 倍）
     admin_mcp_source_load_sec: int = Field(default=120, ge=1, le=240)
 
 
-# プロセスで使用する値（起動で 1 回差し替える）
+# プロセスで使用する値（起動で 1 回差し替える）。
+# git の呼び出しと子プロセスの停止は、要求の処理と裏のスレッドの両方から呼ばれ、値は起動の後に変わらないため、
+# 呼び出し元ごとの引数にしない
 _current = Timeouts()
 
 

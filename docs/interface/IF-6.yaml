@@ -623,6 +623,18 @@ flows:
         notes: '行 `rules` は `metadata: {tags: tags[].name, main_tags: tags[main].name}`'
       - name: 入力
         description: '`tags`・`main_tags` を、`add_to`・`remove_from`・`set`・`unset`・`create` で変える 11 回'
+      - name: 入力（1〜2 回目）
+        description: '1: `add_to: {tags: [c]}`、2: `remove_from: {tags: [b]}`'
+      - name: 入力（3〜4 回目）
+        description: '3: `set: {tags: [a, c, d]}`、4: `set: {main_tags: [c]}`'
+      - name: 入力（5〜6 回目）
+        description: '5: `set: {main_tags: [z]}`、6: `add_to: {main_tags: [d]}`'
+      - name: 入力（7〜8 回目）
+        description: '7: `remove_from: {main_tags: [c]}`、8: `unset: [main_tags]`'
+      - name: 入力（9〜10 回目）
+        description: '9: `create`（`tags` が `[{name: a, main: true}]`）、10: `set: {tags: a}`'
+      - name: 入力（11 回目）
+        description: '`add_to: {tags: [{name: c}]}`'
     flow: |-
       <!-- map: {"title": "正常系（オブジェクトの配列のタグを書く）"} -->
 
@@ -1079,7 +1091,12 @@ flows:
         description: '同じ名前の要素と、`[]`・`.` を含む名前を持つ文書。どの値も `書き出す` を含む'
       - name: 入力
         description: '`text_edits` の `field` で、要素・順番・`#` の有無・記号を含むキーを変えて 6 回呼ぶ'
-        notes: 3 回目は `#` で始まらない既存の項目のパス（`[save]` はキー `save` が真の要素を選ぶ）
+      - name: 入力（1〜2 回目）
+        description: '1: `#functions[save].process`、2: `#functions[save#2].process`'
+      - name: 入力（3 回目）
+        description: '`functions[save].process`（`[save]` は、キー `save` が真の要素を選ぶ）'
+      - name: 入力（4〜6 回目）
+        description: '4: `#notes[main.py の補足]`、5: `#functions[items[].name].process`、6: `#notes[a[b]]`'
     flow: |-
       <!-- map: {"title": "正常系（参照の型の項目のパスで配列の要素の中を置き換える）"} -->
 
@@ -1131,6 +1148,12 @@ flows:
         notes: スキーマは `x-key` を持たない配列 `steps`（要素は `name`・`body`）も定め、文書 1 は `steps` に 1 要素を持つ
       - name: 入力
         description: '`text_edits` の `field` に、解決できない 5 種類のパスを 1 つずつ指定する'
+      - name: 入力（1〜2 回目）
+        description: '1: `#steps[a].body`、2: `#functions[missing].process`'
+      - name: 入力（3〜4 回目）
+        description: '3: `#functions[save#3].process`、4: `#notes[missing]`'
+      - name: 入力（5 回目）
+        description: '`#functions[save[1].process`'
     flow: |-
       <!-- map: {"title": "異常系（参照の型の項目のパスが要素を指せない・InvalidArgumentError）"} -->
 
@@ -1171,8 +1194,21 @@ flows:
       - name: 文書 1
         description: '`models` が `{name: Row, properties: [a]}`・`{name: Col, properties: [b]}`'
       - name: 入力
-        description: '`add_to`・`remove_from`・`unset` に、`#` で始まるパスを指定する 8 回の `update`'
-        notes: '`#` の無いパス・無い要素・配列でない項目を指す呼び出しを含む'
+        description: '`add_to`・`remove_from`・`unset` に配列の要素を指すパスを指定する 8 回の `update`'
+      - name: 入力（1 回目）
+        description: '`add_to` の `#models[Row].properties`'
+      - name: 入力（2 回目）
+        description: '`remove_from` の `#models[Row].properties`'
+      - name: 入力（3 回目）
+        description: '`add_to` の `models[Row].properties`（`#` が無い）'
+      - name: 入力（4 回目）
+        description: '`add_to` の `#models[Zzz].properties`（要素が無い）'
+      - name: 入力（5〜6 回目）
+        description: '5: `add_to` の `#models[Row].name`（配列でない）、6: `unset` の `#models[Col].properties`'
+      - name: 入力（7 回目）
+        description: '`unset` の `models[Row].properties`（`#` が無い）'
+      - name: 入力（8 回目）
+        description: '`unset` の `#models[Zzz].properties`（要素が無い）'
     flow: |-
       <!-- map: {"title": "正常系（参照の型の項目のパスで配列へ追加・削除する）"} -->
 
@@ -1393,6 +1429,10 @@ flows:
         notes: n1 はタグ `topic:a` を持ち、n1 の要素の YAML は `旧語` を持たない。n2 は `topic:a` を持たない
       - name: 入力
         description: 'タグで絞る `replace_text` を、`dry_run`・適用・`fields` の指定 2 種類で呼ぶ'
+      - name: 入力（1〜3 回目）
+        description: '1: `dry_run: true`、2: `dry_run` なし、3: 1 回目の前の状態に `fields: [items]`'
+      - name: 入力（4 回目）
+        description: '1 回目の前の状態に `fields: [@body]`'
     flow: |-
       <!-- map: {"title": "正常系（複数の文書の単語を一括で置換する）"} -->
 
@@ -1507,8 +1547,13 @@ flows:
       - name: 文書 1
         description: '`flows` は正常系・異常系・準正常系の 3 要素、`notes` は `[a]`'
       - name: 入力
-        description: '`remove_from` に、キーの値・オブジェクト・無い値・重複する値を指定する 5 回の `update`'
-        notes: 5 回目は、削除する要素と同じ `x-key` の値の要素を `add_to` で追加する
+        description: '`remove_from` に、異なる種類の値を指定する 5 回の `update`'
+      - name: 入力（1〜2 回目）
+        description: '1: `flows: [異常系]`、2: `flows: [{name: 準正常系, summary: s3}]`'
+      - name: 入力（3〜4 回目）
+        description: '3: `flows: [正常系, 無い名前]`、4: `notes: [z]`（`x-key` を持たない配列に無い値）'
+      - name: 入力（5 回目）
+        description: '`flows: [正常系, {name: 正常系, summary: s1}]` と、同じ `x-key` の値を持つ要素の `add_to`'
     flow: |-
       <!-- map: {"title": "正常系（x-key の値で配列の要素を削除する）"} -->
 
@@ -2398,7 +2443,15 @@ flows:
         description: '行 `notes`・文書 1・生成の行・`exclude` を持つ行 `drafts` と、そのファイルを持つ sample'
         notes: '`notes/n6.md` は、どの要素も指さないファイル'
       - name: 入力
-        description: '使用中の本文・管理用の YAML・文書・設定・スクリプト・スキーマを指す `create` を 1 件ずつ呼ぶ'
+        description: '既存のファイルを指す `create` を 8 回、1 件ずつ呼ぶ'
+      - name: 入力（1〜3 回目）
+        description: '1: 使用中の本文（`n1.md`）、2: 管理用の YAML（`index.yaml`）、3: 文書（`docs/doc-1.yaml`）'
+      - name: 入力（4〜5 回目）
+        description: '4: どの要素も指さないファイル（`n6.md`）に `@body` を指定、5: 設定（`project-index.yaml`）'
+      - name: 入力（6〜7 回目）
+        description: '6: スクリプト（`scripts/generate.py`）、7: `exclude` に該当するファイル（`drafts/skip.yaml`）'
+      - name: 入力（8 回目）
+        description: 'スキーマ（`schemas/notes.schema.yaml`）'
     flow: |-
       <!-- map: {"title": "異常系（既にあるファイルを本文のファイルにできない・ValidationFailedError）"} -->
 
@@ -2449,6 +2502,14 @@ flows:
       - name: 入力
         description: '`set` のパスで、追加・置き換え・解決できない指定・辞書のキーを変えて 9 回呼ぶ'
         notes: 4〜8 回目は断られるパス。9 回目は `.` を含む、まだ無い辞書のキー
+      - name: 入力（1〜3 回目）
+        description: '1: `#models[Col].label`、2: `#models[Col].label` に別の値、3: `#models[Row].meta`'
+      - name: 入力（4〜5 回目）
+        description: '4: `models[Col].label`（`#` が無い）、5: `#models[Zzz].label`（要素が無い）'
+      - name: 入力（6〜7 回目）
+        description: '6: `#steps[a].body`（`x-key` が無い配列）、7: `#models[Col#2].label`（順番が無い）'
+      - name: 入力（8〜9 回目）
+        description: '8: `#models[Col].other.label`（途中のキーが無い）、9: `#notes[a.b]`（`.` を含む、まだ無い辞書のキー）'
     flow: |-
       <!-- map: {"title": "正常系（参照の型の項目のパスで要素へキーを追加する）"} -->
 
@@ -2604,6 +2665,12 @@ flows:
         description: 正常系（本文の直コミットを断る種類のメタデータだけを直コミットする）と同じ。`guide.md` の本文は種類 `note` の文書 1 へのリンクを持つ
       - name: 入力
         description: '本文を変える操作（`@body`・`text_edits`・`rename`・`replace_text`）を `commit` 付きで呼ぶ'
+      - name: 入力（1〜2 回目）
+        description: '1: `guide.md` の `update`（`set` に `@body`）、2: `text_edits` の `field: @body`'
+      - name: 入力（3〜4 回目）
+        description: '3: `new_path` を付けた `guide.md` の `rename`、4: 文書 1 の `rename`（`new_id`）'
+      - name: 入力（5 回目）
+        description: '`fields` を省いた `replace_text`'
     flow: |-
       <!-- map: {"title": "異常系（本文の直コミットを断る種類の本文が変わる・ValidationFailedError）"} -->
 
@@ -2919,6 +2986,14 @@ flows:
       - name: 入力
         description: '`new_path` で要素の追加先を指定する `create`。3 回目は省き、4 回目は `commit` を付ける'
         notes: 4 回目は、`aspect` の直コミットを許可し、追加先のファイルを持つ配信元で呼ぶ
+      - name: 入力（1 回目）
+        description: '`kind: aspect` の r2 を `aspects/req.yaml` へ'
+      - name: 入力（2 回目）
+        description: '`kind: notes` の n7（`@body` を持つ）を `notes/index.yaml` へ'
+      - name: 入力（3 回目）
+        description: '`kind: aspect` の c2。`new_path` を省く'
+      - name: 入力（4 回目）
+        description: '`kind: aspect` の r3 を `aspects/req.yaml` へ。`commit` を付ける'
     flow: |-
       <!-- map: {"title": "正常系（要素を追加する管理用の YAML を指定して文書を作る）"} -->
 
@@ -3426,6 +3501,14 @@ flows:
       - name: 入力
         description: 'ID を省いた `create` を、`new_path` の有無・本文の有無・`commit` 付きで 4 回呼ぶ'
         notes: 4 回目は、`rule_entry` の直コミットを許可し、`rules.yaml` を持つ配信元で呼ぶ
+      - name: 入力（1 回目）
+        description: '`rule_entry` の `create` 2 件。`new_path` を省く'
+      - name: 入力（2 回目）
+        description: '`rule_entry` の `create`。`new_path: rules/extra.yaml`'
+      - name: 入力（3 回目）
+        description: '`memo_file` の `create`。`path` と `@body` を持つ'
+      - name: 入力（4 回目）
+        description: '`rule_entry` の `create`。`commit` を付ける'
     flow: |-
       <!-- map: {"title": "正常系（ID のキーを持たない要素を追加する）"} -->
 
@@ -3493,6 +3576,10 @@ flows:
         description: '種類 `memo_file` の `validators[]` に、`input: documents` で、本文が `NG` の文書を違反にする行を配置する'
       - name: 入力
         description: '違反を含む `create` と `update` を、`atomic: false` で 2 つの種類に呼ぶ'
+      - name: 入力（1 回目）
+        description: '`rule_entry` の `create`・違反する `create`・既存の要素の `update`・`create`（0〜3 番目）'
+      - name: 入力（2 回目）
+        description: '`memo_file` の `create` 3 件。1 番目のみ `@body` が `NG`'
     flow: |-
       <!-- map: {"title": "正常系（同じ管理用の YAML への操作の一部のみを書き込む）"} -->
 

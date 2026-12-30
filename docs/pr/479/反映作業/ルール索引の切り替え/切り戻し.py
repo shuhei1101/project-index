@@ -6,7 +6,7 @@ import sys
 
 sys.dont_write_bytecode = True
 
-from _common import REVERT_SUBJECT, StepError, check_worktree, publish, report, restored  # noqa: E402  `__pycache__` を作らない設定の後に import する
+from common import REVERT_SUBJECT, StepError, check_worktree, publish, report, restored  # noqa: E402  `__pycache__` を作らない設定の後に import する
 
 STEP = "ルール索引の書き戻し"
 

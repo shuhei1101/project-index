@@ -1545,6 +1545,12 @@ flows:
         description: sample にタグ `topic:演出` を持つ文書 `r1`〜`r3`
       - name: 入力
         description: '同じ会話で r1 を取得した後、`exclude_seen: true` で `view`・`limit`・`cursor` を変えて呼ぶ'
+      - name: 入力（1 回目）
+        description: 'ID が r1 を `view: full`'
+      - name: 入力（2 回目）
+        description: 'タグが `topic:演出` を `exclude_seen: true`・`view: summary`'
+      - name: 入力（3〜5 回目）
+        description: '3: 2 回目を `view: full`・`limit: 1` に変更、4: 3 回目に `cursor` を追加、5: 3 回目から `limit` を削除'
     flow: |-
       <!-- map: {"title": "正常系（返却済みの除外）"} -->
 
@@ -1653,6 +1659,12 @@ flows:
         description: 文書 1 の `related` の 3 要素のうち、2 要素が文書 2 を、1 要素が文書 3 を指す
       - name: 入力
         description: '`view`・`fields`・`exclude_fields`・`format` を変えて 5 回呼び、6 回目は many を指す'
+      - name: 入力（1〜3 回目）
+        description: '1: `view: summary`、2: `view: full`、3: `view: full`・`fields: [related]`'
+      - name: 入力（4〜5 回目）
+        description: '4: `view: full`・`exclude_fields: [related]`、5: `view: full`・`format: json`'
+      - name: 入力（6 回目）
+        description: 'many を指す `view: full`・`limit: 20`・`max_chars: 20000`'
       - name: 関連の多い配信元
         description: 配信元 many。300 字の本文と 45 要素の `related` を持つ文書 20 件
         notes: 縮めなければ 5 件で 20,000 字に達し、縮めると 1 文書が 1,000 字に収まる
