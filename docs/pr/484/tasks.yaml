@@ -101,5 +101,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T09:10:04.123025+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
     note: tests/integration/server/conftest.py の push_upstream を write_files に合わせ、結合テストを実行する
+    updated_by: planner
+    updated_at: '2026-12-30T09:48:29.282318+00:00'
