@@ -10,7 +10,7 @@ flows:
       - name: Mock
         description: なし（一時フォルダに配信元を作り、project-index のアプリをテストのクライアントで呼ぶ）
       - name: サンプルの配信元
-        description: 文書の種類を 1 つ（スキーマと YAML 2 件。どちらも `related` を持たない）と `project-index.yaml` を持つ git リポジトリと、そのワークツリー（`.claude/worktrees/x`）
+        description: '`related` を持たない YAML 2 件の種類を持つ git リポジトリと、そのワークツリー x'
         notes: id `sample`
       - name: 入力
         description: '`worktree` にワークツリー x、`targets` に文書 2 と読んだときの `version`'
@@ -247,7 +247,7 @@ flows:
       - name: Mock
         description: なし
       - name: 引用符を持つ参照元
-        description: 'ワークツリー x の文書 1 が、単一引用符の値（`description: ''2020-12''`）と、`: ` を含む二重引用符の値（`name: "A: b"`）を持ち、`related` が文書 2 を指す'
+        description: '単一引用符と二重引用符の値を持ち、`related` が文書 2 を指す文書 1'
       - name: 入力
         description: '`targets` に文書 2、`on_referenced: unlink`'
     flow: |-
@@ -275,7 +275,7 @@ flows:
       - name: Mock
         description: なし
       - name: 本文のファイルを持つ行
-        description: '行 `notes`（`paths: [notes/index.yaml]`・`records: items`・`body_file: path`）。要素 n1・n2・n3 の `path` が `n1.md`・`n2.md`・`n1.md`'
+        description: '行 `notes` の n1 と n3 が同じ本文のファイル `n1.md` を、n2 が `n2.md` を指す'
         notes: n3 は n1 と同じ本文のファイルを指す
       - name: 入力
         description: 1 回目は n2、2 回目は n3 を削除する
@@ -333,13 +333,11 @@ flows:
     setup:
       - name: Mock
         description: なし
-        notes: '-'
       - name: 入れ子の参照を持つ文書
         description: ワークツリー x の n1 の最上位の `refs` が n2 と n3、`functions[0].refs` が n2 を指す
-        notes: '行 `nested` は `metadata: {related: "**.refs[]"}`。`refs` の要素は `to` と `type: references`'
+        notes: '行 `nested` は `related: "**.refs[]"`。`refs` の要素は `to` と `type` を持つ'
       - name: 入力
         description: '`targets` に n2、`on_referenced: unlink`'
-        notes: '-'
     flow: |-
       <!-- map: {"title": "正常系（入れ子の参照も外して消す）"} -->
 
@@ -367,7 +365,7 @@ flows:
       - name: Mock
         description: なし
       - name: 本文のファイルを持つ行
-        description: 正常系（本文のファイルを持つ文書を消す）と同じ行 `notes`。要素 n1 の `path` が `n1.md` で、要素 n4 は `path` の列を持たない
+        description: 行 `notes` の n1 は `path` が `n1.md`、n4 は `path` の列を持たない
         notes: 行のスキーマは `path` を必須にしない
       - name: 入力
         description: '`targets: [n4]`'
@@ -399,7 +397,7 @@ flows:
       - name: 直コミットの配信元
         description: '[文書の書き込み](id:IF-6) の正常系（直コミットする）の配信元の `develop` に、種類 `note` の文書 1 をコミット済みのもの'
       - name: 入力
-        description: '`cwd` に手元の作業場所、`targets` に文書 1 と読んだときの `version`、`commit: {message: "docs: note を消す"}`'
+        description: '手元の作業場所から、文書 1 とその `version`・`commit` を指定する'
     flow: |-
       <!-- map: {"title": "正常系（直コミットで文書を消す）"} -->
 
@@ -458,7 +456,7 @@ flows:
       - name: Mock
         description: なし
       - name: 削除の時点の検査
-        description: 'sample の種類の `validators[]` に、`on: [delete]` の検査 `guard` を配置する。`guard` は環境変数 `PROJECT_INDEX_VALIDATE_ON` が `delete` のとき、標準入力の文書の `id` が文書 2 で、環境変数 `PROJECT_INDEX_DELETE_IDS` に文書 1 が無ければ違反を 1 件出す'
+        description: '削除の対象に文書 1 が無ければ文書 2 を違反にする、`on: [delete]` の検査を配置する'
         notes: 文書 1 の `related` は文書 2 を指さない
       - name: 入力
         description: 1 回目は `targets` に文書 2、2 回目は `targets` に文書 1 と文書 2
@@ -490,7 +488,9 @@ flows:
       - '1 回目を `atomic: false` で呼ぶと、文書 2 の `status` が `failed` で `errors` に `guard` の違反が入り、ファイルが残る'
       - '2 回目は `applied: true` で、文書 1・文書 2 の `status` が `deleted`'
       - '`on` に `delete` を持たない `validators[]` は、削除で実行しない'
-      - '`atomic: false` で `guard` が文書 1 が削除される前提で文書 2 を合格させ、文書 1 が別の違反で `failed` になるとき、文書 1 を除いた `PROJECT_INDEX_DELETE_IDS` で文書 2 を再検査し、文書 2 も `failed` になってどちらのファイルも残る'
+      - |-
+        `atomic: false` で `guard` が文書 1 が削除される前提で文書 2 を合格させ、文書 1 が別の違反で `failed` になるとき、
+        文書 1 を除いた `PROJECT_INDEX_DELETE_IDS` で文書 2 を再検査し、文書 2 も `failed` になってどちらのファイルも残る
     test: test_error_when_delete_validator_fails
   - name: 異常系（SQLite の表の行の文書を消す・ReadOnlyKindError）
     summary: SQLite の表の行の文書を指す削除を断る
@@ -524,7 +524,7 @@ flows:
       - name: Mock
         description: なし
       - name: 直コミットの配信元
-        description: '正常系（直コミットで消す）の sample に、管理用の YAML `files.yml` を `records: files`・`body_file: path` で指す種類 `files` を加え、`develop` に `path` が `guide.md` の行と本文のファイル `guide.md` をコミット済みのもの'
+        description: '種類 `files` を加え、`develop` に `guide.md` の行と本文をコミット済みの sample'
         notes: '`direct_commit.kinds` は `[note, {id: files, body: false}]`'
       - name: 入力
         description: '`guide.md` の行の `targets`（得たバージョン）と `commit`'
@@ -552,7 +552,8 @@ flows:
       - name: Mock
         description: なし
       - name: ワークツリー
-        description: 同じ commit から作った sample の `.claude/worktrees/x` と `.claude/worktrees/y`。x は `search_docs` で読み込み済みで、y は一度も指定していない
+        description: 同じ commit から作った sample の `.claude/worktrees/x` と `.claude/worktrees/y`
+        notes: x は `search_docs` で読み込み済みで、y は一度も指定していない
       - name: 管理用の YAML
         description: '`records` の行 `notes`。要素は n1・n2 の 2 件'
       - name: 入力
@@ -592,12 +593,12 @@ flows:
       - name: Mock
         description: なし
       - name: SQLite の行の文書
-        description: 文書の検索の正常系（SQLite の表の行）と同じ `data/notes.db` と行 `notes_db` を持つ sample。表 `notes` に JSON の列 `related` を加え、`n1` の `related` が文書 1 と文書 2 を指す
+        description: JSON の列 `related` を持つ表 `notes` を加え、n1 が文書 1 と文書 2 を指す sample
         notes: '`data/notes.db` は Git 管理外で、クローン本体のみに配置する'
       - name: 参照されている文書
         description: ワークツリー x の文書 1 と文書 2。文書 1 の `related` が文書 2 を指す
       - name: 入力
-        description: '1 回目は `targets` に文書 1 を指定し、`on_referenced` は既定。2 回目は `targets` に文書 2、`on_referenced: unlink`。3 回目は `data/notes.db` をワークツリー x にも配置し、`targets` に文書 1、`on_referenced: unlink`'
+        description: '`on_referenced` が既定の 1 回と、`unlink` の 2 回（3 回目は表をワークツリーにも置く）'
     flow: |-
       <!-- map: {"title": "正常系（SQLite の行から参照される文書を削除する）"} -->
 
@@ -635,9 +636,18 @@ tags:
 aliases:
   - 'delete_docs'
 identifier: delete_docs
-permissions: 対象の配信元の `scope.write` に `cwd` が当たること。Git の配信元はワークツリーだけ。`commit` を指定した呼び出しは、`write_docs` と同じく `scope.write` の代わりに端末の設定の `sources[].direct_commit` に `cwd` が該当すること。Git 管理外の配信元は種類の `documents[].writable` が削除を許すこと
+permissions: |-
+  対象の配信元の `scope.write` に `cwd` が当たること。
+  Git の配信元はワークツリーだけ。
+  `commit` を指定した呼び出しは、`write_docs` と同じく `scope.write` の代わりに端末の設定の `sources[].direct_commit` に `cwd` が該当すること。
+  Git 管理外の配信元は種類の `documents[].writable` が削除を許すこと。
 idempotent: false
-side_effects: '作業ツリー（Git 管理外の配信元はそのフォルダ）の文書のファイルと、`records`・`body_file` の行の文書の本文のファイルを削除する（本文のファイルを持たない要素は要素だけを除く）。`on_referenced: unlink` のときは参照元の文書の `related` も書き換える。`generators[]` を流す。削除で書き換えたファイルの解析結果を、状態のフォルダの解析結果の保存先へ登録する。`commit` を指定した呼び出しは、`write_docs` と同じく、削除したファイル・書き換えた参照元・生成物だけをコミットしてプッシュする。'
+side_effects: |-
+  作業ツリー（Git 管理外の配信元はそのフォルダ）の文書のファイルと、`records`・`body_file` の行の文書の本文のファイルを削除する（本文のファイルを持たない要素は要素だけを除く）。
+  `on_referenced: unlink` のときは参照元の文書の `related` も書き換える。
+  `generators[]` を流す。
+  削除で書き換えたファイルの解析結果を、状態のフォルダの解析結果の保存先へ登録する。
+  `commit` を指定した呼び出しは、`write_docs` と同じく、削除したファイル・書き換えた参照元・生成物だけをコミットしてプッシュする。
 callers:
   - SC-7#scenarios[正常シナリオ（参照も外して消す）]
   - SC-7#scenarios[正常シナリオ（変更していない項目の引用符を保つ）]
@@ -645,7 +655,9 @@ callers:
   - SC-7#scenarios[正常シナリオ（本文のファイルを持たない要素を書く）]
   - SC-15#scenarios[正常シナリオ（文書を消す）]
   - SC-15#scenarios[異常シナリオ（本文の直コミットを断る種類の文書を消す）]
-exclusivity: '`write_docs` と同じ配信元ごとの排他ロックの中で行い、排他は `write_docs` の制約「配信元ごとの排他の待ち」と同じく書き込みの期限まで待つ。`commit` を指定した呼び出しは、`write_docs` と同じリポジトリの単位の排他も取る'
+exclusivity: |-
+  `write_docs` と同じ配信元ごとの排他ロックの中で行い、排他は `write_docs` の制約「配信元ごとの排他の待ち」と同じく書き込みの期限まで待つ。
+  `commit` を指定した呼び出しは、`write_docs` と同じリポジトリの単位の排他も取る。
 request:
   - name: source
     type: str
@@ -659,8 +671,9 @@ request:
     default: なし（`cwd` がワークツリーの中ならそのワークツリー）
     location: argument
     description: 消すワークツリーのパス
-    constraints: 配信元の設定の `worktrees` に当たるパスだけ
-    notes: 種類・配置先は、そのワークツリーの `project-index.yaml` で再読み込みした配信元の設定で参照する
+    constraints: |-
+      配信元の設定の `worktrees` に当たるパスだけ。
+      種類・配置先は、そのワークツリーの `project-index.yaml` で再読み込みした配信元の設定で参照する。
   - name: targets
     type: 'list[{id: str, expected_version: str}]'
     required: true
@@ -691,15 +704,16 @@ request:
     default: なし（どの `scope.write` にも当たらない）
     location: argument
     description: セッションの作業場所
-    notes: PreToolUse のフックがセッションの作業場所で上書きし、エージェントが指定した値は使わない。ツールの入力のスキーマの `description` にも同じことと、ワークツリーは `worktree` で指すことを載せる
+    constraints: PreToolUse のフックがセッションの作業場所で上書きし、エージェントが指定した値は使わない。ツールの入力のスキーマの `description` にも同じことと、ワークツリーは `worktree` で指すことを載せる
   - name: commit
     type: '{message: str, branch: str | None} | None'
     required: false
     default: なし（コミットとプッシュをしない）
     location: argument
     description: '`write_docs` と同じ。削除の後に、コミットするブランチのワークツリーでコミットしてプッシュする'
-    constraints: '`atomic: true` のときだけ'
-    notes: '`worktree` と同時には受けない'
+    constraints: |-
+      `atomic: true` のときだけ。
+      `worktree` と同時には受けない。
   - name: commit.message
     type: str
     required: true
@@ -723,7 +737,7 @@ response:
   - name: applied
     type: bool
     description: 1 件以上を消したか
-    notes: '`dry_run: true` のときは常に `false`'
+    constraints: '`dry_run: true` のときは常に `false`'
   - name: results[].index
     type: int
     description: '`targets` の添字'
@@ -736,11 +750,11 @@ response:
   - name: results[].errors
     type: 'list[{path: str, rule: str, fix: str}]'
     description: 失敗の理由と直し方
-    notes: '`failed` のときだけ'
+    constraints: '`failed` のときだけ'
   - name: unlinked[].id
     type: str
     description: 参照を外した文書の ID
-    notes: '`on_referenced: unlink` のときだけ'
+    constraints: '`on_referenced: unlink` のときだけ'
   - name: unlinked[].version
     type: str
     description: 参照を外した後のバージョン
@@ -764,71 +778,92 @@ exceptions:
   - name: なし（正常終了）
     condition: '全ての文書を消した（`atomic: false` で一部が失敗したときも、失敗分を `failed` として返して正常終了）'
   - name: DocumentReferencedError
-    condition: '`on_referenced: fail` で、消す文書が他の文書の `related` から参照されている'
-    notes: '参照元の ID と `on_referenced: unlink` を添える'
+    condition: |-
+      `on_referenced: fail` で、消す文書が他の文書の `related` から参照されている。
+      参照元の ID と `on_referenced: unlink` を添える。
   - name: VersionMismatchError
     condition: '`expected_version` が今のバージョンと違う'
   - name: SourceNotWritableError
     condition: '`cwd` が配信元の `scope.write` に当たらない'
   - name: TargetIsCloneError
-    condition: Git の配信元で、消す先がクローン本体になる
-    notes: クローン本体のパス（配信元の設定をワークツリーから読んでいても、ワークツリーの親のクローン本体）と、`worktree` でワークツリーを指すことを添える
+    condition: |-
+      Git の配信元で、消す先がクローン本体になる。
+      クローン本体のパス（配信元の設定をワークツリーから読んでいても、ワークツリーの親のクローン本体）と、`worktree` でワークツリーを指すことを添える。
   - name: DeleteNotAllowedError
-    condition: 'Git 管理外の配信元か `storage.type: disk` の配信元で、種類の `documents[].writable` が削除を許していない'
-    notes: 種類の ID と、削除を許すキー `documents[].writable` を添える
+    condition: |-
+      Git 管理外の配信元か `storage.type: disk` の配信元で、種類の `documents[].writable` が削除を許していない。
+      種類の ID と、削除を許すキー `documents[].writable` を添える。
   - name: DocumentNotFoundError
-    condition: '`targets[].id` の文書が無い'
-    notes: 見つからなかった ID と近い ID の候補を添える
+    condition: |-
+      `targets[].id` の文書が無い。
+      見つからなかった ID と近い ID の候補を添える。
   - name: WriteDeadlineExceededError
-    condition: 作業ツリーのファイルを削除・置き換える前に、要求を受けてから端末の設定の `timeouts.docs_mcp_write_deadline_sec` を過ぎていた
-    notes: '`write_docs` と同じ'
+    condition: |-
+      作業ツリーのファイルを削除・置き換える前に、要求を受けてから端末の設定の `timeouts.docs_mcp_write_deadline_sec` を過ぎていた。
+      `write_docs` と同じ。
   - name: UnexpectedError
-    condition: '`ProjectIndexError` でない例外で処理を終了できなかった'
-    notes: '`write_docs` と同じ'
+    condition: |-
+      `ProjectIndexError` でない例外で処理を終了できなかった。
+      `write_docs` と同じ。
   - name: WorktreeLoadingError
-    condition: 消す先のワークツリーの初めての読み込みが、端末の設定の `timeouts.source_load_sec` までに終了しなかった
-    notes: '`write_docs` と同じ'
+    condition: |-
+      消す先のワークツリーの初めての読み込みが、端末の設定の `timeouts.source_load_sec` までに終了しなかった。
+      `write_docs` と同じ。
   - name: InvalidArgumentError
     condition: '`storage.type: disk` の配信元に `worktree` を渡した・`commit` と `atomic: false` か `worktree` を同時に渡した'
   - name: ValidationFailedError
-    condition: '削除の時点（`on` に `delete`）の `validators[]` が違反を返却したか、`commit` を指定した呼び出しで、消す文書か参照を外す文書の種類が `direct_commit.kinds[]` に無いか、`body: false` の種類で本文のファイルを削除するか書き換えるか、参照を外した文書が秘密の値の規則に該当する'
-    notes: 違反ごとの添字・パス・決まりと、`write_docs` と同じく消す文書・参照を外す文書の ID を添える
+    condition: |-
+      削除の時点（`on` に `delete`）の `validators[]` が違反を返却したか、`commit` を指定した呼び出しで、
+      消す文書か参照を外す文書の種類が `direct_commit.kinds[]` に無いか、`body: false` の種類で本文のファイルを削除するか書き換えるか、参照を外した文書が秘密の値の規則に該当する。
+      違反ごとの添字・パス・決まりと、`write_docs` と同じく消す文書・参照を外す文書の ID を添える。
   - name: DirectCommitNotConfiguredError
-    condition: '`write_docs` と同じ'
-    notes: 共通の処理のため、結合テストは [文書の書き込み](id:IF-6) が持つ
+    condition: |-
+      `write_docs` と同じ。
+      共通の処理のため、結合テストは [文書の書き込み](id:IF-6) が持つ。
   - name: DirectCommitNotPermittedError
-    condition: '`write_docs` と同じ'
-    notes: 共通の処理のため、結合テストは [文書の書き込み](id:IF-6) が持つ
+    condition: |-
+      `write_docs` と同じ。
+      共通の処理のため、結合テストは [文書の書き込み](id:IF-6) が持つ。
   - name: BranchNotAllowedError
-    condition: '`write_docs` と同じ'
-    notes: 共通の処理のため、結合テストは [文書の書き込み](id:IF-6) が持つ
+    condition: |-
+      `write_docs` と同じ。
+      共通の処理のため、結合テストは [文書の書き込み](id:IF-6) が持つ。
   - name: CommitWorktreeNotFoundError
-    condition: '`write_docs` と同じ'
-    notes: 共通の処理のため、結合テストは [文書の書き込み](id:IF-6) が持つ
+    condition: |-
+      `write_docs` と同じ。
+      共通の処理のため、結合テストは [文書の書き込み](id:IF-6) が持つ。
   - name: UnpushedCommitsError
-    condition: '`write_docs` と同じ'
-    notes: 共通の処理のため、結合テストは [文書の書き込み](id:IF-6) が持つ
+    condition: |-
+      `write_docs` と同じ。
+      共通の処理のため、結合テストは [文書の書き込み](id:IF-6) が持つ。
   - name: UncommittedChangesError
-    condition: '`write_docs` と同じ（消すファイルを含む）'
-    notes: 共通の処理のため、結合テストは [文書の書き込み](id:IF-6) が持つ
+    condition: |-
+      `write_docs` と同じ（消すファイルを含む）。
+      共通の処理のため、結合テストは [文書の書き込み](id:IF-6) が持つ。
   - name: FetchFailedError
-    condition: '`write_docs` と同じ'
-    notes: 共通の処理のため、結合テストは [文書の書き込み](id:IF-6) が持つ
+    condition: |-
+      `write_docs` と同じ。
+      共通の処理のため、結合テストは [文書の書き込み](id:IF-6) が持つ。
   - name: PushRejectedError
-    condition: '`write_docs` と同じ。戻すときは削除したファイルを元に戻す'
-    notes: 共通の処理のため、結合テストは [文書の書き込み](id:IF-6) が持つ
+    condition: |-
+      `write_docs` と同じ。戻すときは削除したファイルを元に戻す。
+      共通の処理のため、結合テストは [文書の書き込み](id:IF-6) が持つ。
   - name: PushFailedError
-    condition: '`write_docs` と同じ。戻すときは削除したファイルを元に戻す'
-    notes: 共通の処理のため、結合テストは [文書の書き込み](id:IF-6) が持つ
+    condition: |-
+      `write_docs` と同じ。戻すときは削除したファイルを元に戻す。
+      共通の処理のため、結合テストは [文書の書き込み](id:IF-6) が持つ。
   - name: DirectCommitGeneratorError
-    condition: '`write_docs` と同じ。戻すときは削除したファイルを元に戻す'
-    notes: 共通の処理のため、結合テストは [文書の書き込み](id:IF-6) が持つ
+    condition: |-
+      `write_docs` と同じ。戻すときは削除したファイルを元に戻す。
+      共通の処理のため、結合テストは [文書の書き込み](id:IF-6) が持つ。
   - name: ReadOnlyKindError
-    condition: '`targets` が SQLite の表の行の種類（`documents[].sqlite` を持つ行）の文書を指す'
-    notes: 何も消さない。`fix` で削除はデータを持つアプリのツールで行う旨を示す
+    condition: |-
+      `targets` が SQLite の表の行の種類（`documents[].sqlite` を持つ行）の文書を指す。
+      何も消さない。`fix` で削除はデータを持つアプリのツールで行う旨を示す。
   - name: SourceLoadingError
-    condition: 要求が指す配信元の行の読み込みが、端末の設定の `timeouts.source_load_sec` までに終了しなかった
-    notes: 何も削除しない。添える内容は [文書の検索](id:IF-2) と同じ
+    condition: |-
+      要求が指す配信元の行の読み込みが、端末の設定の `timeouts.source_load_sec` までに終了しなかった。
+      何も削除しない。添える内容は [文書の検索](id:IF-2) と同じ。
 constraints:
   - item: 件数
     constraint: 1 回の `targets` は最大 50 件
@@ -837,30 +872,57 @@ constraints:
   - item: 注釈
     constraint: '`destructiveHint: true`'
   - item: 配信元・ワークツリーの解決
-    constraint: '`write_docs` と同じ（配信していない配信元・当たらないワークツリーのエラーも同じ）'
-    notes: 共通の処理で解決するため、結合テストは [文書の書き込み](id:IF-6) が持つ
+    constraint: |-
+      `write_docs` と同じ（配信していない配信元・当たらないワークツリーのエラーも同じ）。
+      共通の処理で解決するため、結合テストは [文書の書き込み](id:IF-6) が持つ。
   - item: 書き込みの期限・生成の制限時間
-    constraint: '`write_docs` と同じ。作業ツリーのファイルを削除・置き換える前に期限を確認し、始めた後は全てのファイルを処理し終える'
-    notes: 共通の処理のため、結合テストは [文書の書き込み](id:IF-6) が持つ
+    constraint: |-
+      `write_docs` と同じ。作業ツリーのファイルを削除・置き換える前に期限を確認し、始めた後は全てのファイルを処理し終える。
+      共通の処理のため、結合テストは [文書の書き込み](id:IF-6) が持つ。
   - item: 本文のファイル
     constraint: '`records`・`body_file` の行の文書は、管理用の YAML から要素を除き、本文のファイルも削除する。同じ管理用の YAML のほかの要素が同じ本文のファイルを指すときは、本文のファイルを削除しない'
   - item: disk の配信元
-    constraint: '端末の設定の行が `storage.type: disk` の配信元は、登録したフォルダから消し、`TargetIsCloneError` にしない。Git 管理外の配信元と同じく、`documents[].writable` が削除を許さない種類は `DeleteNotAllowedError`。`worktree` を指定すると `InvalidArgumentError`'
+    constraint: |-
+      端末の設定の行が `storage.type: disk` の配信元は、登録したフォルダから消し、`TargetIsCloneError` にしない。
+      Git 管理外の配信元と同じく、`documents[].writable` が削除を許さない種類は `DeleteNotAllowedError`。
+      `worktree` を指定すると `InvalidArgumentError`。
   - item: 直コミット
-    constraint: '`commit` を指定した呼び出しは、[文書の書き込み](id:IF-6) の制約「直コミットの権限」から「直コミットの試しの書き込み」までと同じ。消す文書と参照を外す文書の種類が全て `direct_commit.kinds[]` にあり、`body: false` の種類では本文のファイルを削除・書き換えないときだけ進め（本文のファイルを持たない要素と、ほかの要素が同じ本文のファイルを指して本文のファイルを削除しない要素は消せる）、削除したファイル・書き換えた参照元・生成物だけをコミットする'
-    notes: 共通の処理のため、直コミットの異常系の結合テストは文書の書き込みが持つ
+    constraint: |-
+      `commit` を指定した呼び出しは、[文書の書き込み](id:IF-6) の制約「直コミットの権限」から「直コミットの試しの書き込み」までと同じ。
+      消す文書と参照を外す文書の種類が全て `direct_commit.kinds[]` にあり、`body: false` の種類では本文のファイルを削除・
+      書き換えないときだけ進め（本文のファイルを持たない要素と、ほかの要素が同じ本文のファイルを指して本文のファイルを削除しない要素は消せる）、削除したファイル・書き換えた参照元・生成物だけをコミットする。
+      共通の処理のため、直コミットの異常系の結合テストは文書の書き込みが持つ。
   - item: 削除の前の検査
-    constraint: 'バージョン・参照・権限を確認した後、ファイルを削除する前に、`targets` の文書ごとに、その文書の種類の行の `validators[]` のうち `on` に `delete` を持つものを実行する。標準入力にその文書の YAML、環境変数 `PROJECT_INDEX_VALIDATE_ON` に `delete`、`PROJECT_INDEX_DELETE_IDS` に `targets` のうちバージョン・参照・権限の確認に合格した全ての文書の `id`（1 行に 1 件）を指定する。違反はその文書の添字の違反にし、`atomic: true` は 1 件でもあれば何も削除しない。`atomic: false` は、違反のあった文書を `failed` にして `PROJECT_INDEX_DELETE_IDS` から除き、残る文書の検査をやり直す。新規の違反が出なくなるまで繰り返し、最後まで違反の無かった文書だけを削除する'
-    notes: 'やり直しは、`failed` になった文書が消える前提で通った文書を削除しないため（例: a が b を、d が a を `ref` で埋め込み、`targets` が a と b のとき、a が `failed` になれば b もやり直しで違反になり削除しない）。やり直しは最大で `targets` の件数の回数で、全ての回を書き込みの期限の中で終える。制限時間は `write_docs` と同じく `timeouts.script_sec` と書き込みの期限までの残りの時間の短い方'
+    constraint: |-
+      バージョン・参照・権限を確認した後、ファイルを削除する前に、`targets` の文書ごとに、その文書の種類の行の `validators[]` のうち `on` に `delete` を持つものを実行する。
+      標準入力にその文書の YAML、環境変数 `PROJECT_INDEX_VALIDATE_ON` に `delete`、
+      `PROJECT_INDEX_DELETE_IDS` に `targets` のうちバージョン・参照・権限の確認に合格した全ての文書の `id`（1 行に 1 件）を指定する。
+      違反はその文書の添字の違反にし、`atomic: true` は 1 件でもあれば何も削除しない。
+      `atomic: false` は、違反のあった文書を `failed` にして `PROJECT_INDEX_DELETE_IDS` から除き、残る文書の検査をやり直す。
+      新規の違反が出なくなるまで繰り返し、最後まで違反の無かった文書だけを削除する。
+      やり直しは、`failed` になった文書が消える前提で通った文書を削除しないため（例: a が b を、d が a を `ref` で埋め込み、`targets` が a と b のとき、
+      a が `failed` になれば b もやり直しで違反になり削除しない）。
+      やり直しは最大で `targets` の件数の回数で、全ての回を書き込みの期限の中で終える。
+      制限時間は `write_docs` と同じく `timeouts.script_sec` と書き込みの期限までの残りの時間の短い方。
   - item: まとめての入力の削除の検査
-    constraint: '`on` に `delete` を持つ `input: documents` の `validators[]` の行は、削除の時点の検査の 1 周ごとに、その行を持つ種類の `targets` の文書をまとめて 1 回だけ起動する。標準入力・標準出力・制限時間は [文書の書き込み](id:IF-6) の制約「まとめての入力の標準入力」「まとめての入力の標準出力」「まとめての入力の制限時間と失敗」と同じで、環境変数 `PROJECT_INDEX_VALIDATE_ON`・`PROJECT_INDEX_DELETE_IDS` は `input: document` の行と同じ値を指定する。`index` が指す文書の添字の違反にする'
-    notes: '参照を除外して書き換える文書の書き込みの時点の検査も、[文書の書き込み](id:IF-6) の制約「まとめての入力の検査」と同じく、書き換える全ての文書を 1 回の起動へまとめる。`input: document` の行は、同じく制約「検査の並列の起動」のとおり並べて起動する'
+    constraint: |-
+      `on` に `delete` を持つ `input: documents` の `validators[]` の行は、削除の時点の検査の 1 周ごとに、その行を持つ種類の `targets` の文書をまとめて 1 回だけ起動する。
+      標準入力・標準出力・制限時間は [文書の書き込み](id:IF-6) の制約「まとめての入力の標準入力」「まとめての入力の標準出力」「まとめての入力の制限時間と失敗」と同じで、
+      環境変数 `PROJECT_INDEX_VALIDATE_ON`・`PROJECT_INDEX_DELETE_IDS` は `input: document` の行と同じ値を指定する。
+      `index` が指す文書の添字の違反にする。
+      参照を除外して書き換える文書の書き込みの時点の検査も、[文書の書き込み](id:IF-6) の制約「まとめての入力の検査」と同じく、書き換える全ての文書を 1 回の起動へまとめる。
+      `input: document` の行は、同じく制約「検査の並列の起動」のとおり並べて起動する。
   - item: 解析結果の登録
-    constraint: '`write_docs` と同じ。削除で書き換えたファイル（`records` の種類の管理用の YAML と、`on_referenced: unlink` で書き換えた文書）の解析結果を登録する。削除した文書の解析結果は、保存先から削除しない'
-    notes: 同じ内容の文書を、ほかのワークツリーとリビジョンが使用するため残す。使用されなくなった解析結果は、容量の上限を超えたときに削除される。登録できない場合の結合テストは [文書の書き込み](id:IF-6) が持つ
+    constraint: |-
+      `write_docs` と同じ。
+      削除で書き換えたファイル（`records` の種類の管理用の YAML と、`on_referenced: unlink` で書き換えた文書）の解析結果を登録する。
+      削除した文書の解析結果は、保存先から削除しない。
+      同じ内容の文書を、ほかのワークツリーとリビジョンが使用するため残す。使用されなくなった解析結果は、容量の上限を超えたときに削除される。登録できない場合の結合テストは [文書の書き込み](id:IF-6) が持つ。
   - item: SQLite の行からの参照
-    constraint: '`documents[].sqlite` を持つ種類の文書は、`on_referenced: fail` では参照元として扱い、削除を `DocumentReferencedError` で拒否する。`on_referenced: unlink` では、ファイルを読み込まず、参照を書き換えずに対象の文書を削除し、`unlinked` にも含めない'
-    notes: SQLite の行に残る参照は、データを持つアプリで修正する
+    constraint: |-
+      `documents[].sqlite` を持つ種類の文書は、`on_referenced: fail` では参照元として扱い、削除を `DocumentReferencedError` で拒否する。
+      `on_referenced: unlink` では、ファイルを読み込まず、参照を書き換えずに対象の文書を削除し、`unlinked` にも含めない。
+      SQLite の行に残る参照は、データを持つアプリで修正する。
 refs:
   - to: SC-7
     item: scenarios[正常シナリオ（参照も外して消す）]

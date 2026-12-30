@@ -33,7 +33,7 @@ request:
     default: 配信元の `default_ref`
     location: query
     description: リビジョン（ブランチ・コミット・タグ）
-    notes: disk の配信元と Git の管理外の配信元は無視する
+    constraints: disk の配信元と Git の管理外の配信元は無視する
 request_example: |-
   ```text
   GET /sources/sample/files/assets/guide/figure.png?ref=main
@@ -45,15 +45,15 @@ response:
   - name: Content-Type
     type: str
     description: パスの拡張子から決めた種類。決められないときは `application/octet-stream`
-    notes: 応答のヘッダー
+    constraints: 応答のヘッダー
   - name: X-Content-Type-Options
     type: Literal['nosniff']
     description: ブラウザに `Content-Type` から種類を推測させない
-    notes: 応答のヘッダー
+    constraints: 応答のヘッダー
   - name: Content-Security-Policy
     type: Literal['sandbox']
     description: 応答を直接開いても、ファイルの中のスクリプトを動かさない
-    notes: 応答のヘッダー。`<img>` での埋め込みは妨げない
+    constraints: 応答のヘッダー。`<img>` での埋め込みは妨げない
 response_example: |-
   ```text
   HTTP/1.1 200 OK
@@ -68,33 +68,42 @@ status_codes:
   - code: '200'
     condition: ファイルの中身を返却した
   - code: '404'
-    condition: 配信元が無い・配信していない、リビジョンを解決できない、ファイルが無い・返却する範囲の外部を指す・シンボリックリンクを指すか経由する
-    notes: '`missing`（`source`・`not_served`・`ref`・`file`）と値、配信していない配信元は `errors[]` に除外した理由'
+    condition: |-
+      配信元が無い・配信していない、リビジョンを解決できない、ファイルが無い・返却する範囲の外部を指す・シンボリックリンクを指すか経由する。
+      `missing`（`source`・`not_served`・`ref`・`file`）と値、配信していない配信元は `errors[]` に除外した理由。
   - code: '422'
-    condition: ファイルの大きさが上限を超える
-    notes: '`title` が `FileTooLargeError`。`limitBytes`・`sizeBytes`'
+    condition: |-
+      ファイルの大きさが上限を超える。
+      `title` が `FileTooLargeError`。`limitBytes`・`sizeBytes`。
   - code: '503'
-    condition: 配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）
-    notes: '[起動](id:IF-15) の制約「配信元の読み込みを待つ上限」'
+    condition: |-
+      配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）。
+      [起動](id:IF-15) の制約「配信元の読み込みを待つ上限」。
 error_format: RFC 9457 の `application/problem+json`。拡張メンバーは camelCase（`limitBytes`・`sizeBytes`・`errors[]`）
 constraints:
   - item: 返却する範囲
-    constraint: 配信元のフォルダ（`project-index.yaml` を配置したフォルダ）の下の全てのファイル。`documents[].paths` に該当しないファイルも返却する。`.git` の下は返却しない
-    notes: Git の配信元は指した commit にあるファイルだけで、Git で無視したファイルは無い扱いにする
+    constraint: |-
+      配信元のフォルダ（`project-index.yaml` を配置したフォルダ）の下の全てのファイル。`documents[].paths` に該当しないファイルも返却する。`.git` の下は返却しない。
+      Git の配信元は指した commit にあるファイルだけで、Git で無視したファイルは無い扱いにする。
   - item: シンボリックリンク
-    constraint: パスのどこかの区切りがシンボリックリンク（Git の配信元は commit の木のモード `120000`、disk の配信元と Git の管理外の配信元はファイルシステムのリンク）なら、リンク先によらず 404（`missing` が `file`）にする。リンク先のパスの文字列もリンク先の中身も返却しない
-    notes: 文書の収集（IF-17）がシンボリックリンクを出さない扱いに合わせる
+    constraint: |-
+      パスのどこかの区切りがシンボリックリンク（Git の配信元は commit の木のモード `120000`、disk の配信元と Git の管理外の配信元はファイルシステムのリンク）なら、
+      リンク先によらず 404（`missing` が `file`）にする。
+      リンク先のパスの文字列もリンク先の中身も返却しない。
+      文書の収集（IF-17）がシンボリックリンクを出さない扱いに合わせる。
   - item: 読み出し
-    constraint: Git の配信元は `ref` を解いた commit の blob を、リビジョンを書き出さずに取得する。disk の配信元と Git の管理外の配信元は、登録したフォルダのファイルを取得する
-    notes: リビジョンの書き出しを使用しないため、504（`RevisionExportTimeoutError`）を返却しない
+    constraint: |-
+      Git の配信元は `ref` を解いた commit の blob を、リビジョンを書き出さずに取得する。disk の配信元と Git の管理外の配信元は、登録したフォルダのファイルを取得する。
+      リビジョンの書き出しを使用しないため、504（`RevisionExportTimeoutError`）を返却しない。
   - item: 大きさの上限
     constraint: 中身を読み込む前にファイルの大きさを確認し、上限を超えたら中身を読み込まずに 422 で断る
     decided_by: NFR-1#requirements[ファイルの中身の取得の大きさの上限]
   - item: Content-Type
     constraint: パスの拡張子から、実行する端末の設定に依存しない対応表で決める。拡張子が対応表に無いか、拡張子が無いときは `application/octet-stream`。中身から推測しない
   - item: 応答のヘッダー
-    constraint: '200 の応答は全て `X-Content-Type-Options: nosniff` と `Content-Security-Policy: sandbox` を持つ'
-    notes: dev-docs の画面のサーバーは中継するときにこの 2 つのヘッダーを保つ（shuhei1101/dev-docs#433 が受け持つ）
+    constraint: |-
+      200 の応答は全て `X-Content-Type-Options: nosniff` と `Content-Security-Policy: sandbox` を持つ。
+      dev-docs の画面のサーバーは中継するときにこの 2 つのヘッダーを保つ（shuhei1101/dev-docs#433 が受け持つ）。
   - item: 認可
     constraint: 制限なし（`127.0.0.1` でだけ待ち受ける）
     decided_by: NFR-1#requirements[通信]
@@ -103,8 +112,10 @@ constraints:
   - item: キャッシュ
     constraint: 制限なし（応答にキャッシュのヘッダーを付けず、サーバーもファイルの中身を保存しない）
   - item: 圧縮の拡張子
-    constraint: 圧縮の拡張子（`.gz`・`.svgz`・`.bz2` など）は、展開した後の種類にしない。gzip は `application/gzip`、ほかの圧縮は `application/octet-stream` にし、`Content-Encoding` を付けない
-    notes: 本文は圧縮したままのバイト列で、応答のヘッダーを増やさない
+    constraint: |-
+      圧縮の拡張子（`.gz`・`.svgz`・`.bz2` など）は、展開した後の種類にしない。
+      gzip は `application/gzip`、ほかの圧縮は `application/octet-stream` にし、`Content-Encoding` を付けない。
+      本文は圧縮したままのバイト列で、応答のヘッダーを増やさない。
 flows:
   - name: 正常系
     summary: リビジョンを省いて、default_ref のファイルのバイト列を返却する
@@ -112,7 +123,7 @@ flows:
       - name: Mock
         description: なし（一時フォルダに配信元を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
       - name: サンプルの配信元
-        description: '`documents[].paths` に該当しない PNG の画像 `assets/guide/figure.png` を `main` に持つ Git の配信元 sample'
+        description: '`documents[].paths` に該当しない PNG の画像を `main` に持つ sample'
         notes: '`default_ref` は `main`'
     flow: |-
       <!-- map: {"title": "正常系"} -->
@@ -164,7 +175,7 @@ flows:
       - name: Mock
         description: なし
       - name: サンプルの配信元
-        description: 正常系と同じ sample に、拡張子が対応表に無い `assets/guide/notes.zzz`、拡張子の無い `assets/guide/LICENSE`、`<script>` を持つ `assets/guide/page.svg` を追加した
+        description: 種類を判定できないファイル 2 つと、`<script>` を持つ SVG を追加した sample
     flow: |-
       <!-- map: {"title": "正常系（拡張子で種類を決める）"} -->
 
@@ -193,7 +204,7 @@ flows:
       - name: Mock
         description: なし
       - name: ローカル運用の配信元
-        description: 'Git のリポジトリの中の `storage.type: disk` の配信元。Git で無視した画像 `assets/figure.local.png` を持つ'
+        description: 'Git のリポジトリの中の disk の配信元。Git で無視した画像を持つ'
         notes: id `company`。`master` ブランチがあり、`master` には `figure.local.png` が無い
     flow: |-
       <!-- map: {"title": "正常系（disk の配信元でリビジョンを指す）"} -->
@@ -217,8 +228,8 @@ flows:
       - name: Mock
         description: なし
       - name: 入力
-        description: '`/sources/unknown/files/a.png`・`/sources/sample/files/assets/guide/figure.png?ref=no-such-branch`・`/sources/sample/files/no/such.png`・`/sources/sample/files/assets/guide`（フォルダ）・`/sources/sample/files/assets/..%2F..%2Foutside.txt`・`/sources/sample/files/assets/%2E%2E/%2E%2E/outside.txt`・`/sources/sample/files/.git/config`'
-        notes: sample は配信元のフォルダがリポジトリの下のフォルダで、リポジトリの直下に `outside.txt` を持つ。`..` は符号化して送信する（符号化しない `..` はクライアントが URL の正規化で除き、経路に届かない）
+        description: '無い配信元・ブランチ・ファイルと、フォルダ・配信元の外・`.git` を指す URL'
+        notes: リポジトリの直下に `outside.txt` を持つ。`..` は符号化して送信する
     flow: |-
       <!-- map: {"title": "異常系（無い配信元・リビジョン・ファイル・範囲の外部・404）"} -->
 
@@ -244,9 +255,9 @@ flows:
       - name: Mock
         description: なし
       - name: サンプルの配信元
-        description: 正常系と同じ sample の `main` の commit に、`outside.txt` を指すリンク `assets/guide/link.png`・`figure.png` を指すリンク `assets/guide/inner.png`・フォルダ `assets/guide` を指すリンク `assets/linkdir` を持つ
+        description: 外部のファイル・内部のファイル・フォルダを指すシンボリックリンクを `main` に持つ sample
       - name: ローカル運用の配信元
-        description: 正常系（disk の配信元でリビジョンを指す）と同じ company に、配信元のフォルダの外部のファイルを指すリンク `assets/key.local.png` を配置した
+        description: 配信元のフォルダの外部のファイルを指すリンクを配置した company
     flow: |-
       <!-- map: {"title": "異常系（シンボリックリンク・404）"} -->
 
@@ -261,7 +272,9 @@ flows:
 
       <!-- /map -->
     expected:
-      - '`assets/guide/link.png`・`assets/guide/inner.png`・`assets/linkdir/figure.png`（sample）と `assets/key.local.png`（company）は、どれも 404 で `missing` が `file`'
+      - |-
+        `assets/guide/link.png`・`assets/guide/inner.png`・
+        `assets/linkdir/figure.png`（sample）と `assets/key.local.png`（company）は、どれも 404 で `missing` が `file`
       - どの応答の本文も、リンク先のパスの文字列とリンク先の中身を持たない
     test: test_error_when_symlink
   - name: 異常系（大きさの上限を超える・422）

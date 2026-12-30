@@ -37,7 +37,6 @@ flows:
     setup:
       - name: Mock
         description: なし
-        notes: '-'
       - name: 検証に失敗する配信元
         description: '`documents[0]` に必須のキー `paths` が無い配信元'
         notes: id `broken`
@@ -174,7 +173,7 @@ flows:
       - name: Mock
         description: なし
       - name: 端末の設定
-        description: '`sources` に sample（`direct_commit` 無し）と extra（`direct_commit.scope` と `direct_commit.kinds.note`）の 2 行'
+        description: '`direct_commit` の無い sample と、呼べる作業場所と種類を持つ extra の 2 行'
     flow: |-
       <!-- map: {"title": "正常系（直コミットを呼べる作業場所を持つ行がある）"} -->
 
@@ -220,47 +219,53 @@ response:
   - name: sources[].scope
     type: '{read: list[str], write: list[str] | None}'
     description: 参照できる・参照と書き込みができる作業場所の glob
-    notes: '`write` を省いた行は `null`（既定値の配信元のフォルダだけから書ける）'
+    constraints: '`write` を省いた行は `null`（既定値の配信元のフォルダだけから書ける）'
   - name: sources[].status
     type: Literal['serving', 'not_served', 'disabled', 'pending_reload']
-    description: '配信中・起動時か再読み込みの検証で外した・`enabled: false`・ファイルにあるが再読み込みしていない行。行は `config`（`id` を書いた行は `id` も）が同じ配信元の状態と突き合わせる'
+    description: '配信元の状態'
+    constraints: '配信中・起動時か再読み込みの検証で外した・`enabled: false`・ファイルにあるが再読み込みしていない行。行は `config`（`id` を書いた行は `id` も）が同じ配信元の状態と突き合わせる'
   - name: sources[].errors
     type: 'list[{path: str, reason: str}]'
     description: 検証で除外した理由
-    notes: '`not_served` のときだけ'
+    constraints: '`not_served` のときだけ'
   - name: sources[].configVersion
     type: '{config: str, server: str} | None'
     description: 設定のバージョンとサーバーが読み込めるバージョン
-    notes: 設定のバージョンが古いときだけ
+    constraints: 設定のバージョンが古いときだけ
   - name: sources[].outsideRead
     type: bool
-    description: '`scope` に当たらない作業場所からも `outside_scope: true` で作業範囲の外（参考）として参照できるか（端末の設定の `outside_read`）'
-    notes: 書いていない行は `true`
+    description: '作業範囲の外から参照できるか'
+    constraints: |-
+      `scope` に当たらない作業場所からも `outside_scope: true` で作業範囲の外（参考）として参照できるか（端末の設定の `outside_read`）。
+      書いていない行は `true`。
   - name: version
     type: str
     description: 端末の設定の内容のバージョン（`settings.yaml` のファイル全体の内容のハッシュ）。書き換えの `expectedVersion` に指定する
-    notes: '`version` キーの設定のバージョンとは別。利用者がファイルを手で書き換えたときも変わる'
+    constraints: '`version` キーの設定のバージョンとは別。利用者がファイルを手で書き換えたときも変わる'
   - name: warnings[].path
     type: str
     description: 端末の設定の最上位の知らないキーのパス
-    notes: 知らないキーが無いときは `warnings` が空の配列
+    constraints: 知らないキーが無いときは `warnings` が空の配列
   - name: warnings[].reason
     type: str
     description: project-index が知らないキーで、値を使わずにファイルに残すこと
   - name: sources[].storage.type
     type: Literal['git', 'disk'] | None
     description: 端末の設定の行の読み書きの方法
-    notes: 書いていない行は `storage` を返さない
+    constraints: 書いていない行は `storage` を返さない
   - name: sources[].directCommit
     type: '{scope: list[str], kinds: dict[str, list[str]], writeApiKinds: list[str], writeApiConfig: bool} | None'
-    description: 端末の設定の行の直コミットを呼べる作業場所と、書き込みの API から直コミットできる種類と配信元の設定を直コミットできるか（端末の設定の `direct_commit`）
-    notes: '`scope` が `[]`、`kinds` が `{}`、`writeApiKinds` が `[]`、`writeApiConfig` が `false` の行（記載していない行）は `directCommit` を返却しない'
+    description: 行の直コミットの権限
+    constraints: |-
+      端末の設定の行の直コミットを呼べる作業場所と、書き込みの API から直コミットできる種類と配信元の設定を直コミットできるか（端末の設定の `direct_commit`）。
+      `scope` が `[]`、`kinds` が `{}`、`writeApiKinds` が `[]`、`writeApiConfig` が `false` の行（記載していない行）は `directCommit` を返却しない。
 status_codes:
   - code: '200'
     condition: 返した（配信元が 0 件でも 200）
   - code: '503'
-    condition: 配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）
-    notes: '[起動](id:IF-15) の制約「配信元の読み込みを待つ上限」'
+    condition: |-
+      配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）。
+      [起動](id:IF-15) の制約「配信元の読み込みを待つ上限」。
 constraints:
   - item: 認可
     constraint: 制限なし（`127.0.0.1` でだけ待ち受ける）

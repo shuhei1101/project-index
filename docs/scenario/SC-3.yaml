@@ -4,7 +4,7 @@ scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: '`npm`（`PATH` の先頭に、受けた引数を記録するスクリプトを置く。グローバル配置先に一時フォルダを返却し、`install -g` で配置先の `mdmark` を新しいバージョンへ書き換えて終了コード 0 で終わる）'
+        description: '`npm` を、引数を記録し、`install -g` で `mdmark` を更新するスクリプトに差し替える'
       - name: project-index のクローン
         description: テスト用の bare リポジトリを上流にしたクローン
         notes: 上流に 1 つ新しいバージョンの commit がある。端末の設定の移し替えの手順は無い
@@ -38,12 +38,14 @@ scenarios:
       - '`update` が新しいバージョンと、mdmark の CLI を既定の参照で入れ直したことを返す'
       - 再起動の後の `status` が新しいバージョンを返し、`sample` と `notes` を配信している
       - '`127.0.0.1:8786` を待ち受ける project-index のプロセスが 1 つだけある'
-      - '`npm` が `install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/{既定の mdmark_ref}` の引数で 1 回呼ばれ、`PATH` で使用される `mdmark --version` が新しいバージョンを返却する'
+      - |-
+        `npm` が `install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/{既定の mdmark_ref}` の引数で 1 回呼ばれ、
+        `PATH` で使用される `mdmark --version` が新しいバージョンを返却する
     test: test_normal
   - name: 正常シナリオ（端末の設定が古くなる）
     setup:
       - name: Mock
-        description: '`npm`（`PATH` の先頭に、受けた引数を記録するスクリプトを置く。グローバル配置先に一時フォルダを返却し、`install -g` で配置先の `mdmark` を新しいバージョンへ書き換えて終了コード 0 で終わる）'
+        description: '`npm` を、引数を記録し、`install -g` で `mdmark` を更新するスクリプトに差し替える'
       - name: project-index のクローン
         description: 正常シナリオと同じ
         notes: 新しいバージョンが端末の設定のキーを 1 つ改名する移し替えの手順を持つ
@@ -81,7 +83,9 @@ scenarios:
       - '`migrate` の後、端末の設定の `version` が新しいバージョンになり、改名したキーが新しい名前で元の値を持つ'
       - 当てる前の端末の設定のバックアップがある
       - '`restart` の後、`status` が新しいバージョンを返し、`sample` と `notes` を配信している'
-      - 移し替えが要るときも、`npm` が `install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/{既定の mdmark_ref}` の引数で 1 回呼ばれ、`PATH` で使用される `mdmark --version` が新しいバージョンを返却する
+      - |-
+        移し替えが要るときも、`npm` が `install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/{既定の mdmark_ref}` の引数で 1 回呼ばれ、
+        `PATH` で使用される `mdmark --version` が新しいバージョンを返却する
     test: test_normal_when_terminal_config_old
   - name: 異常シナリオ（移し替えの手順が失敗する）
     setup:
@@ -140,12 +144,11 @@ scenarios:
     setup:
       - name: Mock
         description: なし（実環境で実行）
-        notes: '-'
       - name: project-index のクローン
         description: 正常シナリオと同じ
         notes: 新しいバージョンが配信元の設定の移し替えの手順を持つ
       - name: 前の形式の配信元
-        description: '`version: "1"` の `project-index.yaml` を持ち、最上位にタグのマスター `tags: tags.yaml`、`documents[0]` が `type: yaml`・`metadata: {name: {type: ref, field: title}}` を持つ配信元'
+        description: '`version: "1"` で、最上位の `tags` と、変換できる `metadata` を持つ配信元'
         notes: 機械的に移せる設定だけを持つ。`tags.yaml` を置く
     flow: |-
       <!-- map: {"title": "正常シナリオ（配信元の設定が古くなる）"} -->
@@ -169,19 +172,21 @@ scenarios:
     expected:
       - '`migrate --source --plan` は `project-index.yaml` を変えず、当てる手順と、`tags` の削除が破壊的な手順であることを返す'
       - '`--allow-destructive` を付けない `migrate --source` は `project-index.yaml` を変えず、終了コード 5 で終わる'
-      - '`--allow-destructive` を付けた `migrate --source` の後、`tags` が無くなり、`documents[0]` が `type` を持たず、`metadata` が `{name: title}` になる。`tags.yaml` は残る'
+      - |-
+        `--allow-destructive` を付けた `migrate --source` の後、
+        `tags` が無くなり、`documents[0]` が `type` を持たず、`metadata` が `{name: title}` になる。
+        `tags.yaml` は残る。
       - '`version` が新しいバージョンになり、当てる前の `project-index.yaml` のバックアップがある'
     test: test_normal_when_source_config_old
   - name: 異常シナリオ（配信元の設定に移せない設定がある）
     setup:
       - name: Mock
         description: なし（実環境で実行）
-        notes: '-'
       - name: project-index のクローン
         description: 正常シナリオと同じ
         notes: 新しいバージョンが配信元の設定の移し替えの手順を持つ
       - name: 移せない設定を持つ配信元
-        description: '`version: "1"` の `project-index.yaml` を持ち、`documents[0]` が `type: yaml`・`metadata: {name: {type: ref, field: title}}`、`documents[1]` が `type: markdown`・`defaults: [{paths: [docs/**], tags: [doc]}]` を持つ配信元'
+        description: '`version: "1"` で、`metadata` と `defaults` の移し替えが要る 2 つの行を持つ配信元'
         notes: '`documents[1]` は機械的に移せない'
     flow: |-
       <!-- map: {"title": "異常シナリオ（配信元の設定に移せない設定がある）"} -->
@@ -205,7 +210,7 @@ scenarios:
   - name: 正常シナリオ（mdmark の CLI を入れ直せない）
     setup:
       - name: Mock
-        description: '`npm`（`PATH` の先頭に、受けた引数を記録するスクリプトを置く。グローバル配置先に一時フォルダを返却し、`install -g` では標準エラーに 1 行を出して終了コード 1 で終わる）'
+        description: '`npm` を、引数を記録し、`install -g` が終了コード 1 で終わるスクリプトに差し替える'
       - name: project-index のクローン
         description: 正常シナリオと同じ
       - name: mdmark の CLI
@@ -239,7 +244,7 @@ scenarios:
   - name: 正常シナリオ（project-index に新しい commit が無い）
     setup:
       - name: Mock
-        description: '`npm`（`PATH` の先頭に、受けた引数を記録するスクリプトを置く。グローバル配置先に一時フォルダを返却し、`install -g` で配置先の `mdmark` を新しいバージョンへ書き換えて終了コード 0 で終わる）'
+        description: '`npm` を、引数を記録し、`install -g` で `mdmark` を更新するスクリプトに差し替える'
       - name: project-index のクローン
         description: テスト用の bare リポジトリを上流にしたクローン
         notes: 上流がクローンと同じ commit で、project-index がその commit から起動している
@@ -267,16 +272,18 @@ scenarios:
       <!-- /map -->
     expected:
       - '`update` が project-index を更新しなかったことと、mdmark の CLI を既定の参照で入れ直したことを返す'
-      - '`npm` が `install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/{既定の mdmark_ref}` の引数で 1 回呼ばれ、`PATH` で使用される `mdmark --version` が新しいバージョンを返却する'
+      - |-
+        `npm` が `install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/{既定の mdmark_ref}` の引数で 1 回呼ばれ、
+        `PATH` で使用される `mdmark --version` が新しいバージョンを返却する
       - project-index は再起動せず、`status` が前と同じバージョンを返す
     test: test_normal_when_up_to_date
   - name: 正常シナリオ（クローンが既に最新で稼働中のプロセスが更新前のコード）
     setup:
       - name: Mock
-        description: '`npm`（`PATH` の先頭に、受けた引数を記録するスクリプトを置く。グローバル配置先に一時フォルダを返却し、`install -g` で配置先の `mdmark` を新しいバージョンへ書き換えて終了コード 0 で終わる）'
+        description: '`npm` を、引数を記録し、`install -g` で `mdmark` を更新するスクリプトに差し替える'
       - name: project-index のクローン
         description: テスト用の bare リポジトリを上流にしたクローン
-        notes: project-index を起動した後に、クローンを上流の 1 つ新しいバージョンの commit まで fast-forward しておく（移し替えの手順は無い）
+        notes: 起動した後に、クローンを 1 つ新しいバージョンへ fast-forward しておく（移し替えは無い）
       - name: 端末の設定
         description: 正常シナリオと同じ `sources`
         notes: '`mdmark_ref` が無い（既定の参照）'
@@ -307,7 +314,9 @@ scenarios:
     expected:
       - '`update` が取り込んだ commit が無いことと、稼働中のプロセスが更新前のコードのため起動し直すことを返す'
       - 再起動の後の `status` が新しいバージョンと、クローンの HEAD と同じ起動した commit を返し、`sample` と `notes` を配信している
-      - '`npm` が `install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/{既定の mdmark_ref}` の引数で 1 回呼ばれ、`PATH` で使用される `mdmark --version` が新しいバージョンを返却する'
+      - |-
+        `npm` が `install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/{既定の mdmark_ref}` の引数で 1 回呼ばれ、
+        `PATH` で使用される `mdmark --version` が新しいバージョンを返却する
     test: test_normal_when_running_process_stale
   - name: 正常シナリオ（使用される mdmark の CLI が入れ直した CLI と違う）
     setup:

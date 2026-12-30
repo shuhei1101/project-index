@@ -185,7 +185,7 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。`cwd` はテストが引数に入れる）
       - name: default_ref のスクリプト
-        description: 'sample の `develop` ブランチのスクリプトを次のようにする。変換スクリプトは本文の先頭に `develop` の文字を加える。`on: [read]` の validator は文書 1 に違反 `develop-rule` を出す'
+        description: '変換は本文の先頭に `develop` を加え、検査は文書 1 に違反 `develop-rule` を出す'
         notes: クローン本体は `master` を checkout し、`master` の変換スクリプトは何も加えず、validator は違反を出さない
       - name: project-index
         description: sample を配信している project-index
@@ -220,7 +220,7 @@ scenarios:
       - name: default_ref のスクリプト
         description: 正常シナリオ（スクリプトを default_ref から動かす）と同じ `develop` の変換スクリプト
       - name: ワークツリー
-        description: sample の `.claude/worktrees/x`。変換スクリプトを、本文の先頭に `worktree-x` の文字を加えるように書き換えて commit していない
+        description: 変換スクリプトが `worktree-x` を加えるように変え、commit していないワークツリー x
         notes: 配信元の設定の `worktrees` は既定（`[./.claude/worktrees/*]`）
     flow: |-
       <!-- map: {"title": "正常シナリオ（ワークツリーのスクリプトを動かす）"} -->
@@ -249,7 +249,7 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: ワークツリー
-        description: sample の `.claude/worktrees/x`。`project-index.yaml` に、`develop` に無い種類 `term`（スキーマと配置先の行）を追加して commit していない
+        description: '`develop` に無い種類 `term` を設定に追加し、commit していないワークツリー x'
         notes: 配信元の設定の `worktrees` は既定（`[./.claude/worktrees/*]`）
     flow: |-
       <!-- map: {"title": "正常シナリオ（ワークツリーの設定に追加した種類の文書を作る）"} -->
@@ -281,7 +281,7 @@ scenarios:
         description: 配信元を追加する『正常シナリオ（ほかの配信元のスキーマを参照する）』と同じ schemas
         notes: タグ `v2` で `note.schema.yaml` に必須のキー `owner` を追加している
       - name: サンプルの配信元
-        description: '`documents[0].schema` で schemas の `schemas/note.schema.yaml` をリビジョン `v1` で指して配信中の、Git 管理外のフォルダの sample'
+        description: 'schemas のスキーマを `v1` で指して配信中の、Git 管理外の sample'
         notes: '`project-index.yaml` の `documents[0].schema` のリビジョンを `v2` に書き換えておく'
     flow: |-
       <!-- map: {"title": "正常シナリオ（参照するスキーマのリビジョンを上げる）"} -->
@@ -315,7 +315,7 @@ scenarios:
         description: なし（実環境で実行）
       - name: ノードの配信元
         description: 配信中の配信元 brain（起動するの『正常シナリオ（paths の基準のフォルダを指定する）』と同じ）
-        notes: '`project-index.yaml` の `paths_base` を `sub`（設定ファイルのフォルダの下）にし、`documents[0].paths` に `../outside/*.yaml`（基準のフォルダの外）を加えておく'
+        notes: '`paths_base` を `sub` にし、`paths` に基準のフォルダの外を加えておく'
       - name: リポジトリの外を指す配信元
         description: 同じ repo の `content/node-docs/edge/project-index.yaml`
         notes: '`paths_base: ../../../..`（repo の直下より上）'
@@ -335,7 +335,9 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - brain の `check_project` が、`paths_base` と設定ファイルのフォルダかそれより上のフォルダを指す必要がある理由、`documents[0].paths[2]` と基準のフォルダの外を指している理由を並べて返却する
+      - |-
+        brain の `check_project` が、
+        `paths_base` と設定ファイルのフォルダかそれより上のフォルダを指す必要がある理由、`documents[0].paths[2]` と基準のフォルダの外を指している理由を並べて返却する
       - edge の `check_project` が、`paths_base` とリポジトリの外を指している理由を返却する
       - '`reload` を呼ぶまで brain は変える前の設定で配信される'
     test: test_error_when_paths_base_or_paths_out_of_range
@@ -347,7 +349,7 @@ scenarios:
         description: なし（実環境で実行）
       - name: 端末の設定
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
-        notes: '`sources` に sample の 1 行。配信中に、最上位へ project-index が知らないキー `mindstella` を追加し、sample の `project-index.yaml` の `description` を書き換えておく'
+        notes: '`sources` は sample の 1 行。配信中に、知らないキーの追加と `description` の変更をしておく'
     flow: |-
       <!-- map: {"title": "正常シナリオ（端末の設定の最上位に知らないキーがある状態で再読み込みする）"} -->
 
@@ -375,7 +377,7 @@ scenarios:
   - name: 正常シナリオ（再読み込みの検査が済む前に再読み込みする）
     setup:
       - name: Mock
-        description: 配信元の検査（`check_sync`）を差し替える。1 回目の再読み込みの検査は、テストが合図を出すまで止めてから管理用の YAML に無いファイル 5 件の結果を返却し、2 回目以降は本物の検査の結果を返却する
+        description: 1 回目の再読み込みの検査のみ、合図まで止めてからファイル 5 件の結果を返却する
         notes: project-index のアプリをテストのクライアントで呼ぶ。合図は `threading.Event`
       - name: サンプルの配信元
         description: 配信中の配信元 sample（Git 管理外のフォルダ。管理用の YAML に無いファイル 1 件）
@@ -448,7 +450,7 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: サンプルの配信元
-        description: 配信中の配信元 sample（git リポジトリ）。種類 `note` を持ち、`develop` を指すワークツリー `.claude/worktrees/develop` を持たない
+        description: 種類 `note` を持ち、`develop` を指すワークツリーを持たない配信中の sample
         notes: 直コミットの設定で、sample に無い種類 `meme` の直コミットを許可し、コミットするブランチを `develop` にしておく
     flow: |-
       <!-- map: {"title": "異常シナリオ（直コミットの設定が検証に通らない）"} -->
@@ -473,7 +475,9 @@ scenarios:
     expected:
       - '`check_project` が、直コミットを許可する種類 `meme` が sample の種類に無いことを、キーのパスと理由つきの違反で返却する'
       - '`check_project` が、コミットするブランチ `develop` を指すワークツリーが sample の `worktrees` に無いことを警告で返却する'
-      - '`reload` の後も sample は配信中で、文書を `search_docs` で参照できる。`commit` を指定した `write_docs` は、直コミットの設定に違反があることを理由に断られ、sample のファイルは変わらない'
+      - |-
+        `reload` の後も sample は配信中で、文書を `search_docs` で参照できる。
+        `commit` を指定した `write_docs` は、直コミットの設定に違反があることを理由に断られ、sample のファイルは変わらない。
     test: test_error_when_direct_commit_config_invalid
   - name: 正常シナリオ（SQLite の表を指す行を追加する）
     setup:
@@ -515,7 +519,7 @@ scenarios:
       - name: SQLite のデータベース
         description: エージェントが調べるの正常シナリオ（SQLite の表の行を引く）と同じ `data/notes.db`
       - name: 誤った行
-        description: sample のワークツリーの `project-index.yaml` の行 `notes_db` に、無い表 `memos` を指す設定と、共通のキー `name` の対応に無い列 `heading` を記載した設定
+        description: 行 `notes_db` に、無い表を指す設定と、無い列を `name` に対応させた設定
         notes: 設定ごとに `check_project` を呼ぶ
     flow: |-
       <!-- map: {"title": "異常シナリオ（SQLite の行が無い表か列を指す）"} -->
@@ -542,7 +546,7 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: サンプルの配信元
-        description: 配信中の配信元 sample（Git 管理外のフォルダ）。文書 1 の `name` を数値の `2024`、文書 2 の `tags` を文字列の `x` にし、ほかの文書の共通のキーは型に合う
+        description: 文書 1 の `name` が数値、文書 2 の `tags` が文字列の、Git 管理外の sample
         notes: '`project-index.yaml` は変えない'
     flow: |-
       <!-- map: {"title": "正常シナリオ（共通のキーの値が型に合わない文書がある）"} -->
@@ -575,7 +579,7 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: 配信中の行
-        description: エージェントが調べるの正常シナリオ（JSON 列内のキーで検索する）と同じ `data/notes.db` を指し、列 `stats`・`actions` の構造を宣言していない行 `notes_db`
+        description: 列 `stats`・`actions` の構造を宣言していない行 `notes_db`
       - name: 追加する宣言
         description: sample のワークツリーの `project-index.yaml` で、行 `notes_db` に追加した列 `stats` の構造宣言
         notes: 追加した `project-index.yaml` を `default_ref` へ commit してから `reload` する
@@ -612,7 +616,7 @@ scenarios:
       - name: 配信中の行
         description: 正常シナリオ（JSON 列の構造を宣言する）と同じ、列 `stats`・`actions` の構造を宣言していない行 `notes_db`
       - name: 誤った宣言
-        description: sample のワークツリーの `project-index.yaml` の行 `notes_db` で、JSON でない列 `title` に構造を宣言した設定と、列 `stats` の構造を JSON Schema として誤った内容（`type` に無い型名 `count`）で宣言した設定
+        description: JSON でない列への宣言と、無い型名 `count` の宣言を持つ行 `notes_db`
         notes: 設定ごとに `check_project` を呼ぶ
     flow: |-
       <!-- map: {"title": "異常シナリオ（JSON 列の構造宣言が誤っている）"} -->

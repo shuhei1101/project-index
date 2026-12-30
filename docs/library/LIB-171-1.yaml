@@ -29,7 +29,10 @@ docs_url: https://pypi.org/project/ruamel.yaml.clib/
 verification:
   state: 済
   date: '2026-11-18'
-  detail: 'PoC PR #174 で、Python 3.14 に 0.2.15 を入れて `YAML(typ="safe", pure=False)` で読み、`YAMLError` のときだけ pure で読み直した。同じ commit で 14 件の配信元の行の読み込みの結果と文書の一覧が pure と一致し、ai-monitor の文書の読み込みの CPU が 0.29 倍になった。flow の中の `:` を含む plain scalar（`[scope:はじめに, x]`）は C で `ScannerError` になり、pure の読み直しで読めた'
+  detail: |-
+    PoC PR #174 で、Python 3.14 に 0.2.15 を入れて `YAML(typ="safe", pure=False)` で読み、`YAMLError` のときだけ pure で読み直した。
+    同じ commit で 14 件の配信元の行の読み込みの結果と文書の一覧が pure と一致し、ai-monitor の文書の読み込みの CPU が 0.29 倍になった。
+    flow の中の `:` を含む plain scalar（`[scope:はじめに, x]`）は C で `ScannerError` になり、pure の読み直しで読めた。
 selection:
   candidates: ruamel.yaml.clib 0.2.15・PyYAML 6.0.3 の CParser と YAML 1.2 の自作 Loader・yamlrocks 0.7.1・py-yaml12 0.2.1・fastyaml-rs 0.8.0 を比べた（[案のレビュー](https://github.com/shuhei1101/project-index/pull/171#discussion_r4603352699)）。
   decision: 値の解決を ruamel.yaml 自身に任せられ、pure と同じ値になるため。Rust 製の 3 件は下線入りの数・2 進数・日時・重複キーの値が違い、PyYAML は YAML 1.2 の規則を写して持つ必要がある。
@@ -42,7 +45,9 @@ limitations:
   - item: 保守
     content: 作者は後継の ruamel.yaml.clibz へ移る方針で、2026 年のチケットに返信が無い。Python 3.15 の wheel が出ないときは pure で動き続ける（遅くなるが壊れない）
   - item: 後継の clibz
-    content: ruamel.yaml 0.19.1 の `[libyaml]`（ruamel.yaml.clibz 0.3.7）では、`YAML(typ="safe", pure=False)` の Parser は pure のままで速くならない（2026-11-18 に reviewer が確認）。3.15 で見直すときの起点にする
+    content: |-
+      ruamel.yaml 0.19.1 の `[libyaml]`（ruamel.yaml.clibz 0.3.7）では、`YAML(typ="safe", pure=False)` の Parser は pure のままで速くならない（2026-11-18 に reviewer が確認）。
+      3.15 で見直すときの起点にする。
   - item: C で読めない入力
     content: flow の中の `:` を含む plain scalar、U+0085・U+2028 を含む plain scalar は `ScannerError` になる（pure で読み直す）
   - item: C で値が変わる入力

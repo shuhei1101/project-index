@@ -6,7 +6,7 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。`session_id` はテストが引数に入れる）
       - name: サンプルの配信元
-        description: 文書の種類を 1 つ（スキーマと YAML 2 件）と `project-index.yaml` を持つ git リポジトリと、そのワークツリー（`.claude/worktrees/x`）
+        description: YAML 2 件の種類を持つ git リポジトリと、そのワークツリー x
         notes: id `sample`
       - name: 読んだ記録
         description: '同じ `session_id` で文書 1 を `view: full` で読み、`version` を持っている状態'
@@ -34,7 +34,9 @@ scenarios:
     expected:
       - '`search_docs` が直接編集した内容を返し、`version` が読んだときと違う'
       - 同じ会話で一度返した文書でも、本文を `（この会話で返却済み）` にしない
-      - 直接編集した内容を `default_ref` へ commit した後は、読み取り API で取得した文書 1 の値も直接編集した内容になる（読み取り API は `ref` を省くと `default_ref` の commit を読む）
+      - |-
+        直接編集した内容を `default_ref` へ commit した後は、
+        読み取り API で取得した文書 1 の値も直接編集した内容になる（読み取り API は `ref` を省くと `default_ref` の commit を読む）
       - project-index を起動し直していない
     test: test_normal
   - name: 異常シナリオ（読んだ後に変わった文書へ書き込む）

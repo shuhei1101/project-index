@@ -34,7 +34,7 @@ flows:
       - 終了コード 0、プロセスを起動していない
     test: test_normal_when_server_listening
   - name: 正常系（/clear の後）
-    summary: '`source` が `clear`・`compact` のとき、`POST /_admin/session-start` で返却済みの記録の削除を依頼し、文脈を入れずに戻る'
+    summary: '`source` が `clear`・`compact` の場合に、返却済みの記録の削除を依頼して戻る'
     setup:
       - name: Mock
         description: '`POST /_admin/session-start` を真似る HTTP サーバーを一時のポートで立て、`forgotten: true` を返す'
@@ -100,8 +100,8 @@ flows:
       - name: Mock
         description: '`{clone}/.venv/bin/python` を、受けた引数をファイルに書いて終わるスクリプトに差し替える'
       - name: 端末の設定
-        description: '`clone:` にその一時フォルダを持つ `settings.yaml` を `$XDG_CONFIG_HOME/project-index/` に置き、`PROJECT_INDEX_CONFIG` を外す'
-        notes: 2 回目は `XDG_CONFIG_HOME` に相対パスを入れ、`HOME` の下の `.config/project-index/settings.yaml` に別の `clone:` を置く
+        description: '`clone:` を持つ設定を `$XDG_CONFIG_HOME` の下に置き、`PROJECT_INDEX_CONFIG` を外す'
+        notes: 2 回目は `XDG_CONFIG_HOME` を相対パスにし、`HOME` の下に別の `clone:` の設定を置く
       - name: ポート
         description: 空いているポートを `PROJECT_INDEX_PORT` に渡す
     flow: |-
@@ -155,10 +155,10 @@ flows:
       - プロセスを起動していない
     test: test_normal_when_terminal_config_missing
   - name: 正常系（記録の削除を依頼できない）
-    summary: '`POST /_admin/session-start` が `timeouts.hook_request_sec` 秒で返らないか 200 以外のとき、削除できなかったことと理由・`repeat_seen` の案内を文脈に入れて終了コード 0 で戻る'
+    summary: '記録を削除できない場合は、理由と `repeat_seen` の案内を文脈に入れて終了コード 0 で戻る'
     setup:
       - name: Mock
-        description: 接続は受けるが `POST /_admin/session-start` に `timeouts.hook_request_sec` より長く応答しない HTTP サーバー
+        description: 接続は受けるが、`timeouts.hook_request_sec` より長く応答しない HTTP サーバー
         notes: テストは端末の設定で上限を短くする
       - name: 入力
         description: '`source: compact` と `session_id`・`cwd` の JSON'
@@ -180,7 +180,9 @@ flows:
       <!-- /map -->
     expected:
       - '`timeouts.hook_request_sec` + 1 秒以内に終了コード 0 で戻る'
-      - '`additionalContext` に返却済みの記録を削除できなかったこと、打ち切った秒数と設定のキー `timeouts.hook_request_sec` と、前に返却した文書は `repeat_seen: true` で再取得できる旨がある'
+      - |-
+        `additionalContext` に返却済みの記録を削除できなかったこと、
+        打ち切った秒数と設定のキー `timeouts.hook_request_sec` と、前に返却した文書は `repeat_seen: true` で再取得できる旨がある
       - プロセスを起動していない
     test: test_normal_when_forget_failed
   - name: 正常系（端末の設定のポート）
@@ -189,7 +191,7 @@ flows:
       - name: Mock
         description: 受けた要求を記録する HTTP サーバーを一時のポートで立てる
       - name: 端末の設定
-        description: '`port:` にそのポートを持つ `settings.yaml` を `PROJECT_INDEX_CONFIG` で指し、`PROJECT_INDEX_PORT` を未設定にする'
+        description: '`port:` を持つ `settings.yaml` を指定し、`PROJECT_INDEX_PORT` を未設定にする'
       - name: 入力
         description: '`source: startup` と `session_id`・`cwd` の JSON を stdin に渡す'
     flow: |-
@@ -238,44 +240,44 @@ request:
     required: true
     location: argument
     description: Claude Code のセッション ID
-    notes: stdin の JSON
+    constraints: stdin の JSON
   - name: cwd
     type: str
     required: true
     location: argument
     description: セッションの作業場所
-    notes: stdin の JSON
+    constraints: stdin の JSON
   - name: source
     type: Literal['startup', 'resume', 'clear', 'compact', 'fork']
     required: true
     location: argument
     description: セッションが始まった理由
-    notes: stdin の JSON
+    constraints: stdin の JSON
   - name: agent_id
     type: str
     required: false
     default: なし（メインのセッション）
     location: argument
     description: サブエージェントの ID
-    notes: stdin の JSON
+    constraints: stdin の JSON
   - name: PROJECT_INDEX_PORT
     type: int
     required: false
     default: 'なし（端末の設定の `port`、無ければ `8786`）'
     description: サーバーのポート
-    notes: 環境変数
+    constraints: 環境変数
   - name: PROJECT_INDEX_CONFIG
     type: str
     required: false
     default: '`${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml`'
     description: 端末の設定のパス
-    notes: 環境変数
+    constraints: 環境変数
   - name: XDG_CONFIG_HOME
     type: str
     required: false
     default: '`~/.config`'
     description: '`PROJECT_INDEX_CONFIG` が無いときに端末の設定を探すフォルダの親'
-    notes: 環境変数。空の文字列か相対パスは未設定として扱う
+    constraints: 環境変数。空の文字列か相対パスは未設定として扱う
 request_example: |-
   ```json
   {"session_id": "8f1c...", "cwd": "/home/u/repo/sample/.claude/worktrees/x", "source": "startup", "hook_event_name": "SessionStart"}
@@ -286,7 +288,8 @@ response:
     description: 常に `SessionStart`
   - name: hookSpecificOutput.additionalContext
     type: str
-    description: 起動したときは `/mcp` の再接続の案内。起動できないとき・記録の削除を依頼できないときは理由と次の手。つながって記録の削除が要らないか成功したときは出力しない
+    description: 文脈に入れる案内
+    constraints: 起動したときは `/mcp` の再接続の案内。起動できないとき・記録の削除を依頼できないときは理由と次の手。つながって記録の削除が要らないか成功したときは出力しない
   - name: 終了コード
     type: int
     description: 常に 0
@@ -298,41 +301,62 @@ exceptions:
   - name: なし（正常終了）
     condition: 文脈を入れずに戻った、または起動して再接続を案内した
   - name: なし（起動できない）
-    condition: 端末の設定が無い・`clone` が無い・`{clone}/.venv/bin/python` が無い
-    notes: 終了コード 0 で、理由と `/project-index:global-setup` の案内を文脈に入れる
+    condition: |-
+      端末の設定が無い・`clone` が無い・`{clone}/.venv/bin/python` が無い。
+      終了コード 0 で、理由と `/project-index:global-setup` の案内を文脈に入れる。
   - name: なし（記録の削除を依頼できない）
-    condition: '`clear`・`compact` でつながったが `POST /_admin/session-start` がタイムアウト・200 以外になった'
-    notes: '終了コード 0 で、理由と `repeat_seen: true` で再取得できる案内を文脈に入れる。打ち切ったときは打ち切った秒数と設定のキーも入れる'
+    condition: |-
+      `clear`・`compact` でつながったが `POST /_admin/session-start` がタイムアウト・200 以外になった。
+      終了コード 0 で、理由と `repeat_seen: true` で再取得できる案内を文脈に入れる。打ち切ったときは打ち切った秒数と設定のキーも入れる。
 constraints:
   - item: 言語
-    constraint: Python 3.12 と 3.14 の両方にある標準ライブラリのみを使用する。`uv` を前提にしない。`hooks.json` は PATH の `python3` で起動するため、Python 3.12 でも読み込める文法と注釈にする（注釈の型は実行時に import する）
+    constraint: |-
+      Python 3.12 と 3.14 の両方にある標準ライブラリのみを使用する。
+      `uv` を前提にしない。
+      `hooks.json` は PATH の `python3` で起動するため、Python 3.12 でも読み込める文法と注釈にする（注釈の型は実行時に import する）
   - item: 接続の確かめ
     constraint: '`127.0.0.1` の接続先のポートへの TCP 接続を、端末の設定の `timeouts.hook_connect_sec` の秒数で打ち切る'
   - item: 端末の設定のパス
-    constraint: '`PROJECT_INDEX_CONFIG`、無ければ `${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml`。`XDG_CONFIG_HOME` が空の文字列か相対パスなら未設定として扱う'
-    notes: '[起動](id:IF-15) の `端末の設定と状態の置き場` と同じ規則を、サーバーのパッケージを import せずに持つ'
+    constraint: |-
+      `PROJECT_INDEX_CONFIG`、無ければ `${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml`。
+      `XDG_CONFIG_HOME` が空の文字列か相対パスなら未設定として扱う。
+      [起動](id:IF-15) の `端末の設定と状態の置き場` と同じ規則を、サーバーのパッケージを import せずに持つ。
   - item: 端末の設定の読み方
-    constraint: トップレベルの `clone:`・`port:` の行だけを読む（`~` を展開し、引用符を外す）
-    notes: 標準ライブラリに YAML のパーサーが無いため
+    constraint: |-
+      トップレベルの `clone:`・`port:` の行だけを読む（`~` を展開し、引用符を外す）。
+      標準ライブラリに YAML のパーサーが無いため。
   - item: 起動
-    constraint: '`{clone}/.venv/bin/python -m project_index serve` を `start_new_session=True`・入出力を `DEVNULL` で起動し、待たずに戻る'
-    notes: 'shuhei1101/dev-docs#9 の PoC のとおり'
+    constraint: |-
+      `{clone}/.venv/bin/python -m project_index serve` を `start_new_session=True`・入出力を `DEVNULL` で起動し、待たずに戻る。
+      shuhei1101/dev-docs#9 の PoC のとおり。
   - item: 記録の削除の依頼
-    constraint: '`source` が `clear`・`compact` で `session_id` があるときだけ、`urllib.request` で `POST /_admin/session-start` に JSON（`session_id`・`agent_id`・`reason` に `source`）を 1 回送信し、端末の設定の `timeouts.hook_request_sec` の秒数で打ち切る。`startup`・`resume`・`fork` では HTTP の要求を送信しない'
-    notes: 上限の既定の 10 秒は、索引のサーバーへの同じ種類の問い合わせの実測の最大 2.97 秒に余裕を加えた値。時間切れになっても、案内を出して会話を続けられるため、規約『資源値の決め方』の下限値より短くする
+    constraint: |-
+      `source` が `clear`・`compact` で `session_id` があるときだけ、
+      `urllib.request` で `POST /_admin/session-start` に JSON（`session_id`・`agent_id`・`reason` に `source`）を 1 回送信し、
+      端末の設定の `timeouts.hook_request_sec` の秒数で打ち切る。
+      `startup`・`resume`・`fork` では HTTP の要求を送信しない。
+      上限の既定の 10 秒は、索引のサーバーへの同じ種類の問い合わせの実測の最大 2.97 秒に余裕を加えた値。時間切れになっても、案内を出して会話を続けられるため、規約『資源値の決め方』の下限値より短くする。
   - item: タイムアウト
-    constraint: '`hooks.json` の `timeout` は 40 秒'
-    notes: 内側の待ちの上限の合計に 50% を加えた値（規約『資源値の決め方』の入れ子の待ち）。`timeouts.hook_connect_sec` と `timeouts.hook_request_sec` の範囲の最大の合計 25 秒から導く。範囲を変えたら合わせて再決定する
+    constraint: |-
+      `hooks.json` の `timeout` は 40 秒。
+      内側の待ちの上限の合計に 50% を加えた値（規約『資源値の決め方』の入れ子の待ち）。
+      `timeouts.hook_connect_sec` と `timeouts.hook_request_sec` の範囲の最大の合計 25 秒から導く。
+      範囲を変えたら合わせて再決定する。
   - item: 失敗の扱い
     constraint: どの失敗でも終了コード 0 で戻り、セッションを止めない
   - item: 配信元を読み込んでいるサーバー
-    constraint: 待ち受けているサーバーが配信元を読み込んでいる間も、`POST /_admin/session-start` は読み込みを待たずに答える。フックの流れは `正常系（待ち受けている）`・`正常系（/clear の後）` と同じ
-    notes: '[セッションの開始](id:IF-21#flows[正常系（配信元を読み込んでいる）])'
+    constraint: |-
+      待ち受けているサーバーが配信元を読み込んでいる間も、`POST /_admin/session-start` は読み込みを待たずに答える。フックの流れは `正常系（待ち受けている）`・`正常系（/clear の後）` と同じ。
+      [セッションの開始](id:IF-21#flows[正常系（配信元を読み込んでいる）])。
   - item: 接続先のポート
-    constraint: '`PROJECT_INDEX_PORT` → 端末の設定の `port` → 既定 `8786` の順で決める。`PROJECT_INDEX_PORT` と `port:` の値が整数として読めないときは、無いものとして次へ進む'
-    notes: '[起動](id:IF-15) の `待ち受けのポート` と同じ順を、サーバーのパッケージを import せずに持つ。[ツール実行後のフック](id:IF-36) も同じ規則で決める'
+    constraint: |-
+      `PROJECT_INDEX_PORT` → 端末の設定の `port` → 既定 `8786` の順で決める。`PROJECT_INDEX_PORT` と `port:` の値が整数として読めないときは、無いものとして次へ進む。
+      [起動](id:IF-15) の `待ち受けのポート` と同じ順を、サーバーのパッケージを import せずに持つ。[ツール実行後のフック](id:IF-36) も同じ規則で決める。
   - item: 待ちの上限の読み込み
-    constraint: '端末の設定の最上位の `timeouts` の 1 段下から `hook_connect_sec`・`hook_request_sec` を読み込む。ブロック形式と `timeouts: {hook_request_sec: 5}` の形式に対応する。ファイル・キーが無い場合と、値が整数として読めないか範囲外の場合は、既定値を使用する'
-    notes: '既定値と範囲は [設定: 索引のサーバー](id:CFG-1) の `timeouts.hook_connect_sec`・`timeouts.hook_request_sec`。全てのフックが同じ規則で読み込む'
+    constraint: |-
+      端末の設定の最上位の `timeouts` の 1 段下から `hook_connect_sec`・`hook_request_sec` を読み込む。
+      ブロック形式と `timeouts: {hook_request_sec: 5}` の形式に対応する。
+      ファイル・キーが無い場合と、値が整数として読めないか範囲外の場合は、既定値を使用する。
+      既定値と範囲は [設定: 索引のサーバー](id:CFG-1) の `timeouts.hook_connect_sec`・`timeouts.hook_request_sec`。全てのフックが同じ規則で読み込む。
 test_file: tests/integration/plugin/test_session_start.py
 visibility: internal

@@ -13,7 +13,7 @@ flows:
         description: sample のワークツリー x の文書 1 の `tags` を `[mcp]`、文書 2 を `[設計]`、文書 3 を `[mcp, 設計]` にする
         notes: '`project-index.yaml` は `nav` のほかに `description` とコメントを持つ'
       - name: 入力
-        description: 1 回目は `add`（タブ `mcp`、`auto` の `filter` が `tags が mcp`）。2 回目は `update`（タブ `mcp` の `value.items` を、`filter` が `tags が 設計` の `auto` 1 つに置き換える）
+        description: 1 回目はタブ `mcp` の `add`、2 回目は `items` を `auto` 1 つに置き換える `update`
     flow: |-
       <!-- map: {"title": "正常系"} -->
 
@@ -73,7 +73,7 @@ flows:
       - name: Mock
         description: なし
       - name: 入力
-        description: '1 回目は `add`（タブ `bad`、`filter` の `op` が無い値 `like`）。2 回目は `add`（タブ `depth`、`auto` が `{document: sample, group_by: ''@folder'', folder_depth: 0}`）'
+        description: '1 回目は `filter` の `op` が無い値、2 回目は `folder_depth: 0` の `add`'
     flow: |-
       <!-- map: {"title": "異常系（検証に通らない・NavInvalidError）"} -->
 
@@ -174,9 +174,10 @@ flows:
       - name: auto を持つタブ
         description: sample の `nav` のタブ `mcp` が `auto` の項目 1 つだけを持つ
       - name: 重ねた設定
-        description: 端末の設定の配信元 layered の `config` が `[base/project-index.yaml, local/project-index.yaml]` で、`local/project-index.yaml` が `nav` を持つ
+        description: 2 つの設定ファイルをマージする配信元 layered。2 つ目のファイルが `nav` を持つ
       - name: 入力
-        description: '1 回目は sample へ `update`（タブ `mcp`、`item: auto`）。2 回目は `path` が `base` で `add`（タブ `x`）'
+        description: '1 回目は sample へ `update`（タブ `mcp`、`item: auto`）'
+        notes: 2 回目は `path` が `base` で `add`（タブ `x`）
     flow: |-
       <!-- map: {"title": "異常系（group でない項目を指す・InvalidArgumentError）"} -->
 
@@ -203,9 +204,8 @@ flows:
     setup:
       - name: Mock
         description: なし（一時フォルダに配信元を作り、project-index のアプリをテストのクライアントで呼ぶ）
-        notes: '-'
       - name: 入力
-        description: "`add`（タブ `folders`、`auto` が `{document: sample, group_by: '@folder', folder_depth: 2}`）"
+        description: "`group_by: '@folder'`・`folder_depth: 2` の `auto` を持つタブ `folders` の `add`"
         notes: sample の文書は 3 件
     flow: |-
       <!-- map: {"title": "正常系（フォルダでグループ化する auto を書き込む）"} -->
@@ -272,8 +272,9 @@ request:
     default: なし（タブそのものが対象）
     location: argument
     description: タブの中の `group` の項目の名前（`group` の値）。入れ子の group は `>` で区切る（`設計 > MCP`）
-    constraints: 名前を持たない `auto`・`page` の項目は指せない。それらは、入っている group かタブの `value.items` を置き換えて追加・修正・削除する
-    notes: '`add` のときは、最後の名前を作る group、それより前を追加先の group にする'
+    constraints: |-
+      名前を持たない `auto`・`page` の項目は指せない。それらは、入っている group かタブの `value.items` を置き換えて追加・修正・削除する。
+      `add` のときは、最後の名前を作る group、それより前を追加先の group にする。
   - name: operations[].value
     type: dict
     required: false
@@ -310,25 +311,31 @@ response:
   - name: warnings[].rule
     type: str
     description: 警告の理由。条件がどの文書にも当たらないときは、タブの名前と条件
-    notes: '`check_project` の `warnings[]` と同じ関数で求める'
+    constraints: '`check_project` の `warnings[]` と同じ関数で求める'
 exceptions:
   - name: なし（正常終了）
     condition: 書けた（0 件に当たる条件も書いたうえで `warnings` に入れる）
   - name: NavInvalidError
-    condition: 書いた後の `nav` が `project-index.yaml` のスキーマか `check_filter` に通らない
-    notes: '`isError: true` で違反したキーのパスと理由を返し、ファイルを書き換えない'
+    condition: |-
+      書いた後の `nav` が `project-index.yaml` のスキーマか `check_filter` に通らない。
+      `isError: true` で違反したキーのパスと理由を返し、ファイルを書き換えない。
   - name: InvalidArgumentError
-    condition: '`update`・`remove` で指したタブ・group が無い、`item` が group でない項目（`auto`・`page`）に当たる、`add` で同じ名前のタブ・group がある、`add`・`update` で `value` が無い、端末の設定の `sources[].config` で `path` より後に重ねた設定の YAML が `nav` を持つ'
-    notes: '`isError: true` で今のタブ・group の名前の一覧を添え、ファイルを書き換えない。重ねた設定の YAML が `nav` を持つときはそのファイルのパスを添える'
+    condition: |-
+      `update`・`remove` で指したタブ・group が無い、`item` が group でない項目（`auto`・`page`）に当たる、
+      `add` で同じ名前のタブ・group がある、`add`・`update` で `value` が無い、端末の設定の `sources[].config` で `path` より後に重ねた設定の YAML が `nav` を持つ。
+      `isError: true` で今のタブ・group の名前の一覧を添え、ファイルを書き換えない。重ねた設定の YAML が `nav` を持つときはそのファイルのパスを添える。
   - name: ConfigNotFoundError
-    condition: '`path` に `project-index.yaml` が無い'
-    notes: '`isError: true`'
+    condition: |-
+      `path` に `project-index.yaml` が無い。
+      `isError: true`。
   - name: ConfigParseError
-    condition: '`project-index.yaml` が YAML として読めない'
-    notes: '`isError: true` で行と理由を返す'
+    condition: |-
+      `project-index.yaml` が YAML として読めない。
+      `isError: true` で行と理由を返す。
   - name: SourceLoadingError
-    condition: 配信元の読み込みが、端末の設定の `timeouts.admin_mcp_source_load_sec` までに終了しなかった
-    notes: '`isError: true`。何も書き込まない。添える内容は [起動](id:IF-15) の `SourceLoadingError` と同じ'
+    condition: |-
+      配信元の読み込みが、端末の設定の `timeouts.admin_mcp_source_load_sec` までに終了しなかった。
+      `isError: true`。何も書き込まない。添える内容は [起動](id:IF-15) の `SourceLoadingError` と同じ。
 constraints:
   - item: 書き換える範囲
     constraint: '`nav` のキーだけを書き換え、ほかのキーとコメントはそのまま残す'
@@ -343,9 +350,14 @@ constraints:
   - item: 項目の指し方
     constraint: 項目はタブの名前と group の名前でだけ指し、添字では指さない。同じ `operations` の前の `add`・`remove` で並びが変わっても指す先はずれない
   - item: 重ねた設定
-    constraint: 端末の設定の `sources[].config` で `path` の `project-index.yaml` より後に重ねた設定の YAML が `nav` を持つ配信元は、書いても配信に出ないため `InvalidArgumentError` で断る
+    constraint: |-
+      端末の設定の `sources[].config` で `path` の `project-index.yaml` より後に重ねた設定の YAML が `nav` を持つ配信元は、
+      書いても配信に出ないため `InvalidArgumentError` で断る
   - item: auto の group_by
-    constraint: "`auto` の `group_by` は、項目のパスかフォルダでグループ化する指定 `'@folder'` を受ける。`'@folder'` は項目のパスとして検査しない。`counts` は `group_by` によらず条件に当たる文書の数"
+    constraint: |-
+      `auto` の `group_by` は、項目のパスかフォルダでグループ化する指定 `'@folder'` を受ける。
+      `'@folder'` は項目のパスとして検査しない。
+      `counts` は `group_by` によらず条件に当たる文書の数。
   - item: 設定の探し方
     constraint: 書き込む先がフォルダのときは `project-index.yaml` を探し、無ければ `dev-docs.yaml` を探す（今の各リポジトリが `project-index.yaml` へ改名するまでの移行の間）
   - item: auto の folder_depth

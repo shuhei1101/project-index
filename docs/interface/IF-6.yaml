@@ -10,7 +10,7 @@ flows:
       - name: Mock
         description: なし（一時フォルダに配信元を作り、project-index のアプリをテストのクライアントで呼ぶ）
       - name: サンプルの配信元
-        description: 文書の種類を 1 つ（スキーマと YAML 2 件）と `project-index.yaml` を持つ git リポジトリと、そのワークツリー（`.claude/worktrees/x`）
+        description: YAML 2 件の種類を持つ git リポジトリと、そのワークツリー x
         notes: id `sample`。`scope.read`・`scope.write` は sample のフォルダ
       - name: 入力
         description: '`worktree` にワークツリー x のパス、文書 1 の `update`（`expected_version` と `set: {name}`）'
@@ -76,7 +76,7 @@ flows:
       - name: Mock
         description: なし
       - name: サンプルの配信元
-        description: 正常系の sample。ワークツリー x の `project-index.yaml` にだけ、種類 `term`（スキーマと配置先の行）を追加して commit していない
+        description: x の設定にのみ、種類 `term` を追加して commit していない sample
         notes: クローン本体の `project-index.yaml` に `term` は無い
       - name: 入力
         description: '`worktree` にワークツリー x のパス、`create`・`kind: term`・`data`'
@@ -108,7 +108,7 @@ flows:
       - name: Mock
         description: なし
       - name: 入力
-        description: 文書 1 に `unset`（任意の項目）・`add_to`（`tags` に `c`）・`remove_from`（`tags` から `a`）・`text_edits`（`description` の一部）を持つ `update`、文書 2 に `replace`
+        description: 文書 1 に `unset`・`add_to`・`remove_from`・`text_edits` の `update`、文書 2 に `replace`
     flow: |-
       <!-- map: {"title": "正常系（項目の操作を組み合わせる）"} -->
 
@@ -216,7 +216,8 @@ flows:
     summary: mdmark の CLI が無いか点検を終えられないときは、点検せずに書き込み、点検できなかった理由を返す
     setup:
       - name: Mock
-        description: 1 回目は `PATH` に mdmark の CLI を置かない。2 回目は、終了コード 1 で `ずれ {件数} 件` の行を出さずに終わるスクリプトに差し替える
+        description: 1 回目は `PATH` に mdmark の CLI を置かない
+        notes: 2 回目は、終了コード 1 で `ずれ {件数} 件` の行を出さずに終わるスクリプトに差し替える
       - name: Markdown のキーを持つ種類
         description: 異常系（Markdown の値に mdmark の警告がある・ValidationFailedError）と同じ sample の種類
       - name: 入力
@@ -250,7 +251,7 @@ flows:
         description: なし
       - name: 入力
         description: 正常系（一部だけ書く）と同じ 2 件で、`atomic` は既定（`true`）。1 番目の操作は、加えて項目 `count` に文字列を `set` する
-        notes: '`unset` する項目のスキーマは `title`・`description`・`examples` を持ち、`x-rules` を持たない。`count` のスキーマは `type: integer` だけを持つ'
+        notes: '`unset` する項目のスキーマは説明と例を持ち、`x-rules` を持たない。`count` は `type` のみ'
     flow: |-
       <!-- map: {"title": "異常系（検査に通らない・ValidationFailedError）"} -->
 
@@ -275,12 +276,13 @@ flows:
     summary: 変えた Markdown のキーの値に mdmark の描画時の書き方の警告があれば何も書かない
     setup:
       - name: Mock
-        description: 'mdmark の CLI を、`check --text -` の標準入力に `<!-- flow -->` を含む値を受けると `-:3: diagram_invalid: {内容}` と `ずれ 1 件` を、`<!-- embed: x -->` だけを含む値を受けると `-:1: unknown_mark: {内容}` と `ずれ 1 件` を出して終了コード 1 で終わる、`PATH` の先頭に置いたスクリプトに差し替える'
+        description: 'mdmark の CLI を、特定のマーカーを含む値にずれ 1 件を返却するスクリプトに差し替える'
       - name: Markdown のキーを持つ種類
         description: 'sample の種類のスキーマが、`contentMediaType: text/markdown` を持つキー `body` を持つ'
         notes: 文書 1 の `body` は `<!-- flow -->` を含まない
       - name: 入力
-        description: '2 件。0 番目は通る update、1 番目は文書 1 の `body` に `<!-- flow -->` を含む値を `set` する update。`atomic` は既定（`true`）'
+        description: '2 件。0 番目は通る update、1 番目は文書 1 の `body` に `<!-- flow -->` を含む値を `set` する update'
+        notes: '`atomic` は既定（`true`）'
     flow: |-
       <!-- map: {"title": "異常系（Markdown の値に mdmark の警告がある・ValidationFailedError）"} -->
 
@@ -302,7 +304,9 @@ flows:
       - '`isError: true` で、添字 1 の違反として、パス `body`、決まり `mdmark の diagram_invalid（3 行目）`、直し方に mdmark の内容を返す'
       - 0 番目の文書も文書 1 も書き換わらない
       - mdmark の CLI は 1 回だけ呼ばれる（0 番目の操作は Markdown のキーを変えない）
-      - '続けて文書 1 の `body` に `<!-- embed: x -->` だけを含む値を `set` する update は、mdmark が `unknown_mark` を返しても書き込まれ、`results[0].status` が `updated` になる'
+      - |-
+        続けて文書 1 の `body` に `<!-- embed: x -->` だけを含む値を `set` する update は、
+        mdmark が `unknown_mark` を返しても書き込まれ、`results[0].status` が `updated` になる
     test: test_error_when_mdmark_warning
   - name: 異常系（書き込めない配信元・SourceNotWritableError）
     summary: '`scope.write` に当たらない作業場所からの書き込みを断る'
@@ -468,7 +472,7 @@ flows:
       - name: Mock
         description: なし
       - name: 入力
-        description: 1 回目は 51 件の `operations`、2 回目は `expected_version` の無い `update`、3 回目は 2 か所に一致する `old` の `text_edits`
+        description: 51 件の `operations`・`expected_version` の無い `update`・2 か所に一致する `old` の 3 回
     flow: |-
       <!-- map: {"title": "異常系（引数の誤り・InvalidArgumentError）"} -->
 
@@ -563,7 +567,9 @@ flows:
 
       <!-- /map -->
     expected:
-      - '`isError: true` で、違反の `path` が `operations[0].kind`、決まりに配置先 `docs/rule/index.yaml` が行 `rule` の `exclude` に当たること、`fix` に `id` を変えるか `exclude` から外すことを返す'
+      - |-
+        `isError: true` で、違反の `path` が `operations[0].kind`、決まりに配置先 `docs/rule/index.yaml` が行 `rule` の `exclude` に当たること、
+        `fix` に `id` を変えるか `exclude` から外すことを返す
       - ワークツリー x に `docs/rule/index.yaml` が作られない
     test: test_error_when_placement_excluded
     refs:
@@ -576,13 +582,11 @@ flows:
     setup:
       - name: Mock
         description: なし
-        notes: '-'
       - name: 列名の違う種類
         description: ワークツリー x の `decisions/d1.yaml` が `title` の列を持ち、`name` の列を持たない
         notes: '行 `decisions` は `paths: [decisions/*.yaml]`・`metadata: {name: title}`'
       - name: 入力
-        description: '1 回目は `update`（`id: d1`・`set: {name: 新しい名前}`）。2 回目は `create`（`kind: decisions`・`data` に `name: 決定 2`）。3 回目は `update`（`set: {title: 別の名前}`）。4 回目は `update`（`set: {name: a, title: b}`）'
-        notes: '-'
+        description: '共通のキー `name` の `update` と `create`、列名 `title`、両方の指定の 4 回'
     flow: |-
       <!-- map: {"title": "正常系（共通のキー名で書く）"} -->
 
@@ -618,7 +622,7 @@ flows:
         description: 'ワークツリー x の `rules/r1.yaml` が `tags: [{name: a, main: true}, {name: b}]` を持つ'
         notes: '行 `rules` は `metadata: {tags: tags[].name, main_tags: tags[main].name}`'
       - name: 入力
-        description: '1 回目は `update`（`id: r1`・`add_to: {tags: [c]}`）。2 回目は `update`（`remove_from: {tags: [b]}`）。3 回目は `update`（`set: {tags: [a, c, d]}`）。4 回目は `update`（`set: {main_tags: [c]}`）。5 回目は `update`（`set: {main_tags: [z]}`）。6 回目は `update`（`add_to: {main_tags: [d]}`）。7 回目は `update`（`remove_from: {main_tags: [c]}`）。8 回目は `update`（`unset: [main_tags]`）。9 回目は `create`（`kind: rules`・`data: {id: r2, tags: [{name: a, main: true}]}`）。10 回目は `update`（`set: {tags: a}`）。11 回目は `update`（`add_to: {tags: [{name: c}]}`）'
+        description: '`tags`・`main_tags` を、`add_to`・`remove_from`・`set`・`unset`・`create` で変える 11 回'
     flow: |-
       <!-- map: {"title": "正常系（オブジェクトの配列のタグを書く）"} -->
 
@@ -666,7 +670,7 @@ flows:
       - name: Mock
         description: なし
       - name: 引用符を持つ文書
-        description: 'ワークツリー x の文書 1 が、単一引用符の値（`description: ''2020-12''`）、`: ` を含む二重引用符の値（`name: "A: b"`）、引用符なしの値（`weight: 1`）を持つ'
+        description: '文書 1 が、単一引用符・二重引用符・引用符なしの値を持つワークツリー x'
       - name: 入力
         description: '`update`（`id`: 文書 1・`set: {weight: 2}`）'
     flow: |-
@@ -690,7 +694,7 @@ flows:
       - '`results[0].diff` が `weight` の行の `-`・`+` だけを持つ'
     test: test_normal_when_quotes_preserved
   - name: 正常系（ツールの説明）
-    summary: ツールの説明に、範囲のファイルの作成・削除・改名で管理用の YAML の行を修正することと、`cwd` は指定しても使わず `worktree` でワークツリーを指すことを含める
+    summary: ツールの説明に、管理用の YAML の行の修正と、`cwd` でなく `worktree` を指定することを含める
     setup:
       - name: Mock
         description: なし
@@ -719,7 +723,7 @@ flows:
       - name: Mock
         description: なし
       - name: 参照を持つスキーマ
-        description: 'sample の種類のスキーマが `$defs.entry` を持ち、`$defs.entry` は `summary` を `common.schema.yaml#/$defs/summary`（同じフォルダの別のファイル）で、`children.items` を `#/$defs/entry`（循環する参照）で指す。最上位の `properties.entries.items` は `#/$defs/entry`'
+        description: '別のファイルの定義と、自身を指す循環する定義を `$ref` で参照する sample のスキーマ'
         notes: 文書 1 は `entries` に入れ子の `children` を持ち、スキーマに合う
       - name: 入力
         description: '`worktree` にワークツリー x のパス、文書 1 の `update`（`expected_version` と `text_edits` 1 件）'
@@ -749,8 +753,8 @@ flows:
       - name: Mock
         description: なし
       - name: 参照を持つスキーマ
-        description: 'sample の種類のスキーマの最上位の `properties.tree` が `common.schema.yaml#/$defs/tree`（同じフォルダの別のファイル）を指し、`common.schema.yaml` の `$defs.tree` は `children.items` を `#/$defs/tree`（そのファイルの中で循環する参照）で指す。sample の種類のスキーマも、中身の違う `$defs.tree`（文字列）を持つ'
-        notes: 文書 1 は `tree` に入れ子の `children` を持ち、`common.schema.yaml` の `$defs.tree` に合う（sample の `$defs.tree` には合わない）
+        description: '別のファイルの中で循環する `$defs.tree` を参照するスキーマ'
+        notes: 文書 1 の入れ子の `children` は、共通の `$defs.tree` にのみ合う。sample のスキーマも、中身の違う同名の定義を持つ
       - name: 入力
         description: '`worktree` にワークツリー x のパス、文書 1 の `update`（`expected_version` と `text_edits` 1 件）'
     flow: |-
@@ -779,7 +783,7 @@ flows:
       - name: Mock
         description: なし
       - name: 参照先の無いスキーマ
-        description: 'sample の種類のスキーマの `$defs.entry.properties.summary` が、無いファイル `missing.schema.yaml#/$defs/summary` を指す。最上位の `properties.entries.items` は `#/$defs/entry`'
+        description: 'sample のスキーマの定義が、無いファイルの定義を `$ref` で指す'
         notes: 文書 1 は `entries` に `summary` を持つ要素を持つ（検査が `$defs.entry` の参照へ当たる）
       - name: 入力
         description: '`worktree` にワークツリー x のパス、文書 1 の `update`（`expected_version` と `text_edits` 1 件）'
@@ -828,7 +832,9 @@ flows:
 
       <!-- /map -->
     expected:
-      - '`isError: true` で、`WriteDeadlineExceededError`、書き込みの期限（2 秒・設定のキー `timeouts.docs_mcp_write_deadline_sec`）を超えたことと、ファイルを書き換えていないことを返却する'
+      - |-
+        `isError: true` で、`WriteDeadlineExceededError`、
+        書き込みの期限（2 秒・設定のキー `timeouts.docs_mcp_write_deadline_sec`）を超えたことと、ファイルを書き換えていないことを返却する
       - 応答は、要求を送信してから 3 秒の内に返却される（検査のスクリプトの 4 秒を待たない）
       - 応答から 4 秒待った後も、ワークツリー x の文書 1 は書き換わらない
       - 続けての `search_docs` が、書き込み前の `version` を返却する
@@ -857,7 +863,9 @@ flows:
 
       <!-- /map -->
     expected:
-      - '`isError: true` で、`ValidationFailedError` と、添字 0 の違反の決まり `slow: 検査を実行できませんでした（制限時間（1 秒・設定のキー timeouts.script_sec）を超えたため、スクリプトを止めました。）` を返却する'
+      - |-
+        `isError: true` で、`ValidationFailedError` と、
+        添字 0 の違反の決まり `slow: 検査を実行できませんでした（制限時間（1 秒・設定のキー timeouts.script_sec）を超えたため、スクリプトを止めました。）` を返却する
       - 応答が `Error executing tool` で始まらない
       - ワークツリー x の文書 1 は書き換わらない
     test: test_error_when_validator_timed_out
@@ -867,10 +875,10 @@ flows:
       - name: Mock
         description: なし
       - name: 本文のファイルを持つ行
-        description: '行 `notes`（`paths: [notes/index.yaml]`・`records: items`・`body_file: path`）。要素 n1 の `path` が `n1.md`'
+        description: '本文のファイルを持つ行 `notes`。要素 n1 の `path` が `n1.md`'
         notes: '`notes/n1.md` は `# n1` と `古い行` の 2 行'
       - name: 入力
-        description: '1 回目は `create`（`kind: notes`・`data: {id: n2, path: n2.md, @body: 本文}`）。2 回目は n1 の `update`（`text_edits: [{field: @body, old: 古い行, new: 新しい行}]`・`dry_run: true`）。3 回目は同じ `update` を `dry_run` なし。4 回目は n2 の `update`（`set: {@body: 置き換えた本文}`）'
+        description: '`@body` を持つ `create`、本文の `text_edits`（`dry_run` の有無）、`@body` の `set` の 4 回'
     flow: |-
       <!-- map: {"title": "正常系（本文のファイルを持つ文書を書く）"} -->
 
@@ -909,7 +917,7 @@ flows:
       - name: 本文のファイルを持つ行
         description: 正常系（本文のファイルを持つ文書を書く）と同じ行 `notes`
       - name: 入力
-        description: '`create`（`kind: notes`・`data: {id: n3, path: ../../outside/n3.md, @body: 本文}`）と、通る `create` の 2 件。`atomic` は既定'
+        description: '本文のファイルが配信元の外を指す `create` と、合格する `create` の 2 件。`atomic` は既定'
     flow: |-
       <!-- map: {"title": "異常系（本文のファイルが配信元の外を指す・ValidationFailedError）"} -->
 
@@ -935,7 +943,7 @@ flows:
       - name: Mock
         description: なし
       - name: 入力
-        description: '`body_file` を持たない行の文書 1 への `set: {@body: x}`、行 `notes` への無いファイルを指す `@body` の無い `create`、n1 の `set: {path: other.md}` を 1 件ずつ呼ぶ'
+        description: '`@body` を持てない文書・本文の無い `create`・`path` のみの変更を 1 件ずつ呼ぶ'
     flow: |-
       <!-- map: {"title": "異常系（本文のファイルを持たない文書に本文を渡す・InvalidArgumentError）"} -->
 
@@ -954,7 +962,9 @@ flows:
 
       <!-- /map -->
     expected:
-      - 3 回とも `InvalidArgumentError` で、違反の `path` がそれぞれ `operations[0].set.@body`・`operations[0].data.@body`・`operations[0].set.path`
+      - |-
+        3 回とも `InvalidArgumentError` で、
+        違反の `path` がそれぞれ `operations[0].set.@body`・`operations[0].data.@body`・`operations[0].set.path`
       - どのファイルも変わらない
     test: test_error_when_body_not_accepted
   - name: 正常系（disk の配信元のクローン本体に書く）
@@ -993,12 +1003,11 @@ flows:
     setup:
       - name: Mock
         description: なし
-        notes: '-'
       - name: 入れ子の関連を持つ種類
         description: ワークツリー x の `nested/n1.yaml` が最上位の `refs` と `functions[0].refs` を持つ
         notes: '行 `nested` は `metadata: {related: "**.refs[]"}`'
       - name: 入力
-        description: '1 回目は `update`（`id: n1`・`set: {related: [{to: n2, type: references}]}`）。2 回目は `update`（`unset: [related]`）。3 回目は `create`（`kind: nested`・`data` に `related`）。4 回目は `update`（`set: {refs: [{to: n2, type: references}]}`）'
+        description: '`related` の `set`・`unset`、入れ子の種類への `related`、列名 `refs` の `set` の 4 回'
         notes: 4 回目は列名をそのまま渡す
     flow: |-
       <!-- map: {"title": "異常系（どの深さの列もまとめる共通のキーへ書く・InvalidArgumentError）"} -->
@@ -1031,7 +1040,7 @@ flows:
       - name: Mock
         description: なし
       - name: 字下げの異なる文書
-        description: ワークツリー x の sample の種類の文書 1 が `items:` の直下に `- ` を字下げ無しで、文書 2 が `items:` の直下に `- ` を 2 文字の字下げで、それぞれ `{key, label}` の 2 つのキーを持つ要素を 2 つ並べる（要素ごとに `- key:` と `label:` の 2 行）
+        description: 文書 1 は配列の字下げが無く、文書 2 は 2 文字の字下げを持つワークツリー x
       - name: 入力
         description: '文書 1 と文書 2 の `update`（`add_to: {items: [{key: k3, label: 名称 3}]}`）を 1 件ずつ呼ぶ'
     flow: |-
@@ -1059,17 +1068,17 @@ flows:
       - 2 件とも `results[0].diff` が追加した要素の 2 行の `+` だけを持つ
     test: test_normal_when_indent_preserved
   - name: 正常系（参照の型の項目のパスで配列の要素の中を置き換える）
-    summary: '`text_edits` の `field` に `#` で始まる参照の型の項目のパスを渡し、`x-key` の値で指した配列の要素の中の文字列の一部を置き換える'
+    summary: '`#` で始まる項目のパスで指した、配列の要素の中の文字列の一部を置き換える'
     setup:
       - name: Mock
         description: なし
       - name: 種類のスキーマ
-        description: 'sample の種類のスキーマが `functions`（`x-key: name` の配列。要素は `name`・`process` を持つ）と、値が文字列の辞書 `notes` を定める'
+        description: '`x-key: name` の配列 `functions` と、値が文字列の辞書 `notes` を持つ sample のスキーマ'
         notes: '`functions` の定義は `$ref` で別の定義を指す'
       - name: 文書 1
-        description: '`functions` が `load`・`save`・`save`・`items[].name` の順の 4 要素で、どれも `process` に `書き出す` を含む。`notes` はキー `main.py の補足`・`a[b]` の値に `書き出す` を含む'
+        description: '同じ名前の要素と、`[]`・`.` を含む名前を持つ文書。どの値も `書き出す` を含む'
       - name: 入力
-        description: '1 回目は `text_edits: [{field: "#functions[save].process", old: 書き出す, new: 保存する}]`。2 回目は `field` を `#functions[save#2].process` にした同じ操作。3 回目は `field` を `functions[save].process` にした同じ操作。4 回目は `field` を `#notes[main.py の補足]` にした同じ操作。5 回目は `field` を `#functions[items[].name].process` にした同じ操作。6 回目は `field` を `#notes[a[b]]` にした同じ操作'
+        description: '`text_edits` の `field` で、要素・順番・`#` の有無・記号を含むキーを変えて 6 回呼ぶ'
         notes: 3 回目は `#` で始まらない既存の項目のパス（`[save]` はキー `save` が真の要素を選ぶ）
     flow: |-
       <!-- map: {"title": "正常系（参照の型の項目のパスで配列の要素の中を置き換える）"} -->
@@ -1104,18 +1113,24 @@ flows:
     expected:
       - 1 回目は 1 つ目の `save` の `process` の `書き出す` だけが `保存する` になり、`load` と 2 つ目の `save` は変わらない
       - 2 回目は 2 つ目の `save` の `process` だけが置き換わる
-      - 3 回目は既存の項目のパスのまま読み、`text_edits[0].field` の「文字列ではない項目は置き換えられません」を返却し、ファイルを書き換えない。違反の `fix` は制約「text_edits の field の違反の修正方法」の 3 つを案内する
-      - 4 回目は `notes` のキー `main.py の補足` の値だけが置き換わり、`.` で区切らずに 1 階層のキーとして読む。5 回目は `items[].name` の要素の `process` だけが置き換わる。6 回目は `notes` のキー `a[b]` の値だけが置き換わる
+      - |-
+        3 回目は既存の項目のパスのまま読み、`text_edits[0].field` の「文字列ではない項目は置き換えられません」を返却し、ファイルを書き換えない。
+        違反の `fix` は制約「text_edits の field の違反の修正方法」の 3 つを案内する。
+      - |-
+        4 回目は `notes` のキー `main.py の補足` の値だけが置き換わり、`.` で区切らずに 1 階層のキーとして読む。
+        5 回目は `items[].name` の要素の `process` だけが置き換わる。
+        6 回目は `notes` のキー `a[b]` の値だけが置き換わる。
     test: test_normal_when_text_edits_ref_path
   - name: 異常系（参照の型の項目のパスが要素を指せない・InvalidArgumentError）
-    summary: '`x-key` の無い配列・該当する要素の無い値・無い順番・無いキーを指すパスと、`[...]` の中の `[` `]` の対応が取れない参照の型の項目のパスを断る'
+    summary: '解決できないパスと、括弧の対応が取れないパスを断る'
     setup:
       - name: Mock
         description: なし
       - name: 種類のスキーマと文書 1
-        description: 正常系（参照の型の項目のパスで配列の要素の中を置き換える）と同じ。スキーマは `x-key` を持たない配列 `steps`（要素は `name`・`body`）も定め、文書 1 は `steps` に 1 要素を持つ
+        description: 正常系（参照の型の項目のパスで配列の要素の中を置き換える）と同じ
+        notes: スキーマは `x-key` を持たない配列 `steps`（要素は `name`・`body`）も定め、文書 1 は `steps` に 1 要素を持つ
       - name: 入力
-        description: '`text_edits` の `field` を、順に `#steps[a].body`・`#functions[missing].process`・`#functions[save#3].process`・`#notes[missing]`・`#functions[save[1].process` にした 5 回の `update`'
+        description: '`text_edits` の `field` に、解決できない 5 種類のパスを 1 つずつ指定する'
     flow: |-
       <!-- map: {"title": "異常系（参照の型の項目のパスが要素を指せない・InvalidArgumentError）"} -->
 
@@ -1142,20 +1157,22 @@ flows:
       - 2 回目は `text_edits[0].field` の違反で、`functions` に `name` が `missing` の要素が無いことを返却する
       - 3 回目は `text_edits[0].field` の違反で、`name` が `save` の要素が 2 つしか無いことを返却する
       - いずれもファイルを書き換えない。違反の `fix` は制約「text_edits の field の違反の修正方法」の 3 つを案内する
-      - 4 回目は `text_edits[0].field` の違反で、`notes` にキー `missing` が無いことを返却する。5 回目は `text_edits[0].field` の違反で、`[` の対応が取れず項目のパスの記載方法が誤っていることを返却する
+      - |-
+        4 回目は `text_edits[0].field` の違反で、`notes` にキー `missing` が無いことを返却する。
+        5 回目は `text_edits[0].field` の違反で、`[` の対応が取れず項目のパスの記載方法が誤っていることを返却する。
     test: test_error_when_text_edits_ref_path_unresolved
   - name: 正常系（参照の型の項目のパスで配列へ追加・削除する）
-    summary: '`add_to`・`remove_from` のキーに `#` で始まる参照の型の項目のパスを渡し、`x-key` の値で指した配列の要素の中の配列へ追加・削除する。`unset` の要素の `#` で始まるパスで、指した項目を削除する'
+    summary: '`#` で始まる項目のパスで、配列の要素の中の配列へ追加・削除し、`unset` で項目を削除する'
     setup:
       - name: Mock
         description: なし
       - name: 種類のスキーマ
-        description: 'sample の種類のスキーマが `models`（`x-key: name` の配列。要素は `name` と文字列の配列 `properties` を持つ）を定める'
+        description: '`x-key: name` の配列 `models` を持つ sample のスキーマ。要素は配列 `properties` を持つ'
       - name: 文書 1
         description: '`models` が `{name: Row, properties: [a]}`・`{name: Col, properties: [b]}`'
       - name: 入力
-        description: '1 回目は `add_to: {"#models[Row].properties": [c]}`。2 回目は `remove_from: {"#models[Row].properties": [a]}`。3 回目は `add_to: {"models[Row].properties": [d]}`。4 回目は `add_to: {"#models[Zzz].properties": [d]}`。5 回目は `add_to: {"#models[Row].name": [d]}`。6 回目は `unset: ["#models[Col].properties"]`。7 回目は `unset: ["models[Row].properties"]`。8 回目は `unset: ["#models[Zzz].properties"]`'
-        notes: 3 回目は `#` で始まらず要素の選び方を含むキー。4 回目は無い要素、5 回目は配列でない項目。7 回目は `#` で始まらず要素の選び方を含む要素、8 回目は無い要素
+        description: '`add_to`・`remove_from`・`unset` に、`#` で始まるパスを指定する 8 回の `update`'
+        notes: '`#` の無いパス・無い要素・配列でない項目を指す呼び出しを含む'
     flow: |-
       <!-- map: {"title": "正常系（参照の型の項目のパスで配列へ追加・削除する）"} -->
 
@@ -1202,12 +1219,13 @@ flows:
       - name: Mock
         description: なし
       - name: 参照されている文書
-        description: ワークツリー x の文書 2（`docs/doc-2.yaml`）。文書 1 が `related` の `to`・参照の型の項目の値 `doc-2#items[a]`・Markdown の値の `[文書 2](id:doc-2)` とクラス図の `click N href "id:doc-2#items[a]"` で文書 2 を指す
+        description: 文書 1 が、`related`・参照の値・Markdown のリンク・図の `click` で指す文書 2
         notes: 文書 1 は `doc-20` を指す `[文書 20](id:doc-20)` も持つ。文書 3 は文書 2 を指さない
       - name: 入力
-        description: '1 回目は `rename`・`id: doc-2`・`new_id: doc-9`・`dry_run: true`。2 回目は同じ操作を `dry_run` なしで指定する'
+        description: '1 回目は `rename`・`id: doc-2`・`new_id: doc-9`・`dry_run: true`'
+        notes: 2 回目は同じ操作を `dry_run` なしで指定する
       - name: 本文のファイルを持つ参照元
-        description: '行 `notes`（`paths: [notes/index.yaml]`・`records: items`・`body_file: path`）の要素 n1 の本文のファイル `notes/n1.md` が `[文書 2](id:doc-2#items[a])`・`[文書 2](../docs/doc-2.yaml)`・`[文書 20](id:doc-20)` と、リンクでない文の `doc-2` を持つ'
+        description: 'n1 の本文が、文書 2 への ID と相対パスのリンク・文書 20 へのリンク・リンクでない文を持つ'
         notes: n1 の要素の YAML は文書 2 を指さない
     flow: |-
       <!-- map: {"title": "正常系（文書を改名して参照元を追随させる）"} -->
@@ -1228,12 +1246,23 @@ flows:
 
       <!-- /map -->
     expected:
-      - '1 回目は `applied: false` で、`results[0]` が `status: renamed`・`id: doc-9`・`renamed_from: doc-2`・`path: docs/doc-9.yaml`、`results[1]` が `index: 0`・文書 1 の `id`・`status: updated` で `references` に 4 か所を持ち、ワークツリー x のファイルは変わらない'
+      - |-
+        1 回目は `applied: false` で、`results[0]` が `status: renamed`・`id: doc-9`・`renamed_from: doc-2`・`path: docs/doc-9.yaml`、
+        `results[1]` が `index: 0`・文書 1 の `id`・`status: updated` で `references` に 4 か所を持ち、ワークツリー x のファイルは変わらない
       - 2 回目の後、`docs/doc-9.yaml` があり `id` が `doc-9` でほかの項目は改名の前と同じで、`docs/doc-2.yaml` が無い
-      - 文書 1 の `related` の `to`・`doc-9#items[a]`・`[文書 2](id:doc-9)`・`click N href "id:doc-9#items[a]"` になり、`[文書 20](id:doc-20)` とほかの項目は変わらず、変更していない行の引用符の種類も保つ
+      - |-
+        文書 1 の `related` の `to`・`doc-9#items[a]`・`[文書 2](id:doc-9)`・`click N href "id:doc-9#items[a]"` になり、
+        `[文書 20](id:doc-20)` とほかの項目は変わらず、変更していない行の引用符の種類も保つ
       - 文書 3 は変わらず、次の `search_docs` が `doc-9` を返却し `doc-2` を返却しない
-      - 2 回目の後、`notes/n1.md` の 2 つのリンクが `id:doc-9#items[a]`・`../docs/doc-9.yaml` を指し、`[文書 20](id:doc-20)`・リンクでない文の `doc-2`・ほかの行と `notes/index.yaml` は変わらず、n1 の行の `version` が書き込みの前と違う
-      - '1 回目の `results` に、n1 の `id`・`index: 0`・`status: updated` の行があり、`references` が `{path: @body, before: id:doc-2, after: id:doc-9}` と `{path: @body, before: ../docs/doc-2.yaml, after: ../docs/doc-9.yaml}` の 2 か所で、`diff` に `@@ notes/n1.md` の行がある'
+      - |-
+        2 回目の後、`notes/n1.md` の 2 つのリンクが `id:doc-9#items[a]`・`../docs/doc-9.yaml` を指し、
+        `[文書 20](id:doc-20)`・リンクでない文の `doc-2`・ほかの行と `notes/index.yaml` は変わらず、n1 の行の `version` が書き込みの前と違う
+      - |-
+        1 回目の `results` に、n1 の `id`・`index: 0`・`status: updated` の行があり、`diff` に `@@ notes/n1.md` の行がある。
+        `references` は次の 2 か所。
+
+        - `{path: @body, before: id:doc-2, after: id:doc-9}`
+        - `{path: @body, before: ../docs/doc-2.yaml, after: ../docs/doc-9.yaml}`
     test: test_normal_when_rename
   - name: 正常系（ID を変えずにファイル名だけを改名する）
     summary: '`new_path` だけの `rename` でファイルを移し、パスで指す参照元を書き換える'
@@ -1271,10 +1300,11 @@ flows:
       - name: Mock
         description: なし
       - name: 本文のファイルを持つ行
-        description: '行 `files`（`paths: [notes/files.yaml]`・`records: files`・`body_file: path`、要素は ID の列の値を持たない）。要素 1 件の `path` が `n1.md`'
+        description: 'ID の列の値を持たない管理用の YAML の行 `files`。要素 1 件の `path` が `n1.md`'
         notes: 文書の ID は本文のファイルのパス `notes/n1.md`。文書 1 の `related` が `notes/n1.md` を指す
       - name: 入力
-        description: '1 回目は `rename`・`id: notes/n1.md`・`new_path: notes/sub/n9.md`。2 回目は別の文書に `new_id` だけを指定する'
+        description: '1 回目は `rename`・`id: notes/n1.md`・`new_path: notes/sub/n9.md`'
+        notes: 2 回目は別の文書に `new_id` だけを指定する
     flow: |-
       <!-- map: {"title": "正常系（本文のファイルを持つ文書を改名する）"} -->
 
@@ -1330,7 +1360,7 @@ flows:
       - name: Mock
         description: なし
       - name: 入力
-        description: '1 回目は `rename`・`id: doc-2`・`new_path: other/doc-2.yaml`（種類の `paths` は `docs/*.yaml`）。2 回目は `new_path: docs/doc-3.yaml`（既にある）'
+        description: '種類の `paths` に該当しない `new_path` と、既にあるファイルを指す `new_path` の 2 回'
     flow: |-
       <!-- map: {"title": "異常系（改名後のパスが配置先に該当しない・InvalidArgumentError）"} -->
 
@@ -1356,13 +1386,13 @@ flows:
       - name: Mock
         description: なし
       - name: 単語を持つ文書
-        description: 文書 1 は `description` に `旧語` を 1 つ、配列 `items[].text` に 2 つ、辞書 `notes` の値に 1 つ持ち、キー名 `旧語` の辞書のキーを持つ。文書 2 は `name` に 1 つ持つ。文書 3 も `旧語` を持つ
+        description: 文書 1 は値の 4 か所とキー名、文書 2 は `name`、文書 3 も `旧語` を持つ
         notes: 文書 1・文書 2 はタグ `topic:a` を持ち、文書 3 は持たない
       - name: 単語を持つ本文のファイル
-        description: 行 `notes` の要素 n1 の本文のファイル `notes/n1.md` が `旧語` を 2 つ持ち、要素 n2 の `notes/n2.md` が `旧語` を 1 つ持つ
+        description: n1 の本文が `旧語` を 2 つ、n2 の本文が 1 つ持つ
         notes: n1 はタグ `topic:a` を持ち、n1 の要素の YAML は `旧語` を持たない。n2 は `topic:a` を持たない
       - name: 入力
-        description: '1 回目は `replace_text`・`filter: {field: tags, op: eq, values: [topic:a]}`・`old: 旧語`・`new: 新語`・`dry_run: true`。2 回目は `dry_run` なし。3 回目は 1 回目の前の状態に `fields: [items]` を、4 回目は 1 回目の前の状態に `fields: [@body]` を指定する'
+        description: 'タグで絞る `replace_text` を、`dry_run`・適用・`fields` の指定 2 種類で呼ぶ'
     flow: |-
       <!-- map: {"title": "正常系（複数の文書の単語を一括で置換する）"} -->
 
@@ -1382,8 +1412,12 @@ flows:
 
       <!-- /map -->
     expected:
-      - '1 回目は `applied: false` で、`results` が `index: 0` の 3 行（文書 1 は `count: 4`、文書 2 は `count: 1`、n1 は `count: 2` で `diff` に `@@ notes/n1.md` の行を持つ。どれも `status: updated` と `diff`）で、n2 の行は無く、ファイルは変わらない'
-      - 2 回目の後、文書 1・文書 2 の値と `notes/n1.md` の `旧語` が全て `新語` になり、辞書のキー `旧語`・文書 3・`notes/n2.md`・`notes/index.yaml` は変わらず、変更していない行のコメントと引用符の種類も保つ
+      - |-
+        1 回目は `applied: false` で、`results` が `index: 0` の 3 行（文書 1 は `count: 4`、文書 2 は `count: 1`、
+        n1 は `count: 2` で `diff` に `@@ notes/n1.md` の行を持つ。どれも `status: updated` と `diff`）で、n2 の行は無く、ファイルは変わらない
+      - |-
+        2 回目の後、文書 1・文書 2 の値と `notes/n1.md` の `旧語` が全て `新語` になり、
+        辞書のキー `旧語`・文書 3・`notes/n2.md`・`notes/index.yaml` は変わらず、変更していない行のコメントと引用符の種類も保つ
       - '3 回目は文書 1 の `items[].text` だけが置換され `count: 2` で、文書 2 と n1 の行は返却しない'
       - '4 回目は `notes/n1.md` だけが置換され、n1 の行だけを `count: 2` で返却し、文書 1・文書 2 は変わらない'
     test: test_normal_when_replace_text
@@ -1396,7 +1430,8 @@ flows:
         description: 正常系（複数の文書の単語を一括で置換する）と同じ文書 1・文書 2
         notes: 文書 2 の `name` のスキーマは改行を許可しない `pattern` を持つ
       - name: 入力
-        description: '1 回目は `replace_text`・`new` に改行を含む値。2 回目は同じ操作と、通る `update` 1 件を `atomic: false` で指定する'
+        description: '1 回目は `replace_text`・`new` に改行を含む値'
+        notes: '2 回目は同じ操作と、通る `update` 1 件を `atomic: false` で指定する'
     flow: |-
       <!-- map: {"title": "異常系（一括置換の後の文書が検査に合格しない・ValidationFailedError）"} -->
 
@@ -1418,20 +1453,20 @@ flows:
       - 2 回目は `replace_text` の行が `failed` で文書 1・文書 2 は変わらず、`update` の文書だけが書き換わる
     test: test_error_when_replace_text_validation_failed
   - name: 正常系（ワークツリーの設定でスキーマの参照を変えた種類を検査する）
-    summary: ワークツリーの `project-index.yaml` で行の `schema.ref` をほかの配信元の別のリビジョンへ変えた種類の文書を、変えた後のリビジョンのスキーマで検査して書き込む
+    summary: ワークツリーの設定で変えた `schema.ref` のスキーマで検査して書き込む
     setup:
       - name: スキーマの配信元
-        description: 種類 `rule` のスキーマを持つ git リポジトリ。タグ `v1` では `properties.refs.items` が文字列、タグ `v2` ではオブジェクト（`to`・`type`）
+        description: '`refs` の要素が、タグ `v1` では文字列、`v2` ではオブジェクトの種類 `rule` のスキーマ'
         notes: id `schemas`
       - name: サンプルの配信元
-        description: '正常系の sample の行 `rule` の `schema` が、スキーマの配信元の `ref: v1` を指す。ワークツリー x の `project-index.yaml` だけ `ref: v2` に変えて commit していない'
-        notes: 'クローン本体の `project-index.yaml` は `ref: v1` のまま。呼ぶ前に、クローン本体を指す `search_docs` を 1 回呼び、起動時のスキーマを解かせておく'
+        description: '行 `rule` の `ref` を、ワークツリー x の設定のみ `v2` に変えて commit していない sample'
+        notes: '先にクローン本体への `search_docs` を呼び、`v1` のスキーマを読み込ませておく'
       - name: 入力
-        description: '`worktree` にワークツリー x のパス、文書 1 の `update`（`set: {refs: [{to: 文書 2, type: references}]}`）'
+        description: 'ワークツリー x の文書 1 の `refs` に、オブジェクトの要素を `set` する'
       - name: 設定を変えていないワークツリー
         description: 'sample の `.claude/worktrees/y`。`project-index.yaml` はクローン本体と同じ `ref: v1` のまま'
       - name: Mock
-        description: なし（ワークツリーの設定を再読み込みするときに参照先の配信元 schemas を引き当てるため、環境変数 `PROJECT_INDEX_CONFIG` にテストの端末の設定を指定する）
+        description: なし（参照先の配信元を解決するため、`PROJECT_INDEX_CONFIG` にテストの設定を指定する）
     flow: |-
       <!-- map: {"title": "正常系（ワークツリーの設定でスキーマの参照を変えた種類を検査する）"} -->
 
@@ -1458,20 +1493,22 @@ flows:
       - '`applied: true` で、文書 1 の `status` が `updated`'
       - ワークツリー x の文書 1 の `refs` が `set` の値になる
       - '続けてワークツリー y の文書 1 へ `refs: [文書 2]`（文字列の並び）の `update` を呼ぶと、v1 のスキーマで検査して `applied: true` になる'
-      - '同じ `set` を `refs: [文書 2]`（文字列の並び）にした呼び出しは、`isError: true` の `ValidationFailedError` で、違反の `rule` が v2 のスキーマの型（要素が `object`）を求める'
+      - |-
+        同じ `set` を `refs: [文書 2]`（文字列の並び）にした呼び出しは、
+        `isError: true` の `ValidationFailedError` で、違反の `rule` が v2 のスキーマの型（要素が `object`）を求める
     test: test_normal_when_schema_ref_changed_in_worktree
   - name: 正常系（x-key の値で配列の要素を削除する）
-    summary: '`remove_from` で `x-key` を持つ配列の要素を `x-key` の値と要素のオブジェクトで指して削除し、削除する要素が無い値を断る。同じ操作の `add_to` は `remove_from` の後に当てる'
+    summary: '`remove_from` で、`x-key` の値か要素のオブジェクトを指して削除する。無い値は断る'
     setup:
       - name: Mock
         description: なし
       - name: 種類のスキーマ
-        description: 'sample の種類のスキーマが `flows`（`x-key: name` の配列。要素は `name`・`summary` を持つ）と、`x-key` を持たない文字列の配列 `notes` を定める'
+        description: '`x-key: name` の配列 `flows` と、`x-key` の無い配列 `notes` を持つ sample のスキーマ'
       - name: 文書 1
-        description: '`flows` が `{name: 正常系, summary: s1}`・`{name: 異常系, summary: s2}`・`{name: 準正常系, summary: s3}`、`notes` が `[a]`'
+        description: '`flows` は正常系・異常系・準正常系の 3 要素、`notes` は `[a]`'
       - name: 入力
-        description: '1 回目は `remove_from: {flows: [異常系]}`。2 回目は `remove_from: {flows: [{name: 準正常系, summary: s3}]}`。3 回目は `remove_from: {flows: [正常系, 無い名前]}`。4 回目は `remove_from: {notes: [z]}`。5 回目は `remove_from: {flows: [正常系, {name: 正常系, summary: s1}]}` と `add_to: {flows: [{name: 正常系, summary: s9}]}` を持つ 1 つの `update`'
-        notes: 3 回目は削除する要素が無い値を含む。4 回目は `x-key` を持たない配列に無い値。5 回目は同じ要素を指す 2 つの値と、削除する要素と同じ `x-key` の値の要素の追加
+        description: '`remove_from` に、キーの値・オブジェクト・無い値・重複する値を指定する 5 回の `update`'
+        notes: 5 回目は、削除する要素と同じ `x-key` の値の要素を `add_to` で追加する
     flow: |-
       <!-- map: {"title": "正常系（x-key の値で配列の要素を削除する）"} -->
 
@@ -1503,7 +1540,9 @@ flows:
     expected:
       - 1 回目の後、`flows` が 正常系・準正常系 の 2 要素で、`version` が書き込み前と違う
       - 2 回目の後、`flows` が 正常系 の 1 要素
-      - 3 回目は `InvalidArgumentError` で、違反の `path` が `operations[0].remove_from.flows` で、決まりに削除する要素が無い値 `無い名前` が入る。文書 1 を書き換えず、`flows` に 正常系 が残る
+      - |-
+        3 回目は `InvalidArgumentError` で、違反の `path` が `operations[0].remove_from.flows` で、決まりに削除する要素が無い値 `無い名前` が入る。
+        文書 1 を書き換えず、`flows` に 正常系 が残る。
       - 4 回目は `status` が `updated` で、`notes` が `[a]` のまま
       - '5 回目の後、`flows` が `{name: 正常系, summary: s9}` の 1 要素'
     test: test_normal_when_remove_from_x_key
@@ -1532,7 +1571,9 @@ flows:
 
       <!-- /map -->
     expected:
-      - '`isError: true` で、違反の `path` が `operations[0].kind`、決まりが `items の新しい文書の配置先を決められません`、`fix` が `documents[].paths の先頭を glob を含まない 1 つのファイルにしてください` であること'
+      - |-
+        `isError: true` で、違反の `path` が `operations[0].kind`、
+        決まりが `items の新しい文書の配置先を決められません`、`fix` が `documents[].paths の先頭を glob を含まない 1 つのファイルにしてください` であること
       - ワークツリー x の `data/` にファイルが作られない
     test: test_error_when_placement_undecided
   - name: 正常系（日時を付けない種類に Git 管理外の配信元で書く）
@@ -1541,10 +1582,10 @@ flows:
       - name: Mock
         description: なし
       - name: 書ける配信元
-        description: '正常系（Git 管理外の配信元に書く）と同じ memo に、`write_dates: false` の種類 `items`（スキーマは `additionalProperties: false` で `created`・`updated` を持たず `related` を持つ）と、`write_dates` を省いた種類 `memos` を追加したもの'
+        description: 'memo に、`write_dates: false` の種類 `items` と、省いた種類 `memos` を追加する'
         notes: '`memos` の文書 m1。`items` の文書 i1 が `related` で m1 を指し、単語 `旧語` を持つ'
       - name: 入力
-        description: '`source: memo` で、`items` の `create`、i1 の `update` と `replace`、i1 の `rename`（`new_id: i9`）、m1 の `rename`（`new_id: m9`）、`replace_text`（`旧語` → `新語`）、`memos` の `create` を順に呼ぶ'
+        description: '`create`・`update`・`replace`・`rename`・`replace_text` を、2 つの種類に順に呼ぶ'
     flow: |-
       <!-- map: {"title": "正常系（日時を付けない種類に Git 管理外の配信元で書く）"} -->
 
@@ -1586,7 +1627,7 @@ flows:
         description: 正常系（本文のファイルを持つ文書を書く）と同じ行 `notes`。要素 n3・n5 は `path` の列を持たない
         notes: 行のスキーマは `path` を必須にしない。文書 1 の `related` が n5 を指す
       - name: 入力
-        description: '1 回目は `create`（`data: {id: n4}`）。2 回目は n3 の `update`（`set: {title: t}`）。3 回目は n3 の `update`（`set: {path: n3.md, @body: 本文}`）。4 回目は n5 の `rename`（`new_id: n9`）'
+        description: '本文の無い `create`・`update`、本文を加える `update`、`rename` の 4 回'
     flow: |-
       <!-- map: {"title": "正常系（本文のファイルを持たない要素を書く）"} -->
 
@@ -1625,7 +1666,7 @@ flows:
       - name: 本文のファイルの有無が違う要素
         description: '正常系（本文のファイルを持たない要素を書く）と同じ行 `notes` の n3（`path` の列を持たない）と n1（`path: n1.md`）'
       - name: 入力
-        description: '`create`（`data: {id: n6, @body: 本文}`）、n3 の `update`（`set: {@body: 本文}`）、n3 の `update`（`set: {path: n3.md}`。`notes/n3.md` は無い）、n3 の `update`（`text_edits: [{field: @body, old: a, new: b}]`）、n3 の `rename`（`new_path: notes/n7.md`）、n1 の `update`（`unset: [path]`）、n1 の `replace`（`data` に `path` が無い）を 1 件ずつ呼ぶ'
+        description: '本文のファイルを持たない要素への `@body` と、`path` の不整合になる操作を 1 件ずつ呼ぶ'
     flow: |-
       <!-- map: {"title": "異常系（本文のファイルを持たない要素に本文だけを渡す・InvalidArgumentError）"} -->
 
@@ -1652,7 +1693,16 @@ flows:
 
       <!-- /map -->
     expected:
-      - 7 回とも `InvalidArgumentError` で、違反の `path` がそれぞれ `operations[0].data.path`・`operations[0].set.path`・`operations[0].set.@body`・`operations[0].text_edits[0].field`・`operations[0].new_path`・`operations[0].unset.path`・`operations[0].data.path`
+      - |-
+        7 回とも `InvalidArgumentError` で、違反の `path` は次の順になる。
+
+        1. `operations[0].data.path`
+        2. `operations[0].set.path`
+        3. `operations[0].set.@body`
+        4. `operations[0].text_edits[0].field`
+        5. `operations[0].new_path`
+        6. `operations[0].unset.path`
+        7. `operations[0].data.path`
       - 'どのファイルも変わらず、n1 は `path: n1.md` を持ち続け、`notes/n1.md` も残る'
     test: test_error_when_body_without_body_file
   - name: 異常系（組み込みの配信元・SourceNotWritableError）
@@ -1688,8 +1738,8 @@ flows:
       - name: Mock
         description: なし（一時フォルダに配信元とテスト用のベアリポジトリを作り、project-index のアプリをテストのクライアントで呼ぶ）
       - name: 直コミットの配信元
-        description: '正常系の sample に、`develop` を指すワークツリー `.claude/worktrees/develop`・`origin` のベアリポジトリ（`master`・`develop`）・文書の一覧を書き出す `generators[]`・配信元の設定の `direct_commit`（`branch: develop`・`kinds: [note]`）と、端末の設定の `sources[].direct_commit.scope`（手元の作業場所）を加えたもの'
-        notes: 種類 `note` は直コミットを許可し、種類 `rule` は許可しない。develop のワークツリーの HEAD は `origin/develop` と同じで、未コミットの変更が無い
+        description: '`develop` のワークツリー・リモート・生成の行と、`note` の直コミットの設定を持つ sample'
+        notes: '`rule` は許可しない。ワークツリーは `origin/develop` と同じで、未コミットの変更が無い'
       - name: 入力
         description: '`cwd` に手元の作業場所、`commit: {message: "docs: note を追加する"}`、種類 `note` の `create`'
         notes: 手元の作業場所は sample の `scope.write` に該当しない空のフォルダ
@@ -1756,12 +1806,12 @@ flows:
       - develop のワークツリーの `memo.txt` は、プッシュの後もコミットしていない変更のまま残る
     test: test_normal_when_direct_commit_keeps_other_changes
   - name: 正常系（直コミットのブランチを上書きする）
-    summary: '`commit.branch` に `direct_commit.branches[]` に該当するブランチを指定し、そのブランチのワークツリーでコミットしてプッシュする'
+    summary: '`commit.branch` で指定した、許可済みのブランチへコミットしてプッシュする'
     setup:
       - name: Mock
         description: なし
       - name: 直コミットの配信元
-        description: 正常系（直コミットする）の sample に、`develop` から分けたブランチ `data`（リモートにも作る）と、`data` を指すワークツリー `.claude/worktrees/data` を加え、配信元の設定の `direct_commit.branches` を `[data]` にしたもの
+        description: ブランチ `data` とそのワークツリーを加え、`direct_commit.branches` に `data` を持つ sample
         notes: '`direct_commit.branch` は `develop` のまま'
       - name: 入力
         description: '正常系（直コミットする）の入力に `commit.branch: data` を加えたもの'
@@ -1895,7 +1945,7 @@ flows:
       - name: Mock
         description: なし
       - name: 配信元
-        description: '1 回目は `direct_commit` の無い sample、2 回目は `direct_commit.kinds` に `documents[]` に無い `meme` を加えた sample、3 回目は `direct_commit` を持つ `storage.type: disk` の配信元 company'
+        description: '直コミットの設定が無い sample・無い種類 `meme` を持つ sample・disk の company の 3 回'
         notes: 2 回目の sample は配信を続ける（[設定・スクリプトを変える](id:SC-10) の直コミットの設定の違反）
       - name: 入力
         description: '正常系（直コミットする）と同じ。3 回目は `source: company`'
@@ -1950,7 +2000,7 @@ flows:
       - name: Mock
         description: なし
       - name: 直コミットの配信元
-        description: 正常系（直コミットする）の sample の `develop` に、種類 `note` の文書 1 と、`related` が文書 1 を指す種類 `rule` の文書 r1 をコミット済みのもの
+        description: '`develop` の文書 1 を、直コミットを許可しない種類 `rule` の r1 が指す'
       - name: 入力
         description: 文書 1 の `rename`（`new_id`）と `commit`
     flow: |-
@@ -1979,7 +2029,7 @@ flows:
       - name: 直コミットの配信元
         description: 正常系（直コミットする）と同じ
       - name: 入力
-        description: 正常系（直コミットする）の `create` の `data`。1 回目は `description` に `ghp_` で始まる 40 文字の値、2 回目は `description` に `user@example.com` を含む
+        description: '`description` に、1 回目はトークンの形の値、2 回目はメールアドレスを含める'
         notes: 値はテストの中で組み立て、テストのファイルにトークンの形のまま書かない
     flow: |-
       <!-- map: {"title": "異常系（直コミットで秘密の値を含む・ValidationFailedError）"} -->
@@ -2007,9 +2057,10 @@ flows:
       - name: Mock
         description: なし
       - name: 直コミットの配信元
-        description: '正常系（直コミットする）と同じ。3 回目だけ端末の設定の `sources[].direct_commit.kinds` に `note: [別の作業場所]` を加える'
+        description: '正常系（直コミットする）と同じ'
+        notes: '3 回目だけ端末の設定の `sources[].direct_commit.kinds` に `note: [別の作業場所]` を加える'
       - name: 入力
-        description: 正常系（直コミットする）の入力の `cwd` を、1 回目は手元の作業場所でない空のフォルダ、2 回目は sample のフォルダ（`scope.write` に該当する）にしたもの。3 回目は手元の作業場所のまま
+        description: '`cwd` を、無関係のフォルダ・sample のフォルダ・手元の作業場所に変えて 3 回呼ぶ'
     flow: |-
       <!-- map: {"title": "異常系（直コミットを呼べる作業場所に該当しない・DirectCommitNotPermittedError）"} -->
 
@@ -2215,7 +2266,7 @@ flows:
       - name: Mock
         description: なし
       - name: 直コミットの配信元
-        description: 正常系（直コミットする）の sample の `origin` の取得の URL はそのままにし、プッシュの URL（`pushurl`）だけを無いフォルダに向けたもの
+        description: 取得の URL は正しく、プッシュの URL のみが無いフォルダを指す sample
       - name: 入力
         description: 正常系（直コミットする）と同じ
     flow: |-
@@ -2298,15 +2349,15 @@ flows:
       - リモートは変わらず、develop のワークツリーの HEAD が `origin/develop` と同じで、`git status` に変更が出ない
     test: test_error_when_direct_commit_generator_failed
   - name: 正常系（既にある本文のファイルを指す文書を作る）
-    summary: '`records`・`body_file` の行で、`@body` を渡さず配信元のどの文書のファイルでもない既にあるファイルを指す `create`・`update`・`replace` が、そのファイルを本文のファイルにする'
+    summary: '`@body` を指定せずに、どの文書のものでもない既存のファイルを本文のファイルにする'
     setup:
       - name: Mock
         description: なし
       - name: 本文のファイルを持つ行
-        description: 正常系（本文のファイルを持たない要素を書く）と同じ行 `notes`。要素 n1 の `path` が `n1.md` で、要素 n3・n5 は `path` の列を持たない
+        description: 行 `notes` の n1 は `path` が `n1.md`、n3・n5 は `path` の列を持たない
         notes: '`notes/n6.md`・`notes/n7.md`・`notes/n8.md` は、どの要素も指さないファイルとして先に作成してある'
       - name: 入力
-        description: '1 回目は `create`（`kind: notes`・`data: {id: n6, path: n6.md}`）。2 回目は n3 の `update`（`set: {path: n7.md}`）。3 回目は n5 の `replace`（`data: {id: n5, path: n8.md}`）'
+        description: '既存のファイルを指す `path` を、`create`・`update`・`replace` で 1 回ずつ指定する'
     flow: |-
       <!-- map: {"title": "正常系（既にある本文のファイルを指す文書を作る）"} -->
 
@@ -2330,20 +2381,24 @@ flows:
 
       <!-- /map -->
     expected:
-      - '1 回目の後、`notes/index.yaml` に `{id: n6, path: n6.md}` の要素があり、`notes/n6.md` の内容は書き込みの前と同じ。`search_docs` の n6 の本文が `notes/n6.md` の内容'
-      - '2 回目の後、n3 の要素が `path: n7.md` を持ち、`notes/n7.md` の内容は書き込みの前と同じ。3 回目の後、n5 の要素が `path: n8.md` を持ち、`notes/n8.md` の内容は書き込みの前と同じ'
+      - |-
+        1 回目の後、`notes/index.yaml` に `{id: n6, path: n6.md}` の要素があり、`notes/n6.md` の内容は書き込みの前と同じ。
+        `search_docs` の n6 の本文が `notes/n6.md` の内容。
+      - |-
+        2 回目の後、n3 の要素が `path: n7.md` を持ち、`notes/n7.md` の内容は書き込みの前と同じ。
+        3 回目の後、n5 の要素が `path: n8.md` を持ち、`notes/n8.md` の内容は書き込みの前と同じ。
       - 3 回とも `diff` は要素の差分の行だけで、`@@ {本文のファイルのパス}` の行を持たない。`version` は要素の値と本文のファイルの内容の両方から求めた値で、`search_docs` の `version` と同じ
     test: test_normal_when_existing_body_file_adopted
   - name: 異常系（既にあるファイルを本文のファイルにできない・ValidationFailedError）
-    summary: 配信元のいずれかの文書のファイルか配信元の文書でないファイルを指す操作と、`@body` を渡して既にあるファイルを指す `create` を断り、直し方に取れる方法を示す
+    summary: 使用中か対象外のファイルを指す操作を断り、取れる方法を示す
     setup:
       - name: Mock
         description: なし
       - name: 本文のファイルを持つ行
-        description: '正常系（既にある本文のファイルを指す文書を作る）と同じ行 `notes` と、文書の種類の行（`docs/*.yaml`）の文書 1（`docs/doc-1.yaml`）。配信元の設定に、どの行も指さない `generators[]` の行 `generate`（`run: [python3, scripts/generate.py]`）と、`paths: [drafts/*.yaml]`・`exclude: [drafts/skip.yaml]` の文書の種類の行 `drafts` を加え、`scripts/generate.py`・`drafts/skip.yaml` を配置する'
+        description: '行 `notes`・文書 1・生成の行・`exclude` を持つ行 `drafts` と、そのファイルを持つ sample'
         notes: '`notes/n6.md` は、どの要素も指さないファイル'
       - name: 入力
-        description: '`create`（`data: {id: n10, path: n1.md}`）、`create`（`data: {id: n11, path: index.yaml}`）、`create`（`data: {id: n12, path: ../docs/doc-1.yaml}`）、`create`（`data: {id: n13, path: n6.md, @body: 本文}`）、`create`（`data: {id: n14, path: ../project-index.yaml}`）、`create`（`data: {id: n15, path: ../scripts/generate.py}`）、`create`（`data: {id: n16, path: ../drafts/skip.yaml}`）、`create`（`data: {id: n17, path: ../schemas/notes.schema.yaml}`）を 1 件ずつ呼ぶ'
+        description: '使用中の本文・管理用の YAML・文書・設定・スクリプト・スキーマを指す `create` を 1 件ずつ呼ぶ'
     flow: |-
       <!-- map: {"title": "異常系（既にあるファイルを本文のファイルにできない・ValidationFailedError）"} -->
 
@@ -2373,23 +2428,27 @@ flows:
       <!-- /map -->
     expected:
       - 8 回とも `ValidationFailedError` で、添字 0 の違反の `path` が `body_file` の列 `path`
-      - 1〜3 回目の決まりは、指すファイルがどの文書のファイルか（1 回目は文書の ID `n1`、3 回目は文書の ID `doc-1`、2 回目は行の ID `notes` と管理用の YAML であること）を示し、直し方は配信元の文書のファイル・設定・スクリプト・除外したファイル・スキーマのどれでもないパスを指定すること
+      - |-
+        1〜3 回目の決まりは、指すファイルがどの文書のファイルか（1 回目は文書の ID `n1`、3 回目は文書の ID `doc-1`、2 回目は行の ID `notes` と管理用の YAML であること）を示し、
+        直し方は配信元の文書のファイル・設定・スクリプト・除外したファイル・スキーマのどれでもないパスを指定すること
       - 4 回目の決まりは指すファイルが既にあることで、直し方は既にあるファイルを本文のファイルにするなら `@body` を除くこと、`@body` を書くなら新規のファイルのパスにすること
       - どのファイルも変わらない
-      - 5〜8 回目の決まりは、指すファイルが配信元の文書でないどの種類のファイルか（5 回目は配信元の設定であること、6 回目はスクリプトの行の場所 `generators[generate]`、7 回目は行の ID `drafts` と除外したファイルであること、8 回目はスキーマの行の場所 `documents[notes].schema`）を示し、直し方は 1〜3 回目と同じ
+      - |-
+        5〜8 回目の決まりは、指すファイルが配信元の文書でないどの種類のファイルか（5 回目は配信元の設定であること、6 回目はスクリプトの行の場所 `generators[generate]`、
+        7 回目は行の ID `drafts` と除外したファイルであること、8 回目はスキーマの行の場所 `documents[notes].schema`）を示し、直し方は 1〜3 回目と同じ
     test: test_error_when_existing_body_file_not_adoptable
   - name: 正常系（参照の型の項目のパスで要素へキーを追加する）
-    summary: '`set` のキーに `#` で始まる参照の型の項目のパスを渡し、`x-key` の値で指した配列の要素に今は無いキーを追加する・あるキーの値を置き換える。解決できないパスと、`#` で始まらず要素の選び方を含むキーを断る'
+    summary: '`#` で始まる項目のパスの `set` で、配列の要素にキーを追加するか、値を置き換える'
     setup:
       - name: Mock
         description: なし
       - name: 種類のスキーマ
-        description: 'sample の種類のスキーマが `models`（`x-key: name` の配列。要素は `name`・文字列の配列 `properties`・文字列 `label`・オブジェクト `meta` を持つ）と、`x-key` を持たない配列 `steps`（要素は `name`・`body`）と、値が文字列の辞書 `notes` を定める'
+        description: '`x-key` を持つ配列 `models`・持たない配列 `steps`・辞書 `notes` を持つ sample のスキーマ'
       - name: 文書 1
-        description: '`models` が `{name: Row, properties: [a], meta: {x: 1}}`・`{name: Col, properties: [b]}`。`steps` は 1 要素。`notes` はキー `main` だけを持つ'
+        description: '`models` は Row と Col の 2 要素、`steps` は 1 要素、`notes` はキー `main` のみ'
       - name: 入力
-        description: '1 回目は `set: {"#models[Col].label": l}`。2 回目は `set: {"#models[Col].label": m}`。3 回目は `set: {"#models[Row].meta": {y: 2}}`。4 回目は `set: {"models[Col].label": n}`。5 回目は `set: {"#models[Zzz].label": n}`。6 回目は `set: {"#steps[a].body": n}`。7 回目は `set: {"#models[Col#2].label": n}`。8 回目は `set: {"#models[Col].other.label": n}`。9 回目は `set: {"#notes[a.b]": v}`'
-        notes: 4 回目は `#` で始まらず要素の選び方を含むキー。5 回目は無い要素、6 回目は `x-key` の無い配列、7 回目は無い順番、8 回目は途中の無いキー。9 回目は最後の区切りが辞書の項目の `[{キー}]` で、`.` を含む今は無いキー
+        description: '`set` のパスで、追加・置き換え・解決できない指定・辞書のキーを変えて 9 回呼ぶ'
+        notes: 4〜8 回目は断られるパス。9 回目は `.` を含む、まだ無い辞書のキー
     flow: |-
       <!-- map: {"title": "正常系（参照の型の項目のパスで要素へキーを追加する）"} -->
 
@@ -2423,12 +2482,18 @@ flows:
       - '1 回目の後、Col の要素に `label: l` が追加され、ファイルで変わった行は `label` の 1 行だけ。Row の要素は変わらない'
       - 2 回目の後、Col の `label` が `m`
       - '3 回目の後、Row の `meta` が `{x: 1, y: 2}`'
-      - 4 回目は `InvalidArgumentError` で、違反の `path` が `operations[0].set.models[Col].label`、`rule` が `#` で始めて `x-key` の値で要素を指す書き方を案内する。文書 1 を書き換えない
-      - 5・6・7・8 回目は `InvalidArgumentError` で、違反の `path` が `operations[0].set.{キー}` で、それぞれ無い要素・`x-key` の無い配列・`name` が `Col` の要素が 1 つしか無いこと・`models[1]` にキー `other` が無いことを返却する。文書 1 を書き換えない
+      - |-
+        4 回目は `InvalidArgumentError` で、
+        違反の `path` が `operations[0].set.models[Col].label`、`rule` が `#` で始めて `x-key` の値で要素を指す書き方を案内する。
+        文書 1 を書き換えない。
+      - |-
+        5・6・7・8 回目は `InvalidArgumentError` で、違反の `path` が `operations[0].set.{キー}` で、
+        それぞれ無い要素・`x-key` の無い配列・`name` が `Col` の要素が 1 つしか無いこと・`models[1]` にキー `other` が無いことを返却する。
+        文書 1 を書き換えない。
       - 9 回目の後、`notes` にキー `a.b` が値 `v` で追加され（`a` の下の `b` にはしない）、キー `main` は変わらない
     test: test_normal_when_set_ref_path
   - name: 正常系（何もしなかった操作を返却する）
-    summary: '`#` で始まらない `unset` の要素・`remove_from` のキーが無い項目や無い要素を指すときは何もせず、`results[].skipped` に返却する。`.` を含む辞書のキーは `#` で始まる参照の型の項目のパスで削除する'
+    summary: '`#` で始まらないパスが無い項目を指す場合は何もせず、`results[].skipped` に返却する'
     setup:
       - name: Mock
         description: なし
@@ -2437,8 +2502,8 @@ flows:
       - name: 文書 1
         description: '`notes` が `{"mcp/server.py の補足": 補足}`、`labels` が `[a]`'
       - name: 入力
-        description: '1 回目は `unset: ["notes.mcp/server.py の補足", "notes.nonexistent"]` と `remove_from: {labels: [a, z], missing: [x]}`。2 回目は `unset: ["#notes[mcp/server.py の補足]"]`'
-        notes: 1 回目の `unset` の 1 つ目の要素は `.` で区切って `notes` → `mcp/server` → `py の補足` と解釈するため、項目が無い。`missing` は文書に無い項目
+        description: '1 回目は無い項目の `unset` と `remove_from`、2 回目は `#` で始まるパスの `unset`'
+        notes: 1 回目の `.` を含むキーは区切りとして解釈されるため、項目が無い
     flow: |-
       <!-- map: {"title": "正常系（何もしなかった操作を返却する）"} -->
 
@@ -2460,7 +2525,10 @@ flows:
 
       <!-- /map -->
     expected:
-      - 1 回目の後、文書 1 の `labels` が `[]` で、`notes` は変わらない。`results[0].status` が `updated` で、`results[0].skipped` が `unset.notes.mcp/server.py の補足`・`unset.notes.nonexistent`（項目がありません）、`remove_from.labels`（z の要素がありません）、`remove_from.missing`（項目がありません）の 4 行
+      - |-
+        1 回目の後、文書 1 の `labels` が `[]` で、`notes` は変わらない。
+        `results[0].status` が `updated` で、`results[0].skipped` が `unset.notes.mcp/server.py の補足`・
+        `unset.notes.nonexistent`（項目がありません）、`remove_from.labels`（z の要素がありません）、`remove_from.missing`（項目がありません）の 4 行。
       - 2 回目の後、文書 1 の `notes` にキー `mcp/server.py の補足` が無く、`results[0].skipped` を返却しない
     test: test_normal_when_operation_skipped
   - name: 異常系（SQLite の表の行の種類へ書き込む・ReadOnlyKindError）
@@ -2472,7 +2540,7 @@ flows:
         description: 文書の検索の正常系（SQLite の表の行）と同じ `data/notes.db` と行 `notes_db` を持つ sample
         notes: '`worktree` にワークツリー x を指定する'
       - name: 操作
-        description: 'ワークツリー x の YAML の文書 1 の検査に合格する update・`n1` の update・`kind: notes_db` の create の 3 件'
+        description: '合格する文書 1 の update・`n1` の update・`kind: notes_db` の create の 3 件'
     flow: |-
       <!-- map: {"title": "異常系（SQLite の表の行の種類へ書き込む・ReadOnlyKindError）"} -->
 
@@ -2490,7 +2558,10 @@ flows:
     expected:
       - '`isError: true` で、`operations[1]` と `operations[2]` の位置と、種類 `notes_db` が SQLite の表の行で読み取り専用であることを返却する'
       - 文書 1 のファイルも `data/notes.db` も変わらない
-      - '`atomic: false` では、正常系（一部だけ書く）と同じく文書 1 を書き込んで `applied: true`・`results[0].status: updated` を返却し、`results[1]`・`results[2]` を `status: failed` と `ReadOnlyKindError` の理由で返却する。`data/notes.db` は変わらない'
+      - |-
+        `atomic: false` では、正常系（一部だけ書く）と同じく文書 1 を書き込んで `applied: true`・`results[0].status: updated` を返却し、
+        `results[1]`・`results[2]` を `status: failed` と `ReadOnlyKindError` の理由で返却する。
+        `data/notes.db` は変わらない。
       - '`replace_text` の `filter` が種類 `notes_db` の文書に該当しても、その文書は置換の対象にしない'
     test: test_error_when_sqlite_kind_written
   - name: 正常系（本文の直コミットを断る種類のメタデータだけを直コミットする）
@@ -2499,7 +2570,7 @@ flows:
       - name: Mock
         description: なし
       - name: 直コミットの配信元
-        description: '正常系（直コミットする）の sample に、管理用の YAML `files.yml` を `records: files`・`body_file: path` で指す種類 `files` を加え、`develop` に `path` が `guide.md` の行と本文のファイル `guide.md` をコミット済みのもの'
+        description: '種類 `files` を加え、`develop` に `guide.md` の行と本文をコミット済みの sample'
         notes: '`direct_commit.kinds` は `[note, {id: files, body: false}]`'
       - name: 入力
         description: '`guide.md` の行の `update`（`set` に `description` と `tags`）と `commit`'
@@ -2532,7 +2603,7 @@ flows:
       - name: 直コミットの配信元
         description: 正常系（本文の直コミットを断る種類のメタデータだけを直コミットする）と同じ。`guide.md` の本文は種類 `note` の文書 1 へのリンクを持つ
       - name: 入力
-        description: '1 回目は `guide.md` の行の `update`（`set` に `@body`）、2 回目は `text_edits` の `field: @body`、3 回目は `new_path` を付けた `guide.md` の行の `rename`、4 回目は文書 1 の `rename`（`new_id`）、5 回目は `fields` を省いて `guide.md` の本文の語を置換する `replace_text`。どれも `commit` を付ける'
+        description: '本文を変える操作（`@body`・`text_edits`・`rename`・`replace_text`）を `commit` 付きで呼ぶ'
     flow: |-
       <!-- map: {"title": "異常系（本文の直コミットを断る種類の本文が変わる・ValidationFailedError）"} -->
 
@@ -2560,7 +2631,8 @@ flows:
         description: sample の種類の `generators[]` に、4 秒待ってから終了するスクリプトを配置する
         notes: 生成は、書き込みの期限を過ぎても文書の MCP の応答の上限まで排他を握ったまま動く
       - name: 入力
-        description: 呼び出し A はワークツリー x の文書 1 の `update` 1 件。呼び出し B は、A が文書 1 を書き込んだ後（生成のスクリプトの実行中）に送信する、ワークツリー x の文書 2 の `update` 1 件
+        description: 呼び出し A はワークツリー x の文書 1 の `update` 1 件
+        notes: 呼び出し B は、A が文書 1 を書き込んだ後（生成のスクリプトの実行中）に送信する、ワークツリー x の文書 2 の `update` 1 件
     flow: |-
       <!-- map: {"title": "異常系（同じ配信元の排他を書き込みの期限までに握れない・WriteDeadlineExceededError）"} -->
 
@@ -2584,20 +2656,22 @@ flows:
 
       <!-- /map -->
     expected:
-      - 'B は `isError: true` で、`WriteDeadlineExceededError`、書き込みの期限（2 秒・設定のキー `timeouts.docs_mcp_write_deadline_sec`）を超えたことと、ファイルを書き換えていないことを返却する'
+      - |-
+        B は `isError: true` で、`WriteDeadlineExceededError`、
+        書き込みの期限（2 秒・設定のキー `timeouts.docs_mcp_write_deadline_sec`）を超えたことと、ファイルを書き換えていないことを返却する
       - B の応答は、B を送信してから 3 秒の内に返却される（A の生成の 4 秒を待たない）
       - 'A は `applied: true` を返却し、ワークツリー x の文書 1 は書き換わる'
       - A の応答を待った後も、ワークツリー x の文書 2 は書き換わらない
     test: test_error_when_source_lock_wait_exceeds_deadline
   - name: 異常系（同じ配信元の排他を待つ書き込みが実行スロットの本数を超える・WriteDeadlineExceededError）
-    summary: 同じ配信元の排他を待つ書き込みが文書の MCP の実行スロットの本数を超えても、ほかの配信元への書き込みと検索は実行スロットを待たずに返却し、排他を待つ書き込みは期限で時間切れを返却する
+    summary: 1 つの配信元の排他待ちが実行スロットの本数を超えても、ほかの配信元の処理は待たない
     setup:
       - name: Mock
         description: なし。端末の設定の `timeouts.docs_mcp_write_deadline_sec` を 2 にする
       - name: 遅い生成のスクリプト
         description: sample の種類の `generators[]` に、4 秒待ってから終了するスクリプトを配置する。sample2 の配信元には配置しない
       - name: 入力
-        description: 呼び出し A は sample のワークツリー x の文書 1 の `update` 1 件。A が文書 1 を書き込んだ後（生成のスクリプトの実行中）に、sample のワークツリー x への `update` を文書の MCP の実行スロットの本数 + 1 件（呼び出しの群 W）、続けて sample2 への `update` 1 件（呼び出し C）と `search_docs` 1 件（呼び出し D）を並べて送信する
+        description: A の生成の間に、sample への `update`（W）・sample2 への `update`（C）と検索（D）を送信する
         notes: 実行スロットの本数は非機能要件の文書の MCP の実行スロットの本数を実行環境で求めた値
     flow: |-
       <!-- map: {"title": "異常系（同じ配信元の排他を待つ書き込みが実行スロットの本数を超える・WriteDeadlineExceededError）"} -->
@@ -2634,10 +2708,10 @@ flows:
       - name: Mock
         description: なし
       - name: フォルダの階層に glob を持つ種類
-        description: sample に、`paths` が `chars/*/*.yaml`・`exclude` が `chars/*/definition.yaml` の種類 `asset` と、`paths` が `chars/*/definition.yaml` の種類 `definition` を追加したもの
-        notes: どちらも `records` を持たない。`definition` のスキーマは `properties` に ID の列（`id`）を持たない。`chars/c1/` は無い
+        description: '`chars/` の下の種類 `asset` と、`definition.yaml` のみの種類 `definition` を追加する'
+        notes: どちらも `records` を持たない。`definition` は ID の列を持たない。`chars/c1/` は無い
       - name: 入力
-        description: '1 回目は `create`・`kind: asset`・`new_path: chars/c1/a1.yaml`・`data`。2 回目は `create`・`kind: definition`・`new_path: chars/c1/definition.yaml`・`id` を持たない `data`（操作の `id` を省く）。3 回目は `new_path` を省いた `kind: asset` の `create`。4 回目は `kind: asset` の `create` に `commit` を付ける（`new_path: chars/c2/a2.yaml`、`data` の ID は 1 回目と別の `a2`）'
+        description: '`new_path` を持つ `create` 2 件・`new_path` の無い `create`・`commit` 付きの 4 回'
         notes: 4 回目は、`asset` を `direct_commit.kinds` に持つ配信元で呼ぶ
     flow: |-
       <!-- map: {"title": "正常系（パスを指定して文書を作る）"} -->
@@ -2661,13 +2735,17 @@ flows:
 
       <!-- /map -->
     expected:
-      - 1 回目・2 回目とも `status` が `created` で、ワークツリー x に `chars/c1/a1.yaml`・`chars/c1/definition.yaml` ができ、それぞれ種類 `asset`・`definition` の文書になる
-      - 1 回目・4 回目の文書の ID は `data` の ID（`ids.format` があれば作った ID）で、`new_path` のファイル名は ID と一致しなくてよい。2 回目の文書の ID は正規化した `new_path`（`chars/c1/definition.yaml`）で、作成した YAML は `id` のキーを持たず、次の `search_docs` も同じ ID を返却する
+      - |-
+        1 回目・2 回目とも `status` が `created` で、ワークツリー x に `chars/c1/a1.yaml`・`chars/c1/definition.yaml` ができ、
+        それぞれ種類 `asset`・`definition` の文書になる
+      - |-
+        1 回目・4 回目の文書の ID は `data` の ID（`ids.format` があれば作った ID）で、`new_path` のファイル名は ID と一致しなくてよい。
+        2 回目の文書の ID は正規化した `new_path`（`chars/c1/definition.yaml`）で、作成した YAML は `id` のキーを持たず、次の `search_docs` も同じ ID を返却する。
       - 3 回目は今と同じく、違反の `path` が `operations[0].kind` の配置先を決められない `InvalidArgumentError`
       - 4 回目はコミットするブランチのワークツリーの `chars/c2/a2.yaml` に作成してコミットし、リモートへプッシュする
     test: test_normal_when_create_with_new_path
   - name: 異常系（作成のパスが配置先に該当しない・InvalidArgumentError）
-    summary: 種類の行の `paths` に該当しない・`exclude[]` に該当する・既にあるファイル・配信元の外を指す `create` の `new_path` を断る
+    summary: 種類の範囲外・既存のファイル・配信元の外を指す `create` の `new_path` を断る
     setup:
       - name: Mock
         description: なし
@@ -2675,7 +2753,7 @@ flows:
         description: 正常系（パスを指定して文書を作る）と同じ種類 `asset`・`definition`
         notes: ワークツリー x に `chars/c1/a1.yaml` が既にある
       - name: 入力
-        description: '`kind: asset` の `create` を、`new_path` を `other/a2.yaml`・`chars/c1/definition.yaml`・`chars/c1/a1.yaml`・`../outside/a2.yaml`・`/tmp/a2.yaml` に変えて 1 件ずつ呼ぶ'
+        description: '`new_path` を、断られる 5 種類のパスに変えて 1 件ずつ呼ぶ'
     flow: |-
       <!-- map: {"title": "異常系（作成のパスが配置先に該当しない・InvalidArgumentError）"} -->
 
@@ -2698,12 +2776,14 @@ flows:
 
       <!-- /map -->
     expected:
-      - '5 回とも `isError: true` の `InvalidArgumentError` で、違反の `path` が `operations[0].new_path`、決まりに指定した `new_path`（正規化した値）と断った理由が入る'
+      - |-
+        5 回とも `isError: true` の `InvalidArgumentError` で、
+        違反の `path` が `operations[0].new_path`、決まりに指定した `new_path`（正規化した値）と断った理由が入る
       - '`paths`・`exclude[]` の違反と既にあるファイルの違反の決まりは、`rename` の `new_path` の違反と同じ文言にする'
       - ワークツリー x のファイルは変わらず、既にある `chars/c1/a1.yaml` も上書きされない
     test: test_error_when_create_path_invalid
   - name: 異常系（改名後のパスが配信元の外を指す・InvalidArgumentError）
-    summary: '`paths` が `**` で始まる種類でも、配信元の外を指す 1 ファイル 1 文書の `rename` の `new_path` を `paths` の照合より先に断る'
+    summary: '`paths` が `**` で始まる種類でも、配信元の外を指す `rename` の `new_path` を断る'
     setup:
       - name: Mock
         description: なし
@@ -2711,7 +2791,7 @@ flows:
         description: '`paths` が `**/*.yaml` の種類 `anywhere` と、ワークツリー x の `anywhere/a1.yaml` の文書'
         notes: '`records` を持たない。配信元の外のテストの一時フォルダ t に `a1.yaml` は無い'
       - name: 入力
-        description: '`anywhere/a1.yaml` の文書の `rename` を、`new_path` を `../outside/a1.yaml`・`anywhere/../../outside/a1.yaml`・一時フォルダ t の下の `a1.yaml` の絶対パスに変えて 1 件ずつ呼ぶ'
+        description: '`new_path` を、配信元の外を指す相対パス 2 種類と絶対パスに変えて 1 件ずつ呼ぶ'
     flow: |-
       <!-- map: {"title": "異常系（改名後のパスが配信元の外を指す・InvalidArgumentError）"} -->
 
@@ -2730,7 +2810,9 @@ flows:
 
       <!-- /map -->
     expected:
-      - '3 回とも `isError: true` の `InvalidArgumentError` で、違反の `path` が `operations[0].new_path`、決まりが `new_path（{指定した new_path}）が配信元の外を指します`、直し方が `配信元の直下からのパスを指定してください`'
+      - |-
+        3 回とも `isError: true` の `InvalidArgumentError` で、
+        違反の `path` が `operations[0].new_path`、決まりが `new_path（{指定した new_path}）が配信元の外を指します`、直し方が `配信元の直下からのパスを指定してください`
       - '`anywhere/a1.yaml` は変わらず、配信元の外の `outside/a1.yaml`・一時フォルダ t の `a1.yaml` も作成されない'
     test: test_error_when_rename_path_outside_source
   - name: 正常系（変更していない項目のフロー形式を保つ）
@@ -2739,7 +2821,7 @@ flows:
       - name: Mock
         description: なし
       - name: フロー形式を持つ文書
-        description: 'ワークツリー x の文書 1 が、`,` を含む二重引用符の値と引用符なしの値を持つフロー形式のマッピングの配列（`items: [{title: 導入, note: "2,000 円"}]`）と、フロー形式のマッピングだけを要素に持つ配列（`parts: [{title: 導入}]`）と、引用符なしの値（`weight: 1`）を持つ'
+        description: '引用符の有無が異なる値を持つフロー形式の配列 `items`・`parts` を持つ文書 1'
       - name: 入力
         description: '`update`（`id`: 文書 1・`set: {weight: 2}`）'
     flow: |-
@@ -2768,9 +2850,10 @@ flows:
       - name: Mock
         description: なし
       - name: 分かれたキーを持つ文書
-        description: 'ワークツリー x の文書 1 が、`items: [{title: 導入, note: 母が 2,000 万円を失った}]`（`note: 母が 2` と値の無いエントリ `000 万円を失った` に読まれる）と、引用符なしの値（`weight: 1`）を持つ'
+        description: '引用符の無い `,` で、値の無いエントリに分かれるフロー形式の配列を持つ文書 1'
       - name: 入力
-        description: '2 件。0 番目は文書 2 の通る `update`、1 番目は文書 1 の `update`（`set: {weight: 2}`）。`atomic` は既定（`true`）'
+        description: '2 件。0 番目は文書 2 の通る `update`、1 番目は文書 1 の `update`（`set: {weight: 2}`）'
+        notes: '`atomic` は既定（`true`）'
     flow: |-
       <!-- map: {"title": "異常系（フロー形式のマッピングに値の無いエントリがある・ValidationFailedError）"} -->
 
@@ -2786,9 +2869,13 @@ flows:
 
       <!-- /map -->
     expected:
-      - '`isError: true` で、添字 1 の違反として、パス `items[0].000 万円を失った`、決まり「フロー形式のマッピングの中で、引用符なしの文字列が `,` で分かれています」、直し方「直前のエントリの値を `,` の後ろまで含めて引用符で囲む」を返す'
+      - |-
+        `isError: true` で、添字 1 の違反として、
+        パス `items[0].000 万円を失った`、決まり「フロー形式のマッピングの中で、引用符なしの文字列が `,` で分かれています」、直し方「直前のエントリの値を `,` の後ろまで含めて引用符で囲む」を返す
       - 文書 1 も文書 2 も書き換わらない
-      - '続けて文書 1 の `items` を `[{title: 導入, note: "母が 2,000 万円を失った"}]` に直接編集してから同じ `update` をすると、書き込まれ、`results[0].status` が `updated` になる'
+      - |-
+        続けて文書 1 の `items` を `[{title: 導入, note: "母が 2,000 万円を失った"}]` に直接編集してから同じ `update` をすると、
+        書き込まれ、`results[0].status` が `updated` になる
     test: test_error_when_flow_mapping_entry_without_value
   - name: 異常系（同じマッピングの別のキーを変えても分かれたキーが残る・ValidationFailedError）
     summary: 分かれたキーを持つフロー形式のマッピングの別のキーを変えた書き込みも、元の文字列で見つけた分かれたキーが残るので何も書かない
@@ -2798,7 +2885,8 @@ flows:
       - name: 分かれたキーを持つ文書
         description: 'ワークツリー x の文書 1 が `items: [{title: 導入, note: 母が 2,000 万円を失った}]` を持つ'
       - name: 入力
-        description: '`update`（`id`: 文書 1・`set` の `items[0].note` に `母が 2,000 万円を失った`）。違反の直し方のとおり `note` の値だけを修正し、分かれたキー `000 万円を失った` は削除していない'
+        description: '`update`（`id`: 文書 1・`set` の `items[0].note` に `母が 2,000 万円を失った`）'
+        notes: 違反の直し方のとおり `note` の値だけを修正し、分かれたキー `000 万円を失った` は削除していない
     flow: |-
       <!-- map: {"title": "異常系（同じマッピングの別のキーを変えても分かれたキーが残る・ValidationFailedError）"} -->
 
@@ -2823,14 +2911,14 @@ flows:
       - name: Mock
         description: なし
       - name: ファイルを分けて要素を持つ種類
-        description: 'sample に、`paths` が `aspects/common.yaml`・`aspects/*.yaml`、`exclude` が `aspects/draft.yaml`、`records: items` の種類 `aspect` を追加し、ワークツリー x に `aspects/common.yaml`（要素 c1）と `aspects/req.yaml`（要素 r1）を配置したもの'
+        description: '2 つの管理用の YAML に要素を持つ種類 `aspect` を追加したワークツリー x'
         notes: '`body_file` を持たない'
       - name: 本文のファイルを持つ種類
         description: '`paths: [notes/index.yaml]`・`records: items`・`body_file: path` の種類 `notes`'
         notes: ワークツリー x に `notes/n7.md` は無い
       - name: 入力
-        description: '1 回目は `create`・`kind: aspect`・`new_path: aspects/req.yaml`・`data` r2。2 回目は `create`・`kind: notes`・`new_path: notes/index.yaml`・`data` n7（`path: n7.md` と `@body`）。3 回目は `new_path` を省いた `kind: aspect` の `create`（`data` c2）。4 回目は `kind: aspect`・`new_path: aspects/req.yaml`・`data` r3 の `create` に `commit` を付ける'
-        notes: 4 回目は、`aspect` を `direct_commit.kinds` に持ち、コミットするブランチに `aspects/req.yaml` を持つ配信元で呼ぶ
+        description: '`new_path` で要素の追加先を指定する `create`。3 回目は省き、4 回目は `commit` を付ける'
+        notes: 4 回目は、`aspect` の直コミットを許可し、追加先のファイルを持つ配信元で呼ぶ
     flow: |-
       <!-- map: {"title": "正常系（要素を追加する管理用の YAML を指定して文書を作る）"} -->
 
@@ -2853,21 +2941,23 @@ flows:
       <!-- /map -->
     expected:
       - 1 回目・2 回目・3 回目とも `status` が `created` で、`id` と `version` を返却する
-      - 1 回目の後、`aspects/req.yaml` の `items` が r1・r2 の順になり、`aspects/common.yaml` は変わらない。次の `search_docs` が r2 を種類 `aspect` の文書として返却する
+      - |-
+        1 回目の後、`aspects/req.yaml` の `items` が r1・r2 の順になり、`aspects/common.yaml` は変わらない。
+        次の `search_docs` が r2 を種類 `aspect` の文書として返却する。
       - 2 回目の後、`notes/index.yaml` の `items` の末尾に n7 が入り、`notes/n7.md` が `@body` の本文で作成される
       - 3 回目は今と同じく `aspects/common.yaml` の `items` の末尾へ c2 を追加する
       - 4 回目はコミットするブランチのワークツリーの `aspects/req.yaml` の末尾へ r3 を追加してコミットし、リモートへプッシュする
     test: test_normal_when_create_records_with_new_path
   - name: 異常系（要素を追加する管理用の YAML が配置先に該当しない・InvalidArgumentError）
-    summary: '`records` を持つ行の `create` で、種類の行の `paths` に該当しない・`exclude[]` に該当する・無いファイル・配信元の外を指す `new_path` を断る'
+    summary: '`records` の行の `create` で、範囲外・無いファイル・配信元の外を指す `new_path` を断る'
     setup:
       - name: Mock
         description: なし
       - name: ファイルを分けて要素を持つ種類
-        description: 正常系（要素を追加する管理用の YAML を指定して文書を作る）と同じ種類 `aspect` と、ワークツリー x の `aspects/common.yaml`・`aspects/req.yaml`
+        description: 種類 `aspect` と、ワークツリー x の 2 つの管理用の YAML
         notes: ワークツリー x に `aspects/draft.yaml`・`aspects/none.yaml` は無い
       - name: 入力
-        description: '`kind: aspect` の `create` を、`new_path` を `other/x.yaml`・`aspects/draft.yaml`・`aspects/none.yaml`・`../outside/x.yaml` に変えて 1 件ずつ呼ぶ'
+        description: '`new_path` を、断られる 4 種類のパスに変えて 1 件ずつ呼ぶ'
     flow: |-
       <!-- map: {"title": "異常系（要素を追加する管理用の YAML が配置先に該当しない・InvalidArgumentError）"} -->
 
@@ -2888,10 +2978,14 @@ flows:
 
       <!-- /map -->
     expected:
-      - '4 回とも `isError: true` の `InvalidArgumentError` で、違反の `path` が `operations[0].new_path`、決まりに指定した `new_path`（正規化した値）と断った理由が入る'
+      - |-
+        4 回とも `isError: true` の `InvalidArgumentError` で、
+        違反の `path` が `operations[0].new_path`、決まりに指定した `new_path`（正規化した値）と断った理由が入る
       - '`aspects/draft.yaml` は `exclude[]` に該当し無いファイルでもあるが、先に照合する `paths`・`exclude[]` の違反だけを返却する'
       - 無いファイルの違反の決まりは `new_path（aspects/none.yaml）がありません`
-      - ワークツリー x の `aspects/common.yaml`・`aspects/req.yaml` は変わらず、`aspects/draft.yaml`・`aspects/none.yaml`・配信元の外の `outside/x.yaml` は作成されない
+      - |-
+        ワークツリー x の `aspects/common.yaml`・`aspects/req.yaml` は変わらず、
+        `aspects/draft.yaml`・`aspects/none.yaml`・配信元の外の `outside/x.yaml` は作成されない
     test: test_error_when_create_records_path_invalid
   - name: 異常系（除外した行の種類・KindNotServedError）
     summary: 行に閉じる違反で除外した行の種類の `create` を、違反したキーのパスと理由を添えて断る
@@ -2899,7 +2993,7 @@ flows:
       - name: Mock
         description: なし
       - name: 配信元
-        description: '`documents[0]`（種類 `rules`）は正しいスキーマ、`documents[1]`（種類 `specs`）の `schema` は YAML として読み込めないファイルを指す partial'
+        description: '種類 `specs` の `schema` のみが、YAML として読み込めないファイルを指す partial'
       - name: 入力
         description: '`source: partial` で `kind: specs` の `create`'
     flow: |-
@@ -2932,7 +3026,7 @@ flows:
         description: なし
       - name: 入力
         description: 文書 1 の `replace` に `expected_version` と `content`
-        notes: '`content` は文書 1 の全項目を持ち、引用符の無い日付（`last_reviewed: 2026-11-03`）・行末のコメント・単一引用符の値・今のファイルと違うキーの順を含む'
+        notes: '`content` は全項目を持ち、引用符の無い日付・コメント・異なるキーの順を含む'
     flow: |-
       <!-- map: {"title": "正常系（YAML の本文の文字列で置き換える）"} -->
 
@@ -2981,12 +3075,12 @@ flows:
       - 文書 1 のファイルは変わらない
     test: test_error_when_replace_content_unparseable
   - name: 異常系（本文の文字列を指定できない操作・InvalidArgumentError）
-    summary: '`content` を受けない組み合わせと文書を断る（`replace` でない操作の `content` は、ほかの持てないキーと同じくツールの引数の検証が断る）'
+    summary: '`content` を受け付けない組み合わせと文書を断る'
     setup:
       - name: Mock
         description: なし
       - name: 入力
-        description: 1 回目は文書 1 の `replace` に `data` と `content`。2 回目は文書 1 の `replace` に `data` も `content` も無い。3 回目は文書 1 の `update` に `content`。4 回目は `records` の行の要素の文書 4 の `replace` に `content`
+        description: '`data` と併用・両方なし・`update` での指定・`records` の要素での指定の 4 回'
         notes: 1 件ずつ送信する
     flow: |-
       <!-- map: {"title": "異常系（本文の文字列を指定できない操作・InvalidArgumentError）"} -->
@@ -3002,18 +3096,22 @@ flows:
 
       <!-- /map -->
     expected:
-      - '1・2・4 回目は `isError: true` の `InvalidArgumentError` で、添字 0 と受けない理由を返却する。3 回目は `isError: true` で、ツールの引数の検証が `update` の `content` を持てないキーとして返却する'
+      - |-
+        1・2・4 回目は `isError: true` の `InvalidArgumentError` で、添字 0 と受けない理由を返却する。
+        3 回目は `isError: true` で、ツールの引数の検証が `update` の `content` を持てないキーとして返却する。
       - 文書 1 と文書 4 のファイルは変わらない
     test: test_error_when_replace_content_invalid_argument
   - name: 正常系（まとめての入力の検査）
-    summary: '`input: documents` の `validators[]` の行を、1 回の呼び出しで検査する全ての文書をまとめて 1 回だけ起動し、`input` を省いた行は今と同じく文書ごとに起動する'
+    summary: '`input: documents` の検査は、1 回の呼び出しの全ての文書をまとめて 1 回だけ起動する'
     setup:
       - name: Mock
         description: なし
       - name: まとめての入力の検査
-        description: 'sample の種類の `validators[]` に、`input: documents` の行 `batch` を配置する。スクリプトは起動するたびに一時のファイルへ標準入力の配列の要素の数を 1 行追記し、`[]` を出して終了する'
+        description: 'sample の種類の `validators[]` に、`input: documents` の行 `batch` を配置する'
+        notes: スクリプトは起動するたびに一時のファイルへ標準入力の配列の要素の数を 1 行追記し、`[]` を出して終了する
       - name: 1 件ずつの検査
-        description: 同じ種類の `validators[]` に、`input` を省いた行 `single` を配置する。スクリプトは起動するたびに別の一時のファイルへ 1 行追記し、`[]` を出して終了する
+        description: 同じ種類の `validators[]` に、`input` を省いた行 `single` を配置する
+        notes: スクリプトは起動するたびに別の一時のファイルへ 1 行追記し、`[]` を出して終了する
       - name: 入力
         description: ワークツリー x の文書 1・文書 2・文書 3 の `update` 3 件
     flow: |-
@@ -3048,7 +3146,8 @@ flows:
       - name: Mock
         description: なし
       - name: 1 件ずつの検査
-        description: sample の種類の `validators[]` に、`input` を省いた行 `single` を配置する。スクリプトは起動した時刻と終了する時刻を文書ごとの一時のファイルへ記録し、その間に 1 秒待って `[]` を出す
+        description: sample の種類の `validators[]` に、`input` を省いた行 `single` を配置する
+        notes: スクリプトは起動した時刻と終了する時刻を文書ごとの一時のファイルへ記録し、その間に 1 秒待って `[]` を出す
       - name: 入力
         description: ワークツリー x に、決定値の 2 倍の数の文書を作成する `create`
     flow: |-
@@ -3081,7 +3180,8 @@ flows:
     summary: 制限時間を超えた値と、その後に起動していない値は点検できなかったキーにし、並べて起動していた値は点検の結果を使用する
     setup:
       - name: Mock
-        description: '`PATH` の mdmark を、値が `止まる` の場合は終了せず、ほかの値では 4 秒待って `ずれ 0 件` を出すスクリプトに差し替える。端末の設定の `timeouts.script_sec` を 6 にする'
+        description: '`PATH` の mdmark を、値が `止まる` の場合は終了せず、ほかの値では 4 秒待って `ずれ 0 件` を出すスクリプトに差し替える'
+        notes: 端末の設定の `timeouts.script_sec` を 6 にする
       - name: Markdown のキーを持つ種類
         description: 異常系（Markdown の値に mdmark の警告がある・ValidationFailedError）と同じ sample の種類
       - name: 入力
@@ -3118,7 +3218,7 @@ flows:
       - name: Mock
         description: なし
       - name: まとめての入力の検査
-        description: 'sample の種類の `validators[]` に、`input: documents` の行 `batch` を配置する。スクリプトは標準入力の配列のうち `body` の `name` が `NG` の要素ごとに `{index: {要素の位置}, path: name, rule: NG は使用できない}` を出す'
+        description: '`name` が `NG` の要素ごとに違反を出す、`input: documents` の行 `batch` を配置する'
       - name: 入力
         description: ワークツリー x の `update` 3 件で、添字 1 の操作だけが文書 2 の `name` を `NG` に `set` する
         notes: '`atomic` は 1 回目が既定（`true`）、2 回目が `false`'
@@ -3150,9 +3250,9 @@ flows:
       - name: Mock
         description: なし
       - name: 1 件ずつの検査
-        description: sample の種類の `validators[]` に、`input` を省いた行 `single` を配置する。スクリプトは `name` が `遅い NG` の文書では 1 秒待ってから、`速い NG` の文書では待たずに違反を 1 件出し、ほかの文書では `[]` を出す
+        description: '`遅い NG` は 1 秒待って、`速い NG` は待たずに違反を出す行 `single`（`input` なし）を配置する'
       - name: 入力
-        description: 'ワークツリー x の `update` 3 件で、添字 0 は `name` を `遅い NG`、添字 1 は `速い NG`、添字 2 は違反の無い値に `set` する。1 回目は `atomic: true`、2 回目は `atomic: false`'
+        description: '`遅い NG`・`速い NG`・違反なしの `update` 3 件を、`atomic` の真偽で 2 回呼ぶ'
     flow: |-
       <!-- map: {"title": "異常系（並べて起動した検査の違反・ValidationFailedError）"} -->
 
@@ -3187,9 +3287,10 @@ flows:
       - name: Mock
         description: なし
       - name: 1 件ずつの検査
-        description: sample の種類の `validators[]` に、`input` を省いた行 `single` を配置する。スクリプトは `description` が `NG` の文書で違反を 1 件出す
+        description: sample の種類の `validators[]` に、`input` を省いた行 `single` を配置する
+        notes: スクリプトは `description` が `NG` の文書で違反を 1 件出す
       - name: 入力
-        description: 'ワークツリー x の文書 1 への `update` 3 件で、添字 0 は `description` を `NG`、添字 1 は `name` を新規の値、添字 2 は `description` を違反の無い値に `set` する。1 回目は `atomic: true`、2 回目は `atomic: false`'
+        description: '文書 1 への `update` 3 件（添字 0 のみ `NG`）を、`atomic` の真偽で 2 回呼ぶ'
         notes: '`expected_version` は書き換える項目の辞書で指定する。添字 2 の `description` の値は呼び出しの前のもの'
     flow: |-
       <!-- map: {"title": "異常系（同じ文書を書き換える先の操作が検査に合格しない・ValidationFailedError）"} -->
@@ -3226,7 +3327,8 @@ flows:
       - name: Mock
         description: なし。端末の設定の `timeouts.docs_mcp_write_deadline_sec` を 3 にする
       - name: 1 件ずつの検査
-        description: sample の種類の `validators[]` に、`input` を省いた行 `single` を配置する。スクリプトは起動と終了を文書ごとの一時のファイルへ記録し、その間に 10 秒待つ
+        description: sample の種類の `validators[]` に、`input` を省いた行 `single` を配置する
+        notes: スクリプトは起動と終了を文書ごとの一時のファイルへ記録し、その間に 10 秒待つ
       - name: 入力
         description: ワークツリー x に、決定値の 2 倍の数の文書を作成する `create`
     flow: |-
@@ -3257,10 +3359,10 @@ flows:
       - name: Mock
         description: なし
       - name: 参照と同じ階層にキーを持つスキーマ
-        description: 'sample の種類のスキーマが、最上位に `$ref: common.schema.yaml#/$defs/note`（同じフォルダの別のファイル）と `properties: {type: {const: effect}}` を並べて持つ。`common.schema.yaml` の `$defs.note` は、文書が持つ全てのキーの `properties` と `additionalProperties: false` を持ち、`type` は文字列、`uses` は `x-key: name` の配列'
+        description: '`$ref` と `properties` を最上位に並べたスキーマ。参照先は `x-key` の配列 `uses` を持つ'
         notes: '文書 1 は `type: effect` と `uses` の要素を持ち、スキーマに合う'
       - name: 入力
-        description: '`worktree` にワークツリー x のパス、文書 1 の `update`（`expected_version` と、参照先で定義した配列の要素を指す `#uses[a].body` の `text_edits` 1 件）と、スキーマに合う文書の `create` 1 件'
+        description: '`#uses[a].body` の `text_edits` を持つ `update` と、合格する `create` の 2 件'
     flow: |-
       <!-- map: {"title": "正常系（$ref と同じ階層のキー）"} -->
 
@@ -3309,12 +3411,12 @@ flows:
       - ワークツリー x の文書 1 は書き換わらない
     test: test_error_when_ref_sibling_keyword_violated
   - name: 正常系（ID のキーを持たない要素を追加する）
-    summary: 要素のスキーマが ID の列を持たない `records` の種類の `create` で、`data` に ID を加えずに追加し、読み込みと同じ ID を返却する
+    summary: ID の列を持たない要素を `create` で追加し、読み込みと同じ ID を返却する
     setup:
       - name: Mock
         description: なし
       - name: ID の列を持たない要素の種類
-        description: 'sample に、`paths` が `rules.yaml`・`rules/*.yaml`、`records: rules` の種類 `rule_entry` を追加し、ワークツリー x に `rules.yaml`（要素 1 件）と `rules/extra.yaml`（要素 0 件）を配置したもの'
+        description: '種類 `rule_entry` と、要素 1 件の `rules.yaml`・0 件の `rules/extra.yaml` を持つ sample'
         notes: '要素のスキーマは `id` を定めず、`additionalProperties: false` を持つ'
       - name: ID の列を持たず、本文のファイルを持つ要素の種類
         description: '`paths: [memo/files.yaml]`・`records: files`・`body_file: path` の種類 `memo_file`'
@@ -3322,8 +3424,8 @@ flows:
       - name: ID の形式
         description: '`ids.format`（`{kind}-{slug}`）を持つ配信元と、持たない配信元の両方で同じ呼び出しを実行する'
       - name: 入力
-        description: '1 回目は `kind: rule_entry` の `create` を 2 件（`new_path` を省く）。2 回目は `kind: rule_entry`・`new_path: rules/extra.yaml` の `create`。3 回目は `kind: memo_file` の `create`（`data` は `path: m1.md` と `@body`）。4 回目は `kind: rule_entry` の `create` に `commit` を付ける。どれも操作の `id` と `data` の `id` を省く'
-        notes: 4 回目は、`rule_entry` を `direct_commit.kinds` に持ち、コミットするブランチに `rules.yaml`（要素 1 件）を持つ配信元で呼ぶ
+        description: 'ID を省いた `create` を、`new_path` の有無・本文の有無・`commit` 付きで 4 回呼ぶ'
+        notes: 4 回目は、`rule_entry` の直コミットを許可し、`rules.yaml` を持つ配信元で呼ぶ
     flow: |-
       <!-- map: {"title": "正常系（ID のキーを持たない要素を追加する）"} -->
 
@@ -3384,13 +3486,13 @@ flows:
       - name: Mock
         description: なし
       - name: ID の列を持たない要素の種類
-        description: 正常系（ID のキーを持たない要素を追加する）と同じ種類 `rule_entry` と、ワークツリー x の `rules.yaml`（要素 1 件とコメントの行）
+        description: 種類 `rule_entry` と、要素 1 件とコメントの行を持つ `rules.yaml`
       - name: ID の列を持たず、本文のファイルを持つ要素の種類
         description: 正常系（ID のキーを持たない要素を追加する）と同じ種類 `memo_file` と、ワークツリー x の `memo/files.yaml`（要素 0 件）
       - name: まとめての入力の検査
         description: '種類 `memo_file` の `validators[]` に、`input: documents` で、本文が `NG` の文書を違反にする行を配置する'
       - name: 入力
-        description: 'どちらも `atomic: false`。1 回目は `kind: rule_entry` の 4 件（0 番目は `create`、1 番目はスキーマに違反する `create`、2 番目は既にある要素 `rules.yaml#0` の `update`、3 番目は `create`）。2 回目は `kind: memo_file` の `create` 3 件（`path` と `@body`。1 番目のみ `@body` が `NG`）'
+        description: '違反を含む `create` と `update` を、`atomic: false` で 2 つの種類に呼ぶ'
     flow: |-
       <!-- map: {"title": "正常系（同じ管理用の YAML への操作の一部のみを書き込む）"} -->
 
@@ -3413,8 +3515,13 @@ flows:
       <!-- /map -->
     expected:
       - '1 回目は `applied: true` で、`results[].status` が順に `created`・`failed`・`updated`・`created`'
-      - 1 回目の後の `rules.yaml` は、更新した既存の要素・0 番目の要素・3 番目の要素の順に並び、1 番目の要素を含まない。コメントの行は残る。追加した要素の `id` は `rules.yaml#1`・`rules.yaml#2`
-      - '2 回目は `applied: true` で、`results[].status` が順に `created`・`failed`・`created`。`memo/files.yaml` の要素は 0・2 番目の 2 件のみで、1 番目の本文のファイルは作成されない'
+      - |-
+        1 回目の後の `rules.yaml` は、更新した既存の要素・0 番目の要素・3 番目の要素の順に並び、1 番目の要素を含まない。
+        コメントの行は残る。
+        追加した要素の `id` は `rules.yaml#1`・`rules.yaml#2`。
+      - |-
+        2 回目は `applied: true` で、`results[].status` が順に `created`・`failed`・`created`。
+        `memo/files.yaml` の要素は 0・2 番目の 2 件のみで、1 番目の本文のファイルは作成されない。
       - 次の `search_docs` が、結果と同じ ID と `version` で、成功した文書のみを返却する
     test: test_normal_when_not_atomic_records
   - name: 正常系（読み込んでいないワークツリーに書く）
@@ -3423,9 +3530,11 @@ flows:
       - name: Mock
         description: なし
       - name: ワークツリー
-        description: 同じ commit から作った sample の `.claude/worktrees/x` と `.claude/worktrees/y`。x は `search_docs` で読み込み済みで、y は一度も指定していない
+        description: 同じ commit から作った sample の `.claude/worktrees/x` と `.claude/worktrees/y`
+        notes: x は `search_docs` で読み込み済みで、y は一度も指定していない
       - name: 入力
-        description: '`worktree` に y のパス、文書 1 の `update`（x で取得した `expected_version` と `set: {name}`）。続けて y の文書 1 の `search_docs`（`view: full`）'
+        description: '`worktree` に y のパス、文書 1 の `update`（x で取得した `expected_version` と `set: {name}`）'
+        notes: '続けて y の文書 1 の `search_docs`（`view: full`）'
     flow: |-
       <!-- map: {"title": "正常系（読み込んでいないワークツリーに書く）"} -->
 
@@ -3488,11 +3597,13 @@ flows:
       - name: Mock
         description: なし
       - name: 別名の重なりの検査
-        description: 'sample の種類の `validators[]` に、`input: documents` の行 `alias` を配置する。スクリプトは `PROJECT_INDEX_RENAMED_IDS` の値（無ければ `unset`）と標準入力の要素の `id` を一時のファイルに追記し、改名前の ID を除いた作業ツリーの文書と `aliases` が重なる要素の違反を出す'
+        description: '改名前の ID を除いた文書と `aliases` が重なる要素を違反にする行 `alias` を配置する'
+        notes: '`PROJECT_INDEX_RENAMED_IDS` の値と、受け取った `id` を記録する'
       - name: 1 件ずつの検査
-        description: 同じ種類の `validators[]` に、`input` を省いた行 `single` を配置する。スクリプトは `PROJECT_INDEX_RENAMED_IDS` の値（無ければ `unset`）を別の一時のファイルに追記し、`[]` を出して終了する
+        description: 同じ種類の `validators[]` に、`input` を省いた行 `single` を配置する
+        notes: スクリプトは `PROJECT_INDEX_RENAMED_IDS` の値（無ければ `unset`）を別の一時のファイルに追記し、`[]` を出して終了する
       - name: 入力
-        description: 'ワークツリー x の、`aliases` を 1 つ持つ文書 2 の `rename`（`new_id: doc-9`）と、文書 3 の `rename`（`new_id: doc-10`）'
+        description: '`aliases` を持つ文書 2 と、文書 3 の `rename`'
         notes: 続けて、改名を含まない文書 1 の `update` を 1 件で呼ぶ
     flow: |-
       <!-- map: {"title": "正常系（検査に改名前の ID を指定する）"} -->
@@ -3525,7 +3636,8 @@ flows:
       - name: Mock
         description: なし
       - name: まとめての入力の検査
-        description: 'sample の種類の `validators[]` に、`input: documents` の行 `batch` を配置する。スクリプトは標準入力の要素の `id` と `PROJECT_INDEX_RENAMED_IDS` の値を一時のファイルに追記し、`[]` を出して終了する'
+        description: 'sample の種類の `validators[]` に、`input: documents` の行 `batch` を配置する'
+        notes: スクリプトは標準入力の要素の `id` と `PROJECT_INDEX_RENAMED_IDS` の値を一時のファイルに追記し、`[]` を出して終了する
       - name: 入力
         description: 'ワークツリー x の文書 2 の `update`（`set` で `name` を変更）と、文書 2 の `rename`（`new_id: doc-9`）'
         notes: '`rename` の `expected_version` は、`update` の後の文書のバージョンにする'
@@ -3557,9 +3669,9 @@ flows:
       - name: Mock
         description: なし
       - name: まとめての入力の検査
-        description: 'sample の種類の `validators[]` に、`input: documents` の行 `batch` を配置する。スクリプトは起動のたびに `PROJECT_INDEX_RENAMED_IDS` の値を一時のファイルに追記し、`body` の `name` が `NG` の要素の違反を出す'
+        description: '改名前の ID の値を記録し、`name` が `NG` の要素を違反にする行 `batch` を配置する'
       - name: 入力
-        description: '`atomic: false` で、添字 0 は文書 1 の `rename`（`new_id: doc-7`）、添字 1 は `expected_version` が一致しない文書 2 の `rename`、添字 2 は `new_path` のみの文書 3 の `rename`、添字 3 は `name` が `NG` の文書 4 の `rename`（`new_id: doc-8`）'
+        description: '`atomic: false` で 4 件の `rename`。2 件目はバージョン違い、4 件目は `name` が `NG`'
     flow: |-
       <!-- map: {"title": "正常系（一部の改名が成立しない）"} -->
 
@@ -3591,9 +3703,9 @@ flows:
       - name: Mock
         description: なし
       - name: 参照の実在の検査
-        description: 'sample の種類の `validators[]` に、`input: documents` の行 `refs` を配置する。スクリプトは、要素の参照先が、改名前の ID を除いた作業ツリーの文書か標準入力の文書に無い場合に、`{index: {要素の位置}, path: related[0].to, rule: 参照先が無い}` を出す'
+        description: '改名前の ID を除いた文書にも入力にも無い参照先を、違反にする行 `refs` を配置する'
       - name: 入力
-        description: 'ワークツリー x の、添字 0 は文書 2 の `rename`（`new_id: doc-9`）、添字 1 は文書 3 の `related` に `to: doc-2` を設定する `update`'
+        description: '文書 2 の `rename` と、文書 3 の `related` に改名前の `doc-2` を設定する `update`'
     flow: |-
       <!-- map: {"title": "異常系（改名前の ID への参照が残る・ValidationFailedError）"} -->
 
@@ -3620,12 +3732,12 @@ flows:
       - name: Mock
         description: なし
       - name: SQLite の行の文書
-        description: 文書の検索の正常系（SQLite の表の行）と同じ `data/notes.db` と行 `notes_db` を持つ sample。表 `notes` に JSON の列 `related` を加え、`n1` の `related` が `doc-2` と `doc-9` の 2 件を指す
+        description: JSON の列 `related` を持つ表 `notes` を加え、n1 が `doc-2` と `doc-9` を指す sample
         notes: '`data/notes.db` は Git 管理外で、クローン本体のみに配置する'
       - name: 参照されている文書
         description: ワークツリー x の文書 2。文書 1 の `related` が文書 2 を指す
       - name: 入力
-        description: 1 回目は `worktree` にワークツリー x を指定し、`doc-2` を `doc-9` へ改名する。2 回目は `data/notes.db` をワークツリー x にも配置し、`worktree` を省いて `cwd` をワークツリー x にし、`doc-9` を `doc-10` へ改名する
+        description: 1 回目は `worktree` を指定し、2 回目は表をワークツリーにも置いて `cwd` で指定して改名する
     flow: |-
       <!-- map: {"title": "正常系（SQLite の行を持つ配信元で文書を改名する）"} -->
 
@@ -3666,9 +3778,17 @@ tags:
 aliases:
   - 'write_docs'
 identifier: write_docs
-permissions: 対象の配信元の `scope.write` に `cwd` が当たること。Git の配信元はワークツリーにだけ書く。`commit` を指定した呼び出しは、`scope.write` の代わりに端末の設定の `sources[].direct_commit` に `cwd` が該当すること
+permissions: |-
+  対象の配信元の `scope.write` に `cwd` が当たること。
+  Git の配信元はワークツリーにだけ書く。
+  `commit` を指定した呼び出しは、`scope.write` の代わりに端末の設定の `sources[].direct_commit` に `cwd` が該当すること。
 idempotent: false
-side_effects: 作業ツリー（Git 管理外の配信元はそのフォルダ）の文書の YAML と、`records`・`body_file` の行の文書の本文のファイルを作る・書き換える。`generators[]` のスクリプトを流して生成物を書き出す。書き込んだ文書の解析結果を、状態のフォルダの解析結果の保存先へ登録する。Git 管理外の配信元では、`documents[].write_dates` が `false` の種類を除いてメタデータの `created`・`updated` を付ける。`commit` を指定した呼び出しは、コミットするブランチのワークツリーで操作が書き込んだファイルと生成物をコミットし、リモートへプッシュする。
+side_effects: |-
+  作業ツリー（Git 管理外の配信元はそのフォルダ）の文書の YAML と、`records`・`body_file` の行の文書の本文のファイルを作る・書き換える。
+  `generators[]` のスクリプトを流して生成物を書き出す。
+  書き込んだ文書の解析結果を、状態のフォルダの解析結果の保存先へ登録する。
+  Git 管理外の配信元では、`documents[].write_dates` が `false` の種類を除いてメタデータの `created`・`updated` を付ける。
+  `commit` を指定した呼び出しは、コミットするブランチのワークツリーで操作が書き込んだファイルと生成物をコミットし、リモートへプッシュする。
 callers:
   - SC-7#scenarios[正常シナリオ]
   - SC-7#scenarios[正常シナリオ（変更していない項目の引用符を保つ）]
@@ -3713,7 +3833,10 @@ callers:
   - SC-7#scenarios[正常シナリオ（検査が改名前の ID を判別して改名する）]
   - SC-7#scenarios[異常シナリオ（改名前の ID への参照が残る）]
   - SC-7#scenarios[異常シナリオ（改名する文書の別名がほかの文書と重なる）]
-exclusivity: 配信元ごとの排他ロックの中で、読み込み・バージョンの確認・検査・書き込みを行う。後から来た呼び出しは、制約「配信元ごとの排他の待ち」のとおり書き込みの期限までロックを待つ。`commit` を指定した呼び出しは、制約「直コミットの排他」のリポジトリの単位の排他も取る
+exclusivity: |-
+  配信元ごとの排他ロックの中で、読み込み・バージョンの確認・検査・書き込みを行う。
+  後から来た呼び出しは、制約「配信元ごとの排他の待ち」のとおり書き込みの期限までロックを待つ。
+  `commit` を指定した呼び出しは、制約「直コミットの排他」のリポジトリの単位の排他も取る。
 request:
   - name: source
     type: str
@@ -3727,8 +3850,9 @@ request:
     default: なし（`cwd` がワークツリーの中ならそのワークツリー）
     location: argument
     description: 書き込むワークツリーのパス
-    constraints: 配信元の設定の `worktrees` に当たるパスだけ
-    notes: 種類・配置先は、そのワークツリーの `project-index.yaml` で再読み込みした配信元の設定で参照する
+    constraints: |-
+      配信元の設定の `worktrees` に当たるパスだけ。
+      種類・配置先は、そのワークツリーの `project-index.yaml` で再読み込みした配信元の設定で参照する。
   - name: operations
     type: list[Operation]
     required: true
@@ -3739,8 +3863,11 @@ request:
     type: Literal['create', 'update', 'replace', 'rename', 'replace_text']
     required: true
     location: argument
-    description: '`create` は新しい文書、`update` は部分更新、`replace` は全項目の置き換え、`rename` は文書の ID・パスの変更と参照元の追随、`replace_text` は `filter` に該当する文書の文字列の値の一括置換'
-    notes: upsert は置かない
+    description: '操作の種類'
+    constraints: |-
+      `create` は新しい文書、`update` は部分更新、
+      `replace` は全項目の置き換え、`rename` は文書の ID・パスの変更と参照元の追随、`replace_text` は `filter` に該当する文書の文字列の値の一括置換。
+      upsert は置かない。
   - name: operations[].kind
     type: str
     required: false
@@ -3760,7 +3887,7 @@ request:
     default: なし（`update`・`replace`・`rename` では必須）
     location: argument
     description: 読んだときのバージョン
-    notes: '`update` では項目のパスごとのハッシュも受ける'
+    constraints: '`update` では項目のパスごとのハッシュも受ける'
   - name: operations[].data
     type: dict
     required: false
@@ -3773,36 +3900,37 @@ request:
     default: なし
     location: argument
     description: 項目に値を入れる。オブジェクトは再帰的にマージし、配列と値は置き換える
-    notes: '`update` だけ。`#` で始まる参照の型の項目のパスのキーも受ける（制約「set の項目のパス」）'
+    constraints: '`update` だけ。`#` で始まる参照の型の項目のパスのキーも受ける（制約「set の項目のパス」）'
   - name: operations[].unset
     type: list[str]
     required: false
     default: なし
     location: argument
     description: 消す項目のパス
-    notes: '`update` だけ。`#` で始まる参照の型の項目のパスも受ける（制約「unset の項目のパス」）'
+    constraints: '`update` だけ。`#` で始まる参照の型の項目のパスも受ける（制約「unset の項目のパス」）'
   - name: operations[].add_to
     type: dict[str, list]
     required: false
     default: なし
     location: argument
     description: 配列の項目の末尾へ要素を追加する
-    notes: '`update` だけ。`x-key` を持つ配列に既にある `x-key` の値の要素も、違反にせず追加する（制約「add_to の x-key を持つ配列」）'
+    constraints: '`update` だけ。`x-key` を持つ配列に既にある `x-key` の値の要素も、違反にせず追加する（制約「add_to の x-key を持つ配列」）'
   - name: operations[].remove_from
     type: dict[str, list]
     required: false
     default: なし
     location: argument
     description: 配列の項目から一致する要素を削除する。`x-key` を持つ配列は `x-key` の値でも要素を指す
-    notes: '`update` だけ。`x-key` を持つ配列で削除する要素が無い値は違反にする（制約「remove_from の x-key を持つ配列」）'
+    constraints: '`update` だけ。`x-key` を持つ配列で削除する要素が無い値は違反にする（制約「remove_from の x-key を持つ配列」）'
   - name: operations[].text_edits
     type: 'list[{field: str, old: str, new: str, replace_all: bool}]'
     required: false
     default: なし
     location: argument
     description: 文字列の項目の一部を置き換える
-    constraints: '`replace_all` が `false` のとき `old` が 1 か所だけ一致すること'
-    notes: '`update` だけ'
+    constraints: |-
+      `replace_all` が `false` のとき `old` が 1 か所だけ一致すること。
+      `update` だけ。
   - name: atomic
     type: bool
     required: false
@@ -3821,94 +3949,109 @@ request:
     default: なし（どの `scope.write` にも当たらない）
     location: argument
     description: セッションの作業場所
-    notes: PreToolUse のフックがセッションの作業場所で上書きし、エージェントが指定した値は使わない。ツールの入力のスキーマの `description` にも同じことと、ワークツリーは `worktree` で指すことを載せる
+    constraints: PreToolUse のフックがセッションの作業場所で上書きし、エージェントが指定した値は使わない。ツールの入力のスキーマの `description` にも同じことと、ワークツリーは `worktree` で指すことを載せる
   - name: session_id
     type: str
     required: false
     default: なし
     location: argument
     description: 会話キー
-    notes: フックが入れる
+    constraints: フックが入れる
   - name: agent_id
     type: str
     required: false
     default: なし（メインの会話）
     location: argument
     description: 会話キー（サブエージェント）
-    notes: フックが入れる
+    constraints: フックが入れる
   - name: operations[].data.@body
     type: str
     required: false
-    default: なし（`records`・`body_file` の行の `create` では、`data` の `body_file` の列が無いファイルを指せば必須。既にあるファイルを指せば省き、そのファイルを本文のファイルにする。無ければ本文のファイルを持たない要素を作る）
+    default: |-
+      なし（`records`・`body_file` の行の `create` では、`data` の `body_file` の列が無いファイルを指せば必須。
+      既にあるファイルを指せば省き、そのファイルを本文のファイルにする。無ければ本文のファイルを持たない要素を作る）
     location: argument
     description: 本文のファイルの内容
-    notes: '`records`・`body_file` の行の文書だけ。本文のファイルのパスは `data` の `body_file` の列に、管理用の YAML のフォルダからの相対で渡す'
+    constraints: '`records`・`body_file` の行の文書だけ。本文のファイルのパスは `data` の `body_file` の列に、管理用の YAML のフォルダからの相対で渡す'
   - name: operations[].set.@body
     type: str
     required: false
     default: なし（本文のファイルを変えない）
     location: argument
     description: 本文のファイルの内容の全体。本文のファイルを置き換える
-    notes: '`records`・`body_file` の行の文書の `update` だけ'
+    constraints: '`records`・`body_file` の行の文書の `update` だけ'
   - name: operations[].text_edits[].field
     type: str
     required: true
     location: argument
-    description: 置き換える文字列の項目のパス。`@body` は本文のファイルの一部を置き換える。`#` で始まるパスは参照の型の項目のパス（`#functions[apply_migration].process`）で、配列の要素を種類のスキーマの `x-key` の値で指す
-    notes: '`@body` は `records`・`body_file` の行の文書だけ。参照の型の項目のパスの読み方は制約の「参照の型の項目のパス」'
+    description: 置き換える文字列の項目のパス
+    constraints: |-
+      置き換える文字列の項目のパス。
+      `@body` は本文のファイルの一部を置き換える。
+      `#` で始まるパスは参照の型の項目のパス（`#functions[apply_migration].process`）で、配列の要素を種類のスキーマの `x-key` の値で指す。
+      `@body` は `records`・`body_file` の行の文書だけ。参照の型の項目のパスの読み方は制約の「参照の型の項目のパス」。
   - name: operations[].new_id
     type: str
     required: false
     default: なし（ID を変えない）
     location: argument
     description: 改名後の ID
-    constraints: '`ids.format` に合い、配信元の中で重複しない。ID の列（種類の行の `metadata.id`。省くと `id`）の値を持たない文書（ID がパスの文書）では受けない'
-    notes: '`rename` だけ。`new_id`・`new_path` の少なくとも 1 つを指定する'
+    constraints: |-
+      `ids.format` に合い、配信元の中で重複しない。ID の列（種類の行の `metadata.id`。省くと `id`）の値を持たない文書（ID がパスの文書）では受けない。
+      `rename` だけ。`new_id`・`new_path` の少なくとも 1 つを指定する。
   - name: operations[].new_path
     type: str
     required: false
     default: なし（`create` は種類の行の `paths` の先頭から配置先（`records` を持つ行は要素を追加する管理用の YAML）を決める。`rename` は制約の「改名後のパス」で決める）
     location: argument
-    description: '`create` は作成する文書のファイル（`records` を持つ行は要素を追加する管理用の YAML）、`rename` は改名後のファイルの、配信元の直下からのパス。1 ファイル 1 文書は YAML のファイル、`rename` の `records`・`body_file` の行の文書は本文のファイル'
-    constraints: 種類の行の `paths` に該当し `exclude[]` に該当しない（`body_file` の行は配信元の中）。既にあるファイルを指さない（`records` を持つ行の `create` は既にある管理用の YAML を指す）。`body_file` を持たない `records` の行の文書の `rename`、本文のファイルを持たない要素の `rename` では受けない
-    notes: '`create`・`rename` だけ。`create` の照合と書き込みは制約の「作成のパス」'
+    description: '作成・改名した後のファイルのパス'
+    constraints: |-
+      `create` は作成する文書のファイル（`records` を持つ行は要素を追加する管理用の YAML）、`rename` は改名後のファイルの、配信元の直下からのパス。
+      1 ファイル 1 文書は YAML のファイル、`rename` の `records`・`body_file` の行の文書は本文のファイル。
+      種類の行の `paths` に該当し `exclude[]` に該当しない（`body_file` の行は配信元の中）。
+      既にあるファイルを指さない（`records` を持つ行の `create` は既にある管理用の YAML を指す）。
+      `body_file` を持たない `records` の行の文書の `rename`、本文のファイルを持たない要素の `rename` では受けない。
+      `create`・`rename` だけ。`create` の照合と書き込みは制約の「作成のパス」。
   - name: operations[].filter
     type: Condition | Group
     required: false
     default: なし（`replace_text` では必須）
     location: argument
     description: 置換する文書の条件。[文書の検索](id:IF-2) の `filter` と同じ記載方法と意味
-    notes: '`replace_text` だけ'
+    constraints: '`replace_text` だけ'
   - name: operations[].old
     type: str
     required: false
     default: なし（`replace_text` では必須）
     location: argument
     description: 置換する前の文字列。大文字小文字を区別して文字列のまま一致させる
-    constraints: 空でない
-    notes: '`replace_text` だけ'
+    constraints: |-
+      空でない。
+      `replace_text` だけ。
   - name: operations[].new
     type: str
     required: false
     default: なし（`replace_text` では必須）
     location: argument
     description: 置換した後の文字列
-    notes: '`replace_text` だけ。空の文字列で `old` を削除する'
+    constraints: '`replace_text` だけ。空の文字列で `old` を削除する'
   - name: operations[].fields
     type: list[str]
     required: false
     default: なし（制約の「一括置換の対象」の全ての項目）
     location: argument
     description: 置換する項目のパス。項目の配下の文字列も置換する。`@body` は本文のファイルを指す
-    notes: '`replace_text` だけ。`@body` は `records`・`body_file` の行の文書のうち本文のファイルの拡張子が `.md` の文書だけに適用し、ほかの文書では無視する。共通のキーは列名へ読み替える'
+    constraints: '`replace_text` だけ。`@body` は `records`・`body_file` の行の文書のうち本文のファイルの拡張子が `.md` の文書だけに適用し、ほかの文書では無視する。共通のキーは列名へ読み替える'
   - name: commit
     type: '{message: str, branch: str | None} | None'
     required: false
     default: なし（コミットとプッシュをしない）
     location: argument
     description: 書き込みの後に、コミットするブランチのワークツリーでコミットしてプッシュする指定（直コミット）
-    constraints: '`atomic: true` のときだけ'
-    notes: 書き込む先はコミットするブランチのワークツリーに決定するため、`worktree` と同時には受けない。権限の判定は `scope.write` の代わりに端末の設定の `sources[].direct_commit` で行う（制約「直コミットの権限」）
+    constraints: |-
+      `atomic: true` のときだけ。
+      書き込む先はコミットするブランチのワークツリーに決定するため、`worktree` と同時には受けない。
+      権限の判定は `scope.write` の代わりに端末の設定の `sources[].direct_commit` で行う（制約「直コミットの権限」）。
   - name: commit.message
     type: str
     required: true
@@ -3928,8 +4071,9 @@ request:
     default: なし（`data` で置き換える）
     location: argument
     description: 置き換えた後の文書のファイルの内容の全体（YAML の本文の文字列）
-    constraints: 1 ファイル 1 文書の行の YAML の文書だけ
-    notes: '`replace` だけで、ほかの操作に指定するとツールの引数の検証のエラーになる。`data` と同時に指定できない（制約「本文の文字列の置き換え」）'
+    constraints: |-
+      1 ファイル 1 文書の行の YAML の文書だけ。
+      `replace` だけで、ほかの操作に指定するとツールの引数の検証のエラーになる。`data` と同時に指定できない（制約「本文の文字列の置き換え」）。
 request_example: |-
   ```json
   {
@@ -3944,7 +4088,7 @@ response:
   - name: applied
     type: bool
     description: 1 件以上をファイルへ書いたか
-    notes: '`dry_run: true` のときは常に `false`'
+    constraints: '`dry_run: true` のときは常に `false`'
   - name: results[].index
     type: int
     description: '`operations` の添字'
@@ -3957,51 +4101,51 @@ response:
   - name: results[].version
     type: str
     description: 書いた後のバージョン
-    notes: '`failed` では返さない'
+    constraints: '`failed` では返さない'
   - name: results[].diff
     type: str
     description: git と同じ `+`・`-` の差分の行
-    notes: '`updated`・`replaced` と `dry_run` のとき。本文のファイルを書き換える文書は、要素の差分の行に続けて `@@ {本文のファイルの配信元の直下からのパス}` の行と本文のファイルの差分の行を並べる'
+    constraints: '`updated`・`replaced` と `dry_run` のとき。本文のファイルを書き換える文書は、要素の差分の行に続けて `@@ {本文のファイルの配信元の直下からのパス}` の行と本文のファイルの差分の行を並べる'
   - name: results[].errors
     type: 'list[{path: str, rule: str, fix: str, schema?: {title?: str, description?: str, x-rules?: list, examples?: list, x-bad-examples?: list}}]'
     description: 違反ごとの項目のパス・決まり・直し方と、違反した項目のスキーマの説明
-    notes: '`failed` のときだけ。`schema` の中身は制約の「違反へ添えるスキーマの説明」'
+    constraints: '`failed` のときだけ。`schema` の中身は制約の「違反へ添えるスキーマの説明」'
   - name: results[].unchecked
     type: 'list[{path: str, reason: str}]'
     description: mdmark の点検に通す Markdown のキーのうち、点検できなかったキーのパスと理由
-    notes: '点検できなかったキーがあるときだけ。`failed` では返さない'
+    constraints: '点検できなかったキーがあるときだけ。`failed` では返さない'
   - name: results[].path
     type: str
     description: 改名後のファイルの配信元の直下からのパス
-    notes: '`renamed` のときだけ'
+    constraints: '`renamed` のときだけ'
   - name: results[].renamed_from
     type: str
     description: 改名の前の ID
-    notes: '`renamed` のときだけ'
+    constraints: '`renamed` のときだけ'
   - name: results[].references
     type: 'list[{path: str, before: str, after: str}]'
     description: 改名で書き換えた参照元の箇所（項目のパスと、書き換える前後の値）。本文のファイルの箇所は `path` が `@body`
-    notes: '`rename` の参照元の文書の行だけ。`rename` の参照元は、改名した文書の行と同じ `index` で `status` が `updated` の行になる'
+    constraints: '`rename` の参照元の文書の行だけ。`rename` の参照元は、改名した文書の行と同じ `index` で `status` が `updated` の行になる'
   - name: results[].count
     type: int
     description: 文書ごとの置換の件数（本文のファイルの件数を含む）
-    notes: '`replace_text` だけ。置換した文書ごとに同じ `index` で 1 行ずつ返却し、置換が 0 件の文書の行は返却しない'
+    constraints: '`replace_text` だけ。置換した文書ごとに同じ `index` で 1 行ずつ返却し、置換が 0 件の文書の行は返却しない'
   - name: commit.sha
     type: str
     description: プッシュしたコミットの SHA（40 桁）
-    notes: '`commit` を指定し、`dry_run: false` で書き込んだときだけ。操作がどのファイルも書き換えなかったときはコミットせず、コミットするブランチの今の HEAD の SHA にする'
+    constraints: '`commit` を指定し、`dry_run: false` で書き込んだときだけ。操作がどのファイルも書き換えなかったときはコミットせず、コミットするブランチの今の HEAD の SHA にする'
   - name: commit.branch
     type: str
     description: プッシュしたブランチ
-    notes: '`commit.sha` と同じ'
+    constraints: '`commit.sha` と同じ'
   - name: commit.retried
     type: bool
     description: プッシュが 1 回断られ、取り込みからやり直したか
-    notes: '`commit.sha` と同じ'
+    constraints: '`commit.sha` と同じ'
   - name: results[].skipped
     type: 'list[{path: str, reason: str}]'
     description: 何もしなかった `unset` の要素・`remove_from` のキーの項目のパス（`unset.{要素}`・`remove_from.{キー}`）と理由
-    notes: 制約「何もしなかった操作の返却」。該当するものがあるときだけ。`failed` では返却しない
+    constraints: 制約「何もしなかった操作の返却」。該当するものがあるときだけ。`failed` では返却しない
 response_example: |-
   ```json
   {"applied": true, "results": [
@@ -4014,282 +4158,672 @@ exceptions:
   - name: なし（正常終了）
     condition: '全ての操作を書いた（`atomic: false` で一部が失敗したときも、失敗分を `failed` として返して正常終了）'
   - name: ValidationFailedError
-    condition: '変更を当てた後の文書（`rename` の参照元と `replace_text` で置換した文書を含む）がスキーマか `validators[]` に通らないか、`rename` の `new_id` が `ids.format` に合わないか既にある文書と重なるか、種類のスキーマの `$ref` を解決できないか、変えた Markdown のキーの値に mdmark の描画時の書き方の警告があるか、本文のファイルのパスが配信元の外・`@body` を渡した `create` で既にあるファイル・配信元のいずれかの文書のファイルを指す（`atomic: true`）か、書き込むワークツリーの配信元の設定が検証に通らないか、`replace` の `content` を YAML として読み込めない'
-    notes: '違反ごとの添字・パス・決まり・直し方を添える。スキーマの違反には、違反した項目のスキーマの説明（`schema`）も添える'
+    condition: |-
+      次のどれかに該当する。変更を当てた後の文書は、`rename` の参照元と `replace_text` で置換した文書を含む。
+
+      - 変更を当てた後の文書がスキーマか `validators[]` に通らない
+      - `rename` の `new_id` が `ids.format` に合わないか、既にある文書と重なる
+      - 種類のスキーマの `$ref` を解決できない
+      - 変えた Markdown のキーの値に、mdmark の描画時の書き方の警告がある
+      - `atomic: true` で、本文のファイルのパスが次のどれかを指す
+        - 配信元の外
+        - `@body` を渡した `create` で、既にあるファイル
+        - 配信元のいずれかの文書のファイル
+      - 書き込むワークツリーの配信元の設定が検証に通らない
+      - `replace` の `content` を YAML として読み込めない
+
+      違反ごとの添字・パス・決まり・直し方を添える。スキーマの違反には、違反した項目のスキーマの説明（`schema`）も添える。
   - name: SourceNotWritableError
-    condition: '`cwd` が配信元の `scope.write` に当たらない'
-    notes: 今の作業場所から使える配信元の一覧を添える
+    condition: |-
+      `cwd` が配信元の `scope.write` に当たらない。
+      今の作業場所から使える配信元の一覧を添える。
   - name: TargetIsCloneError
-    condition: Git の配信元で、書く先がクローン本体になる
-    notes: クローン本体のパス（配信元の設定をワークツリーから読んでいても、ワークツリーの親のクローン本体）と、`worktree` でワークツリーを指すことを添える
+    condition: |-
+      Git の配信元で、書く先がクローン本体になる。
+      クローン本体のパス（配信元の設定をワークツリーから読んでいても、ワークツリーの親のクローン本体）と、`worktree` でワークツリーを指すことを添える。
   - name: VersionMismatchError
-    condition: '`expected_version` が今のバージョンと違う'
-    notes: 今のバージョンと差分、`search_docs` で再取得して呼び直すことを添える
+    condition: |-
+      `expected_version` が今のバージョンと違う。
+      今のバージョンと差分、`search_docs` で再取得して呼び直すことを添える。
   - name: UnknownKindError
-    condition: '`create` の `kind` が配信元の種類に無い'
-    notes: その配信元の種類の一覧を添える。書く先がワークツリーのときは、ワークツリーの設定の種類で判定し、その一覧を添える
+    condition: |-
+      `create` の `kind` が配信元の種類に無い。
+      その配信元の種類の一覧を添える。書く先がワークツリーのときは、ワークツリーの設定の種類で判定し、その一覧を添える。
   - name: DocumentNotFoundError
-    condition: '`update`・`replace` の `id` の文書が無い'
-    notes: 見つからなかった ID と近い ID の候補を添える
+    condition: |-
+      `update`・`replace` の `id` の文書が無い。
+      見つからなかった ID と近い ID の候補を添える。
   - name: InvalidArgumentError
-    condition: '操作が 50 件を超える・`op` ごとの必須のキーが無い・`text_edits` の `old` が 1 か所に一致しない・`new_path` を省いた `create` の配置先を行の `paths` の先頭から決められない（`records` を持つ行で先頭が空か glob を含む・持たない行で先頭が glob を含まないか、最後の段の `*` を ID に置き換えた後に glob が残るか、決めた配置先が行の `paths` に当たらない）・`create` の配置先が行の `exclude[]` に当たる（`/` を含む値はパス、含まない値はファイル名で当てる）・共通のキーとその列名を同じ操作に両方渡した・`{配列}[].{項目}`・`{配列}[{真偽値のキー}].{項目}` の対応を持つ共通のキーに名前（文字列）の配列でない値を渡した、または配列に無い名前を選んだ・`**.{列名}` の対応を持つ共通のキーへの操作を渡した・`body_file` を持たない行の文書に `@body` を渡した・`unset`・`add_to`・`remove_from` に `@body` を渡した・`body_file` の行の `create` が無いファイルを指し `@body` が無い・`body_file` の列の値を変える `update`・`replace` を渡した・`storage.type: disk` の配信元に `worktree` を渡した・`rename` に `new_id`・`new_path` がどちらも無い・ID がパスの文書に `new_id` を渡した・`body_file` を持たない `records` の行の文書の `rename` に `new_path` を渡した・`create`・1 ファイル 1 文書の `rename` の `new_path` を正規化した値が絶対パスか `..` の部分を持つ（配信元の外を指す）・`new_path` が種類の行の `paths` に当たらないか `exclude[]` に当たるか既にあるファイルを指す（`records` を持つ行の `create` は、既にあるファイルの代わりに無いファイルを指す）・`replace_text` に `filter`・`old`・`new` のどれかが無いか `old` が空・`text_edits[].field` の参照の型の項目のパスが `x-key` の無い配列・該当する要素の無い値・無い順番・無いキーを指す・`unset` の要素の参照の型の項目のパスを解決できないか、`#` で始まらない要素に要素の選び方（`[...]`・`**.`）を含む・`set` のキーの参照の型の項目のパスを解決できないか、`#` で始まらないキーに要素の選び方（`[]`・`[{キー}]`・`**.`）を含む・`add_to`・`remove_from` のキーの参照の型の項目のパスを解決できないか解決した値が配列でない、または `#` で始まらないキーに要素の選び方（`[...]`・`**.`）を含む・`x-key` を持つ配列への `remove_from` の値に削除する要素が無い・`commit` と `atomic: false` を同時に渡した・`commit` と `worktree` を同時に渡した・`replace` に `data` と `content` を両方渡したかどちらも渡していない・`content` の `replace` が 1 ファイル 1 文書の行の YAML の文書でない文書（`records` の行の文書・YAML でない文書）を指す'
+    condition: |-
+      - 操作の全体
+        - 操作が 50 件を超える
+        - `op` ごとの必須のキーが無い
+        - `commit` と `atomic: false`、`commit` と `worktree` を同時に渡した
+        - `storage.type: disk` の配信元に `worktree` を渡した
+      - `create` の配置先
+        - `new_path` を省いた `create` の配置先を、行の `paths` の先頭から決められない
+          - `records` を持つ行で、先頭が空か glob を含む
+          - 持たない行で、先頭が glob を含まないか、最後の段の `*` を ID に置き換えた後に glob が残る
+          - 決めた配置先が行の `paths` に当たらない
+        - 配置先が行の `exclude[]` に当たる（`/` を含む値はパス、含まない値はファイル名で当てる）
+      - `new_path`
+        - `create`・1 ファイル 1 文書の `rename` の `new_path` を正規化した値が、絶対パスか `..` の部分を持つ（配信元の外を指す）
+        - 種類の行の `paths` に当たらないか、`exclude[]` に当たるか、既にあるファイルを指す
+          （`records` を持つ行の `create` は、既にあるファイルの代わりに無いファイルを指す）
+        - `body_file` を持たない `records` の行の文書の `rename` に渡した
+      - 共通のキー
+        - 共通のキーとその列名を同じ操作に両方渡した
+        - `{配列}[].{項目}`・`{配列}[{真偽値のキー}].{項目}` の対応を持つキーに、名前（文字列）の配列でない値を渡した
+        - 同じ対応を持つキーで、配列に無い名前を選んだ
+        - `**.{列名}` の対応を持つキーへの操作を渡した
+      - 本文のファイル
+        - `body_file` を持たない行の文書に `@body` を渡した
+        - `unset`・`add_to`・`remove_from` に `@body` を渡した
+        - `body_file` の行の `create` が無いファイルを指し、`@body` が無い
+        - `body_file` の列の値を変える `update`・`replace` を渡した
+      - `rename`
+        - `new_id`・`new_path` がどちらも無い
+        - ID がパスの文書に `new_id` を渡した
+      - `text_edits`・`replace_text`
+        - `text_edits` の `old` が 1 か所に一致しない
+        - `replace_text` に `filter`・`old`・`new` のどれかが無いか、`old` が空
+      - 参照の型の項目のパス
+        - `text_edits[].field` が、`x-key` の無い配列・該当する要素の無い値・無い順番・無いキーを指す
+        - `unset` の要素か `set` のキーを解決できない
+        - `add_to`・`remove_from` のキーを解決できないか、解決した値が配列でない
+        - `#` で始まらない `unset` の要素と `set`・`add_to`・`remove_from` のキーに、要素の選び方（`[...]`・`**.`）を含む
+        - `x-key` を持つ配列への `remove_from` の値に、削除する要素が無い
+      - `replace`
+        - `data` と `content` を両方渡したか、どちらも渡していない
+        - `content` の `replace` が、1 ファイル 1 文書の YAML の文書でない文書を指す
   - name: SourceNotServedError
     condition: '起動時の検証で外したか `enabled: false` の配信元を指した'
   - name: WorktreeNotMatchedError
-    condition: '`worktree` が配信元の `worktrees` に当たらない'
-    notes: 渡したパスと `worktrees` の値を添える
+    condition: |-
+      `worktree` が配信元の `worktrees` に当たらない。
+      渡したパスと `worktrees` の値を添える。
   - name: WriteDeadlineExceededError
-    condition: 作業ツリーのファイルを置き換える前に、要求を受けてから端末の設定の `timeouts.docs_mcp_write_deadline_sec` を過ぎていた（配信元ごとの排他を書き込みの期限までに握れなかったときと、直コミットの取得を書き込みの期限で止めたときを含む）
-    notes: 書き込みの期限・設定のキー `timeouts.docs_mcp_write_deadline_sec`・経過した秒数・ファイルを書き換えていないことと、検査のスクリプトの所要時間を確認してから再実行することを添える。取得を書き込みの期限で止めたときは、時間を置いてから再実行することを添える。操作の適用と削除の途中で止めたときは、1 回の操作の件数を分けるか、時間を置いてから再実行することを添える
+    condition: |-
+      作業ツリーのファイルを置き換える前に、
+      要求を受けてから端末の設定の `timeouts.docs_mcp_write_deadline_sec` を過ぎていた（配信元ごとの排他を書き込みの期限までに握れなかったときと、直コミットの取得を書き込みの期限で止めたときを含む）。
+      書き込みの期限・設定のキー `timeouts.docs_mcp_write_deadline_sec`・経過した秒数・ファイルを書き換えていないことと、検査のスクリプトの所要時間を確認してから再実行することを添える。
+      取得を書き込みの期限で止めたときは、時間を置いてから再実行することを添える。
+      操作の適用と削除の途中で止めたときは、1 回の操作の件数を分けるか、時間を置いてから再実行することを添える。
   - name: UnexpectedError
-    condition: '`ProjectIndexError` でない例外（`GitError` など）で処理を終了できなかった'
-    notes: 例外の型と内容を返却する。サーバーのログには例外のトレースバックを残す。文書の MCP の全てのツールで共通の変換のため、結合テストは [文書の検索](id:IF-2) が持つ
+    condition: |-
+      `ProjectIndexError` でない例外（`GitError` など）で処理を終了できなかった。
+      例外の型と内容を返却する。サーバーのログには例外のトレースバックを残す。文書の MCP の全てのツールで共通の変換のため、結合テストは [文書の検索](id:IF-2) が持つ。
   - name: WorktreeLoadingError
-    condition: 書き込むワークツリーの初めての読み込みが、端末の設定の `timeouts.source_load_sec` までに終了しなかった
-    notes: 何も書き込まない。ワークツリーのパスと、上限値・設定のキー `timeouts.source_load_sec` と、時間を空けて同じ呼び出しを送信することを添える。導入・更新の直後など、解析結果がまだ保存されていない場合に発生しやすい
+    condition: |-
+      書き込むワークツリーの初めての読み込みが、端末の設定の `timeouts.source_load_sec` までに終了しなかった。
+      何も書き込まない。ワークツリーのパスと、上限値・設定のキー `timeouts.source_load_sec` と、時間を空けて同じ呼び出しを送信することを添える。導入・更新の直後など、解析結果がまだ保存されていない場合に発生しやすい。
   - name: DirectCommitNotConfiguredError
-    condition: '`commit` を指定した呼び出しで、配信元の設定に `direct_commit` が無いか、端末の設定の `storage.type` が `disk` の配信元か、`direct_commit.kinds[]` に `documents[]` に無い種類がある'
-    notes: 配信元の ID と理由を添える。何も書き込まない
+    condition: |-
+      `commit` を指定した呼び出しで、配信元の設定に `direct_commit` が無いか、
+      端末の設定の `storage.type` が `disk` の配信元か、`direct_commit.kinds[]` に `documents[]` に無い種類がある。
+      配信元の ID と理由を添える。何も書き込まない。
   - name: DirectCommitNotPermittedError
-    condition: '`commit` を指定した呼び出しで、`cwd` が書き換わる文書の種類の呼べる作業場所（`sources[].direct_commit.kinds` に種類があればその glob、無ければ `sources[].direct_commit.scope`）に該当しない'
-    notes: 今の作業場所から直コミットできないことと、該当しなかった種類を添える。`scope.write` に該当しても直コミットはできない
+    condition: |-
+      `commit` を指定した呼び出しで、
+      `cwd` が書き換わる文書の種類の呼べる作業場所（`sources[].direct_commit.kinds` に種類があればその glob、無ければ `sources[].direct_commit.scope`）に該当しない。
+      今の作業場所から直コミットできないことと、該当しなかった種類を添える。`scope.write` に該当しても直コミットはできない。
   - name: BranchNotAllowedError
-    condition: '`commit.branch` が `direct_commit.branch` でなく、`direct_commit.branches[]` にも該当しない'
-    notes: 上書きできるブランチの一覧を添える
+    condition: |-
+      `commit.branch` が `direct_commit.branch` でなく、`direct_commit.branches[]` にも該当しない。
+      上書きできるブランチの一覧を添える。
   - name: CommitWorktreeNotFoundError
-    condition: コミットするブランチを指すワークツリーが、配信元の `worktrees[]` に該当するワークツリーの中に無い
-    notes: ブランチ名を添える。クローン本体のブランチは切り替えない
+    condition: |-
+      コミットするブランチを指すワークツリーが、配信元の `worktrees[]` に該当するワークツリーの中に無い。
+      ブランチ名を添える。クローン本体のブランチは切り替えない。
   - name: UnpushedCommitsError
-    condition: 取り込んだ後のコミットするブランチのワークツリーの HEAD が、リモートの追跡ブランチと違う（プッシュしていないコミットがあるか、早送りで取り込めない）
-    notes: ワークツリーのパスと、先行・遅延のコミット数を添える。何も書き込まない
+    condition: |-
+      取り込んだ後のコミットするブランチのワークツリーの HEAD が、リモートの追跡ブランチと違う（プッシュしていないコミットがあるか、早送りで取り込めない）。
+      ワークツリーのパスと、先行・遅延のコミット数を添える。何も書き込まない。
   - name: UncommittedChangesError
-    condition: 書き込む文書のファイル・本文のファイル・`generators[]` の生成物のどれかに、コミットしていない変更があるか、コミットしていない変更が早送りで取り込む変更と重なる
-    notes: 変更のあるファイルのパスを添える。何も書き込まない
+    condition: |-
+      書き込む文書のファイル・本文のファイル・`generators[]` の生成物のどれかに、コミットしていない変更があるか、コミットしていない変更が早送りで取り込む変更と重なる。
+      変更のあるファイルのパスを添える。何も書き込まない。
   - name: FetchFailedError
-    condition: コミットするブランチのリモートからの取得が失敗した（書き込みの期限で止めたときは `WriteDeadlineExceededError`）
-    notes: git の標準エラーの末尾を添える。何も書き込まない
+    condition: |-
+      コミットするブランチのリモートからの取得が失敗した（書き込みの期限で止めたときは `WriteDeadlineExceededError`）。
+      git の標準エラーの末尾を添える。何も書き込まない。
   - name: PushRejectedError
-    condition: やり直した後のプッシュもリモートに断られたか、1 回目に断られて取り消した時点で書き込みの期限を過ぎていた
-    notes: リモートが返した理由を添える。この呼び出しが書き込んだファイルと生成物とコミットを戻した後に返却する
+    condition: |-
+      やり直した後のプッシュもリモートに断られたか、1 回目に断られて取り消した時点で書き込みの期限を過ぎていた。
+      リモートが返した理由を添える。この呼び出しが書き込んだファイルと生成物とコミットを戻した後に返却する。
   - name: PushFailedError
-    condition: プッシュがリモートに断られた以外の理由（通信の失敗・制限時間で止めた）で終わり、制約「直コミットのプッシュの結果の照合」でリモートにコミットを確認できなかったか、制約「直コミットの取り込み・生成・プッシュの制限時間」でプッシュの時間が残っていなかった
-    notes: git の標準エラーの末尾と、取得し直しも失敗したときはプッシュの結果が不明であることとコミットの SHA を添える。この呼び出しが書き込んだファイルと生成物とコミットを戻した後に返却する
+    condition: |-
+      プッシュがリモートに断られた以外の理由（通信の失敗・制限時間で止めた）で終わり、
+      制約「直コミットのプッシュの結果の照合」でリモートにコミットを確認できなかったか、制約「直コミットの取り込み・生成・プッシュの制限時間」でプッシュの時間が残っていなかった。
+      git の標準エラーの末尾と、取得し直しも失敗したときはプッシュの結果が不明であることとコミットの SHA を添える。この呼び出しが書き込んだファイルと生成物とコミットを戻した後に返却する。
   - name: DirectCommitGeneratorError
-    condition: '`commit` を指定した呼び出しで、`generators[]` のスクリプトが失敗したか、制限時間で止めたか、生成の時間が残らず実行しなかった'
-    notes: スクリプトのパスと理由を添える。コミットせず、この呼び出しが書き込んだファイルと生成物を戻した後に返却する
+    condition: |-
+      `commit` を指定した呼び出しで、`generators[]` のスクリプトが失敗したか、制限時間で止めたか、生成の時間が残らず実行しなかった。
+      スクリプトのパスと理由を添える。コミットせず、この呼び出しが書き込んだファイルと生成物を戻した後に返却する。
   - name: ReadOnlyKindError
-    condition: 操作が SQLite の表の行の種類（`documents[].sqlite` を持つ行）の文書を指すか、その種類に create する
-    notes: '操作を適用する前に確かめる。`atomic: true`（既定）は何も書き込まずに送出し、`atomic: false` はその操作を `results[].status: failed` にして通る操作だけを書き込む。`fix` で書き込みはデータを持つアプリのツールで行う旨を示す'
+    condition: |-
+      操作が SQLite の表の行の種類（`documents[].sqlite` を持つ行）の文書を指すか、その種類に create する。
+      操作を適用する前に確かめる。
+      `atomic: true`（既定）は何も書き込まずに送出し、`atomic: false` はその操作を `results[].status: failed` にして通る操作だけを書き込む。
+      `fix` で書き込みはデータを持つアプリのツールで行う旨を示す。
   - name: KindNotServedError
-    condition: '`create` の `kind` が、[起動](id:IF-15) の制約「行に閉じる違反」で除外した行の種類を指した'
-    notes: 除外した行の違反したキーのパスと理由を返却する。種類を持たないときの `UnknownKindError` と分ける
+    condition: |-
+      `create` の `kind` が、[起動](id:IF-15) の制約「行に閉じる違反」で除外した行の種類を指した。
+      除外した行の違反したキーのパスと理由を返却する。種類を持たないときの `UnknownKindError` と分ける。
   - name: SourceLoadingError
-    condition: 要求が指す配信元の行の読み込みが、端末の設定の `timeouts.source_load_sec` までに終了しなかった
-    notes: 何も書き込まない。添える内容は [文書の検索](id:IF-2) と同じ
+    condition: |-
+      要求が指す配信元の行の読み込みが、端末の設定の `timeouts.source_load_sec` までに終了しなかった。
+      何も書き込まない。添える内容は [文書の検索](id:IF-2) と同じ。
 constraints:
   - item: 件数
     constraint: 1 回の `operations` は最大 50 件
   - item: 書き込みの方式
     constraint: 一時ファイルに書いてから置き換える
   - item: 変更していない項目の書き出し
-    constraint: 変更していない項目は、コメント・順序・字下げ・引用符の種類（単一引用符・二重引用符・引用符なし）・フロー形式（`{}`・`[]`）のコレクションの記載方法を元のまま書き出す
-    notes: 改行を含む引用符なしの文字列だけをブロックのリテラル（`|-`）で書く
+    constraint: |-
+      変更していない項目は、コメント・順序・字下げ・引用符の種類（単一引用符・二重引用符・引用符なし）・フロー形式（`{}`・`[]`）のコレクションの記載方法を元のまま書き出す。
+      改行を含む引用符なしの文字列だけをブロックのリテラル（`|-`）で書く。
   - item: 検査
-    constraint: スキーマ・ID の形式・関連の種類は操作を適用するたびに検査し、`validators[]` は全ての操作を適用した後に実行する。`validators[]` に合格した文書は、点検するキーの値を mdmark で点検する。スキーマ・ID の形式・関連の種類に違反した操作の `validators[]` は、その操作を適用した時点で実行し、違反をまとめて返却する
+    constraint: |-
+      スキーマ・ID の形式・関連の種類は操作を適用するたびに検査し、`validators[]` は全ての操作を適用した後に実行する。
+      `validators[]` に合格した文書は、点検するキーの値を mdmark で点検する。
+      スキーマ・ID の形式・関連の種類に違反した操作の `validators[]` は、その操作を適用した時点で実行し、違反をまとめて返却する。
   - item: Markdown のキー
-    constraint: '種類のスキーマで `contentMediaType: text/markdown` を持つ文字列のキー。`$ref` の先・`properties`・`items` をたどり、配列の要素の中のキーも含める'
-    notes: '`contentMediaType` を持つキーが無い種類は、mdmark の CLI を呼ばない'
+    constraint: |-
+      種類のスキーマで `contentMediaType: text/markdown` を持つ文字列のキー。`$ref` の先・`properties`・`items` をたどり、配列の要素の中のキーも含める。
+      `contentMediaType` を持つキーが無い種類は、mdmark の CLI を呼ばない。
   - item: 点検するキーの値
-    constraint: Markdown のキーのうち、操作を当てる前の文書と値が違うキーの値（`create` は値を持つ全ての Markdown のキー）。値が文字列でないキーは点検しない
-    notes: 変えていないキーの既存の警告では書き込みを止めない
+    constraint: |-
+      Markdown のキーのうち、操作を当てる前の文書と値が違うキーの値（`create` は値を持つ全ての Markdown のキー）。値が文字列でないキーは点検しない。
+      変えていないキーの既存の警告では書き込みを止めない。
   - item: mdmark の点検の呼び出し
-    constraint: '`PATH` の `mdmark` を、点検する値ごとに `check --text -` で起動し、値を標準入力に渡す。制限時間は端末の設定の `timeouts.script_sec`'
-    notes: 起動するフォルダは書き込む配信元の作業ツリーの直下（`mdmark.config.yaml` があればその設定で点検する）
+    constraint: |-
+      `PATH` の `mdmark` を、点検する値ごとに `check --text -` で起動し、値を標準入力に渡す。制限時間は端末の設定の `timeouts.script_sec`。
+      起動するフォルダは書き込む配信元の作業ツリーの直下（`mdmark.config.yaml` があればその設定で点検する）。
   - item: mdmark の点検の結果
-    constraint: '終了コード 0 はずれ無し。終了コード 1 で最後の行が `ずれ {件数} 件` のときは、`-:{行}: {種類}: {内容}` の行のうち種類が `diagram_invalid`・`syntax_warning`（描画時の書き方の警告）の行ごとに、パスをキーのパス、決まりを `mdmark の {種類}（{行} 行目）`、直し方を内容にした違反にする。ほかの種類の行（`unknown_mark`・`diagram_` で始まる配置のずれ・`missing_file`）では書き込みを止めない。それ以外（CLI が見つからない・制限時間を超えた・最後の行が `ずれ {件数} 件` でない）は点検できなかったとして `results[].unchecked` に理由を入れ、書き込みは止めない'
-    notes: 1 回の呼び出しの中で CLI が見つからなかった・制限時間を超えた後は、まだ起動していない値の点検も同じ理由で飛ばす。並べて起動していた値は、それぞれの点検の結果を使用する
+    constraint: |-
+      終了コード 0 はずれ無し。
+      終了コード 1 で最後の行が `ずれ {件数} 件` のときは、`-:{行}: {種類}: {内容}` の行のうち種類が `diagram_invalid`・`syntax_warning`（描画時の書き方の警告）の行ごとに、
+      パスをキーのパス、決まりを `mdmark の {種類}（{行} 行目）`、直し方を内容にした違反にする。
+      ほかの種類の行（`unknown_mark`・`diagram_` で始まる配置のずれ・`missing_file`）では書き込みを止めない。
+      それ以外（CLI が見つからない・制限時間を超えた・最後の行が `ずれ {件数} 件` でない）は点検できなかったとして `results[].unchecked` に理由を入れ、書き込みは止めない。
+      1 回の呼び出しの中で CLI が見つからなかった・制限時間を超えた後は、まだ起動していない値の点検も同じ理由で飛ばす。並べて起動していた値は、それぞれの点検の結果を使用する。
   - item: commit
     constraint: '`commit` を省いた呼び出しでは、project-index は commit しない。`commit` を指定した呼び出しは制約「直コミットの流れ」'
   - item: 注釈
     constraint: '`readOnlyHint: false`・`destructiveHint: false`'
   - item: ツールの説明
-    constraint: 「範囲のファイルを作成・削除・改名したら、管理用の YAML の行を修正する」を含める
-    notes: D-163。索引へ反映するフックを置かないため
+    constraint: |-
+      「範囲のファイルを作成・削除・改名したら、管理用の YAML の行を修正する」を含める。
+      D-163。索引へ反映するフックを置かないため。
   - item: 共通のキー名
-    constraint: '`data`・`set`・`add_to`・`remove_from` のキーと、`unset`・`text_edits[].field` の項目のパスの先頭のキーが、種類の行の `metadata` に書いた共通のキーなら、対応する列名（入れ子は `.` でつないだパス）へ読み替えてから当てる。列名をそのまま渡したキーと、`metadata` に書いていないキーは読み替えない'
-    notes: 共通のキーと列名を同じ操作に両方渡すと `InvalidArgumentError`
+    constraint: |-
+      `data`・`set`・`add_to`・`remove_from` のキーと、`unset`・`text_edits[].field` の項目のパスの先頭のキーが、
+      種類の行の `metadata` に書いた共通のキーなら、対応する列名（入れ子は `.` でつないだパス）へ読み替えてから当てる。
+      列名をそのまま渡したキーと、`metadata` に書いていないキーは読み替えない。
+      共通のキーと列名を同じ操作に両方渡すと `InvalidArgumentError`。
   - item: オブジェクトの配列のタグの書き戻し
-    constraint: '行の `metadata` が `tags: tags[].name` のとき、`add_to: {tags: [x]}` は `{name: x}` の要素を末尾に追加し、`remove_from: {tags: [x]}` は `name` が `x` の要素を削除する。`set: {tags: [...]}` は渡した名前の並びで配列を置き換え、元からあった名前の要素は `main` を含む他のキーを保つ。`main_tags`（`tags[main].name`）は要素の `main` を書き換える。`set: {main_tags: [...]}` は渡した名前の要素の `main` を `true`、それ以外の要素の `main` を削除する。`add_to: {main_tags: [...]}` は渡した名前の要素に `main: true` を付け、`remove_from: {main_tags: [...]}` は渡した名前の要素の `main` を削除する。`unset: [main_tags]` は全ての要素の `main` を削除する'
-    notes: '`main_tags` の `set`・`add_to` に `tags` に無い名前を渡したときは `InvalidArgumentError` を返す。`remove_from` に無い名前を渡したときは何もせず、制約「何もしなかった操作の返却」で返却する。`tags`・`main_tags` の `data`・`set`・`add_to`・`remove_from` に名前（文字列）の配列でない値（オブジェクトの配列。`data`・`set` は文字列 1 つも）を渡したときは、配列へ書き戻さず `InvalidArgumentError` を返す'
+    constraint: |-
+      行の `metadata` が `tags: tags[].name` のとき、
+      `add_to: {tags: [x]}` は `{name: x}` の要素を末尾に追加し、`remove_from: {tags: [x]}` は `name` が `x` の要素を削除する。
+      `set: {tags: [...]}` は渡した名前の並びで配列を置き換え、元からあった名前の要素は `main` を含む他のキーを保つ。
+      `main_tags`（`tags[main].name`）は要素の `main` を書き換える。
+      `set: {main_tags: [...]}` は渡した名前の要素の `main` を `true`、それ以外の要素の `main` を削除する。
+      `add_to: {main_tags: [...]}` は渡した名前の要素に `main: true` を付け、`remove_from: {main_tags: [...]}` は渡した名前の要素の `main` を削除する。
+      `unset: [main_tags]` は全ての要素の `main` を削除する。
+      `main_tags` の `set`・`add_to` に `tags` に無い名前を渡したときは `InvalidArgumentError` を返す。
+      `remove_from` に無い名前を渡したときは何もせず、制約「何もしなかった操作の返却」で返却する。
+      `tags`・`main_tags` の `data`・`set`・`add_to`・`remove_from` に名前（文字列）の配列でない値（オブジェクトの配列。`data`・`set` は文字列 1 つも）を渡したときは、
+      配列へ書き戻さず `InvalidArgumentError` を返す。
   - item: 違反へ添えるスキーマの説明
-    constraint: 'スキーマの違反（`validators[]` の違反・引数の誤りは除く）ごとに、違反した項目に当たるスキーマの定義から `title`・`description`・`x-rules`・`examples`・`x-bad-examples` のうちスキーマが持つキーだけを `schema` に入れる。`required` の違反は無かったキーの `properties` の定義、それ以外は違反した値に当てた定義（`$ref` を解いた後）から取る。どのキーも持たない項目は `schema` のキーを出さない'
-    notes: 'スキーマの全文は返さない。同じ応答で同じ定義を指す違反が続くときも、違反ごとに添える'
+    constraint: |-
+      スキーマの違反（`validators[]` の違反・引数の誤りは除く）ごとに、
+      違反した項目に当たるスキーマの定義から `title`・`description`・`x-rules`・`examples`・`x-bad-examples` のうちスキーマが持つキーだけを `schema` に入れる。
+      `required` の違反は無かったキーの `properties` の定義、それ以外は違反した値に当てた定義（`$ref` を解いた後）から取る。
+      どのキーも持たない項目は `schema` のキーを出さない。
+      スキーマの全文は返さない。同じ応答で同じ定義を指す違反が続くときも、違反ごとに添える。
   - item: 当てるスキーマ
     constraint: '`documents[].schema` でほかの配信元を指す種類は、参照したリビジョンのスキーマで検査する（読み方は配信元の検査の制約「ほかの配信元のスキーマの参照」）'
   - item: スキーマの参照の解決
-    constraint: '種類のスキーマの `$ref` は、最上位の `$defs` の中の相対パスの `$ref` を含めて、スキーマのファイルのフォルダを基準に解決してから検査に当てる。種類のスキーマの中で循環する参照は `#/$defs/...` のまま、参照先の別のファイルの中で循環する参照はそのファイルの定義を指したまま検査に当てる。`$ref` と同じ階層に `properties`・`required` などの検査のキーを持つスキーマは、参照先と同じ階層のキーの両方を満たすかで検査し、合否は JSON Schema（Draft 2020-12）の仕様と一致する。`title`・`description`・`x-key` など検査に影響しないキーは、同じ階層の値を優先する'
+    constraint: |-
+      種類のスキーマの `$ref` は、最上位の `$defs` の中の相対パスの `$ref` を含めて、スキーマのファイルのフォルダを基準に解決してから検査に当てる。
+      種類のスキーマの中で循環する参照は `#/$defs/...` のまま、参照先の別のファイルの中で循環する参照はそのファイルの定義を指したまま検査に当てる。
+      `$ref` と同じ階層に `properties`・`required` などの検査のキーを持つスキーマは、参照先と同じ階層のキーの両方を満たすかで検査し、合否は JSON Schema（Draft 2020-12）の仕様と一致する。
+      `title`・`description`・`x-key` など検査に影響しないキーは、同じ階層の値を優先する。
   - item: 解決できないスキーマの参照
-    constraint: '種類のスキーマの `$ref` を解決できない文書への操作は、解決できなかった `$ref` とスキーマのファイルのパスを決まりにした違反として、`atomic: true` は `ValidationFailedError`、`atomic: false` は `results[].status` の `failed` で返す'
+    constraint: |-
+      種類のスキーマの `$ref` を解決できない文書への操作は、解決できなかった `$ref` とスキーマのファイルのパスを決まりにした違反として、
+      `atomic: true` は `ValidationFailedError`、`atomic: false` は `results[].status` の `failed` で返す
   - item: 書き込みの期限
-    constraint: 書き込みの期限は、要求を受けた時刻に端末の設定の `timeouts.docs_mcp_write_deadline_sec`（既定は [非機能要件](id:NFR-1) の書き込みの期限）を足した時刻。`validators[]` のスクリプトと mdmark の点検の制限時間は、`timeouts.script_sec` と期限までの残りの時間の短い方にする。残りの時間が無いとき、残りの時間でスクリプトを止めたとき、作業ツリーのファイルを置き換える前に期限を過ぎていたときは、何も書き込まずに `WriteDeadlineExceededError` を返却する。置き換えを始めた後は、期限を過ぎても全てのファイルを書き込み終える
-    notes: '`timeouts.script_sec` で止めたスクリプトは、違反（`ValidationFailedError`）にする'
+    constraint: |-
+      書き込みの期限は、要求を受けた時刻に端末の設定の `timeouts.docs_mcp_write_deadline_sec`（既定は [非機能要件](id:NFR-1) の書き込みの期限）を足した時刻。
+      `validators[]` のスクリプトと mdmark の点検の制限時間は、`timeouts.script_sec` と期限までの残りの時間の短い方にする。
+      残りの時間が無いとき、残りの時間でスクリプトを止めたとき、作業ツリーのファイルを置き換える前に期限を過ぎていたときは、何も書き込まずに `WriteDeadlineExceededError` を返却する。
+      置き換えを始めた後は、期限を過ぎても全てのファイルを書き込み終える。
+      `timeouts.script_sec` で止めたスクリプトは、違反（`ValidationFailedError`）にする。
   - item: 書き込み後の生成の制限時間
-    constraint: '`generators[]` のスクリプトの制限時間は、`timeouts.script_sec` と、[非機能要件](id:NFR-1) の文書の MCP の応答の上限までの残りの時間の短い方にする。残りの時間が無ければ生成を実行せず、実行しなかった生成をサーバーのログに残す'
-    notes: 生成の失敗と同じく、書き込みの結果は変えない
+    constraint: |-
+      `generators[]` のスクリプトの制限時間は、`timeouts.script_sec` と、[非機能要件](id:NFR-1) の文書の MCP の応答の上限までの残りの時間の短い方にする。
+      残りの時間が無ければ生成を実行せず、実行しなかった生成をサーバーのログに残す。
+      生成の失敗と同じく、書き込みの結果は変えない。
   - item: 想定外の例外
     constraint: '`ProjectIndexError` でない例外は、`UnexpectedError` として例外の型と内容を `isError: true` の応答にする。`Error executing tool` だけの応答にしない'
   - item: ワークツリーの読み込みの待ち
-    constraint: '[文書の検索](id:IF-2) の制約「ワークツリーの読み込みの待ち」と同じ。終了しなければ何も書き込まずに `SourceLoadingError` か `WorktreeLoadingError` を返却する'
-    notes: 共通の処理のため、結合テストは文書の検索が持つ
+    constraint: |-
+      [文書の検索](id:IF-2) の制約「ワークツリーの読み込みの待ち」と同じ。終了しなければ何も書き込まずに `SourceLoadingError` か `WorktreeLoadingError` を返却する。
+      共通の処理のため、結合テストは文書の検索が持つ。
   - item: 本文のファイル
-    constraint: '`records`・`body_file` の行の文書の本文は `@body` で受ける。`create` は `body_file` の列の値（管理用の YAML のフォルダからの相対）に本文のファイルを作成し（`@body` が無く既にあるファイルを指すときは、制約「既にある本文のファイル」）、`set` の `@body` は全体を、`text_edits` の `field: @body` は一部を置き換える。`replace` は `data` に `@body` があれば置き換え、無ければ本文のファイルを変えない。本文のファイルを持つ要素の `body_file` の列の値を変える `update`・`replace`（`unset` で列を外す `update` と、列を含まない `data` の `replace` を含む）は受けない。本文のファイルを外す操作は持たない。本文のファイルを持たない要素は制約「本文のファイルを持たない要素」'
-    notes: '`@body` は種類の列名と重ならない。`body_file` の列の名前が `body` の配信元でも、`body` は列を指す'
+    constraint: |-
+      `records`・`body_file` の行の文書の本文は `@body` で受ける。
+      `create` は `body_file` の列の値（管理用の YAML のフォルダからの相対）に本文のファイルを作成し（`@body` が無く既にあるファイルを指すときは、制約「既にある本文のファイル」）、
+      `set` の `@body` は全体を、`text_edits` の `field: @body` は一部を置き換える。
+      `replace` は `data` に `@body` があれば置き換え、無ければ本文のファイルを変えない。
+      本文のファイルを持つ要素の `body_file` の列の値を変える `update`・`replace`（`unset` で列を外す `update` と、列を含まない `data` の `replace` を含む）は受けない。
+      本文のファイルを外す操作は持たない。
+      本文のファイルを持たない要素は制約「本文のファイルを持たない要素」。
+      `@body` は種類の列名と重ならない。`body_file` の列の名前が `body` の配信元でも、`body` は列を指す。
   - item: 本文のファイルの検査
-    constraint: 本文のファイルの内容は、スキーマ・`validators[]`・mdmark の点検に通さない。パスを読み込みと同じく管理用の YAML のフォルダから解き、配信元の外を指すときと、`@body` を渡した `create` で既にあるファイルを指すときは `body_file` の列の違反にする
+    constraint: |-
+      本文のファイルの内容は、スキーマ・`validators[]`・mdmark の点検に通さない。
+      パスを読み込みと同じく管理用の YAML のフォルダから解き、配信元の外を指すときと、`@body` を渡した `create` で既にあるファイルを指すときは `body_file` の列の違反にする。
   - item: 本文のファイルの書き込み
     constraint: 要素の YAML と本文のファイルは、全ての検査に通ってからそれぞれ一時ファイルに書いて置き換える。書き込みの期限は置き換える前に確認し、始めた後は両方を書き終える
   - item: 本文のファイルを持つ文書のバージョン
-    constraint: 要素の値と本文のファイルの内容の両方から求める（読み取りの `version` も同じ値）。本文のファイルだけを書き換えてもバージョンが変わる
-    notes: 今は要素の値だけから求めているため、`records`・`body_file` の行の文書の `version` はこの変更で 1 度だけ変わる
+    constraint: |-
+      要素の値と本文のファイルの内容の両方から求める（読み取りの `version` も同じ値）。本文のファイルだけを書き換えてもバージョンが変わる。
+      今は要素の値だけから求めているため、`records`・`body_file` の行の文書の `version` はこの変更で 1 度だけ変わる。
   - item: disk の配信元
-    constraint: '端末の設定の行が `storage.type: disk` の配信元は、作業場所が `scope.write` に当たれば登録したフォルダへ書き、`TargetIsCloneError` にしない。Git 管理外の配信元と同じく、制約「日時の付与」で `created`・`updated` を付ける。`worktree` を指定すると `InvalidArgumentError`'
+    constraint: |-
+      端末の設定の行が `storage.type: disk` の配信元は、作業場所が `scope.write` に当たれば登録したフォルダへ書き、`TargetIsCloneError` にしない。
+      Git 管理外の配信元と同じく、制約「日時の付与」で `created`・`updated` を付ける。
+      `worktree` を指定すると `InvalidArgumentError`。
   - item: 参照の型の項目のパス
-    constraint: '`text_edits[].field` が `#` で始まるとき、`#` の後を種類のスキーマ（`$ref` を解決した後）と文書でたどり、位置で指す項目のパスに解決してから既存の取得・書き込みで置き換える。配列の項目の `[{値}]` はスキーマの `x-key` のキーがその値の最初の要素、`[{値}#{順番}]` は同じ値の要素のその順番の要素（同じ値の要素が無く、末尾が `#{整数}` のときだけ）、辞書の項目の `[{キー}]` はそのキー（`.` や空白を含んでも 1 階層）を指す。`[...]` の中の `[` と `]` は対応を数え、対応の取れた `[` `]` は値の一部として読む（`#request[operations[].fields].description` は `x-key` の値が `operations[].fields` の要素）。対応の取れない `[` `]` を含むパスは記載方法の誤り。`[]` の外の `.` で区切った名前は辞書のキー。共通のキーの列名への読み替えはしない。`text_edits[].field`・`set`・`add_to`・`remove_from` のキーと `unset` の要素だけが受け付け、`metadata` の列名・`search_docs`・`list_changes` の項目のパスの読み方は変えない'
-    notes: 書き方は設計書の参照の型（`{ID}#{項目のパス}`）の `#` から後と同じ。`#` で始まらない既存の `[{キー}]`（キーが真の要素）とは `#` の有無で分ける
+    constraint: |-
+      `text_edits[].field` が `#` で始まるとき、`#` の後を種類のスキーマ（`$ref` を解決した後）と文書でたどり、位置で指す項目のパスに解決してから既存の取得・書き込みで置き換える。
+      配列の項目の `[{値}]` はスキーマの `x-key` のキーがその値の最初の要素、
+      `[{値}#{順番}]` は同じ値の要素のその順番の要素（同じ値の要素が無く、末尾が `#{整数}` のときだけ）、辞書の項目の `[{キー}]` はそのキー（`.` や空白を含んでも 1 階層）を指す。
+      `[...]` の中の `[` と `]` は対応を数え、
+      対応の取れた `[` `]` は値の一部として読む（`#request[operations[].fields].description` は `x-key` の値が `operations[].fields` の要素）。
+      対応の取れない `[` `]` を含むパスは記載方法の誤り。
+      `[]` の外の `.` で区切った名前は辞書のキー。
+      共通のキーの列名への読み替えはしない。
+      `text_edits[].field`・`set`・`add_to`・`remove_from` のキーと `unset` の要素だけが受け付け、
+      `metadata` の列名・`search_docs`・`list_changes` の項目のパスの読み方は変えない。
+      書き方は設計書の参照の型（`{ID}#{項目のパス}`）の `#` から後と同じ。`#` で始まらない既存の `[{キー}]`（キーが真の要素）とは `#` の有無で分ける。
   - item: add_to・remove_from の項目のパス
-    constraint: '`add_to`・`remove_from` のキーが `#` で始まるとき、「参照の型の項目のパス」と同じ読み方で文書の中の 1 つの配列へ解決し、その配列へ追加・削除する。解決できないパス（無い要素・`x-key` の無い配列・無いキー）と、解決した値が配列でないパスは `add_to.{パス}`・`remove_from.{パス}` の違反にする。`#` で始まらないキーに要素の選び方（`[...]`・`**.`）を含めると、書き込まずに同じ違反にする'
-    notes: '`#` で始まらない要素の選び方を含まないキーは今までどおりで、項目が無ければ `add_to` は空の配列を作り、`remove_from` は何もせず、制約「何もしなかった操作の返却」で返却する。`#` で始まるキーは配列を作らない。`#` で始まらないキーも、`functions[0].refs` のように位置で指す場合は使用できる。共通のキーの列名への読み替えは `#` で始まるキーにはしない'
+    constraint: |-
+      `add_to`・`remove_from` のキーが `#` で始まるとき、「参照の型の項目のパス」と同じ読み方で文書の中の 1 つの配列へ解決し、その配列へ追加・削除する。
+      解決できないパス（無い要素・`x-key` の無い配列・無いキー）と、解決した値が配列でないパスは `add_to.{パス}`・`remove_from.{パス}` の違反にする。
+      `#` で始まらないキーに要素の選び方（`[...]`・`**.`）を含めると、書き込まずに同じ違反にする。
+      `#` で始まらない要素の選び方を含まないキーは今までどおりで、項目が無ければ `add_to` は空の配列を作り、`remove_from` は何もせず、制約「何もしなかった操作の返却」で返却する。
+      `#` で始まるキーは配列を作らない。
+      `#` で始まらないキーも、`functions[0].refs` のように位置で指す場合は使用できる。
+      共通のキーの列名への読み替えは `#` で始まるキーにはしない。
   - item: 改名後のパス
-    constraint: '`new_path` を省いた `rename` は、ファイル名の最初の `.` より前が旧 ID と一致する 1 ファイル 1 文書だけ、同じフォルダでその部分を `new_id` にしたパスへ移す（`IF-6.yaml` → `IF-9.yaml`、`MOD-1.py.yaml` → `MOD-2.py.yaml`）。一致しない文書と `records` の要素の文書はパスを変えない。1 ファイル 1 文書の `new_path` は `posixpath.normpath` で正規化し、絶対パスか `..` の部分を持つとき（配信元の外を指す。`paths` の照合より先に確認し、`**` で始まる `paths` でも断る）は、制約「作成のパス」と同じ文言の `operations[{i}].new_path` の違反の `InvalidArgumentError` にする'
-    notes: '`new_id` を省いた `rename` は ID を変えない。ID がパスの文書は、`new_path` で ID も変わる'
+    constraint: |-
+      `new_path` を省いた `rename` は、ファイル名の最初の `.` より前が旧 ID と一致する 1 ファイル 1 文書だけ、
+      同じフォルダでその部分を `new_id` にしたパスへ移す（`IF-6.yaml` → `IF-9.yaml`、`MOD-1.py.yaml` → `MOD-2.py.yaml`）。
+      一致しない文書と `records` の要素の文書はパスを変えない。
+      1 ファイル 1 文書の `new_path` は `posixpath.normpath` で正規化し、絶対パスか `..` の部分を持つとき（配信元の外を指す。`paths` の照合より先に確認し、
+      `**` で始まる `paths` でも断る）は、制約「作成のパス」と同じ文言の `operations[{i}].new_path` の違反の `InvalidArgumentError` にする。
+      `new_id` を省いた `rename` は ID を変えない。ID がパスの文書は、`new_path` で ID も変わる。
   - item: 改名の書き込み
-    constraint: 1 ファイル 1 文書は、改名後のパスに YAML を作成して改名前のファイルを削除する。`records`・`body_file` の行の文書は、管理用の YAML の要素の `body_file` の列を管理用の YAML のフォルダからの相対で書き換え、本文のファイルを移す。移すファイルの内容は変えない
-    notes: どちらも、全ての検査に合格してから一時ファイルを経由して置き換える。project-index は `git mv` しない
+    constraint: |-
+      1 ファイル 1 文書は、改名後のパスに YAML を作成して改名前のファイルを削除する。
+      `records`・`body_file` の行の文書は、管理用の YAML の要素の `body_file` の列を管理用の YAML のフォルダからの相対で書き換え、本文のファイルを移す。
+      移すファイルの内容は変えない。
+      どちらも、全ての検査に合格してから一時ファイルを経由して置き換える。project-index は `git mv` しない。
   - item: 改名の参照元
-    constraint: "同じ配信元の全ての文書（`documents[].sqlite` を持つ種類の文書を除く）から、次の箇所を書き換える。(1) 種類の行の `metadata.related` の列の、`source` を持たず `to` が旧 ID の行の `to`。(2) 文字列の値の全体が `{旧 ID}#{項目のパス}` の値の ID の部分。(3) 文字列の値の中の `id:{旧 ID}` のうち、直後が `#`・`)`・`\"`・`'`・空白・文字列の末尾のものの ID の部分（Markdown のリンク・mermaid の `click` の `href`）。(4) パスが変わるとき、文字列の値の全体と Markdown のリンクの先のうち、その文書のファイルのフォルダから解くと改名前のパスになる値を、同じフォルダから改名後のパスを指す相対の値（`index.yaml` の `page: IF-6.yaml` など）。(5) `records`・`body_file` の行の文書の、拡張子が `.md` の本文のファイルの、(3) の `id:{旧 ID}` と、本文のファイルのフォルダから解くと改名前のパスになる Markdown のリンクの先。本文のファイルの箇所は `references[].path` を `@body` にする"
-    notes: 拡張子が `.md` でない本文のファイル（コード・スキーマ・画像など）は読まず、書き換えない。本文のファイルの中のリンクでない文と、改名した文書自身の本文のファイルと、ほかの配信元からの参照は書き換えない。同じ本文のファイルを複数の要素が指すときは、管理用の YAML で先に並ぶ要素の文書の行で 1 回だけ書き換える。本文のファイルは検査と mdmark の点検に通さない（制約の「本文のファイルの検査」）。書き換えた参照元の文書も検査と mdmark の点検に合格させる。`documents[].sqlite` を持つ種類の文書は読み取り専用のため、ファイルを読み込まず、改名前の ID を指していても書き換えない
+    constraint: |-
+      同じ配信元の全ての文書（`documents[].sqlite` を持つ種類の文書を除く）から、次の箇所を書き換える。
+      (1) 種類の行の `metadata.related` の列の、`source` を持たず `to` が旧 ID の行の `to`。
+      (2) 文字列の値の全体が `{旧 ID}#{項目のパス}` の値の ID の部分。
+      (3) 文字列の値の中の `id:{旧 ID}` のうち、直後が `#`・`)`・`"`・`'`・空白・文字列の末尾のものの ID の部分（Markdown のリンク・mermaid の `click` の `href`）。
+      (4) パスが変わるとき、文字列の値の全体と Markdown のリンクの先のうち、その文書のファイルのフォルダから解くと改名前のパスになる値を、
+      同じフォルダから改名後のパスを指す相対の値（`index.yaml` の `page: IF-6.yaml` など）。
+      (5) `records`・`body_file` の行の文書の、拡張子が `.md` の本文のファイルの、(3) の `id:{旧 ID}` と、本文のファイルのフォルダから解くと改名前のパスになる Markdown のリンクの先。
+      本文のファイルの箇所は `references[].path` を `@body` にする。
+      拡張子が `.md` でない本文のファイル（コード・スキーマ・画像など）は読まず、書き換えない。
+      本文のファイルの中のリンクでない文と、改名した文書自身の本文のファイルと、ほかの配信元からの参照は書き換えない。
+      同じ本文のファイルを複数の要素が指すときは、管理用の YAML で先に並ぶ要素の文書の行で 1 回だけ書き換える。
+      本文のファイルは検査と mdmark の点検に通さない（制約の「本文のファイルの検査」）。
+      書き換えた参照元の文書も検査と mdmark の点検に合格させる。
+      `documents[].sqlite` を持つ種類の文書は読み取り専用のため、ファイルを読み込まず、改名前の ID を指していても書き換えない。
   - item: 一括置換の対象
-    constraint: '`filter` に該当する文書の、文字列の値（配列の要素・辞書の値の配下を含む）の `old` を全て `new` にする。`records`・`body_file` の行の文書のうち本文のファイルの拡張子が `.md` の文書は、本文のファイルの `old` も全て `new` にし、件数をその文書の `count` に含める。`fields` を指定したときは、`@body` を含むときだけ本文のファイルを置換する。辞書のキー・文字列でない値・種類の行の ID の列と `body_file` の列・拡張子が `.md` でない本文のファイルは置換しない'
-    notes: '`old` を含まない文書は書き換えず、検査しない。同じ本文のファイルを複数の要素が指すときは、管理用の YAML で先に並ぶ要素の文書で 1 回だけ置換して数える。置換した文書が 1 件も無いときは `results` に行を返却せず正常終了する'
+    constraint: |-
+      `filter` に該当する文書の、文字列の値（配列の要素・辞書の値の配下を含む）の `old` を全て `new` にする。
+      `records`・`body_file` の行の文書のうち本文のファイルの拡張子が `.md` の文書は、本文のファイルの `old` も全て `new` にし、件数をその文書の `count` に含める。
+      `fields` を指定したときは、`@body` を含むときだけ本文のファイルを置換する。
+      辞書のキー・文字列でない値・種類の行の ID の列と `body_file` の列・拡張子が `.md` でない本文のファイルは置換しない。
+      `old` を含まない文書は書き換えず、検査しない。
+      同じ本文のファイルを複数の要素が指すときは、管理用の YAML で先に並ぶ要素の文書で 1 回だけ置換して数える。
+      置換した文書が 1 件も無いときは `results` に行を返却せず正常終了する。
   - item: 一括置換の失敗
-    constraint: 置換した文書が 1 件でも検査に合格しなければ、その `replace_text` の操作全体を失敗にする。違反には合格しなかった文書の `id` を添える
-    notes: '`atomic: false` でも、同じ操作の合格した文書だけを書き込むことはしない'
+    constraint: |-
+      置換した文書が 1 件でも検査に合格しなければ、その `replace_text` の操作全体を失敗にする。違反には合格しなかった文書の `id` を添える。
+      `atomic: false` でも、同じ操作の合格した文書だけを書き込むことはしない。
   - item: unset の項目のパス
-    constraint: '`unset` の要素が `#` で始まるとき、「参照の型の項目のパス」と同じ読み方で文書の中の 1 つの項目へ解決し、その項目を削除する。解決できないパス（無い要素・`x-key` の無い配列・無い順番・無いキー）は `unset.{パス}` の違反にする。`#` で始まらない要素に要素の選び方（`[...]`・`**.`）を含めると、書き込まずに同じ違反にする'
-    notes: '`#` で始まらず要素の選び方を含まない要素は今までどおりで、項目が無ければ何もせず、制約「何もしなかった操作の返却」で返却する。`.` を含む辞書のキーは、`#` で始まる参照の型の項目のパスの `[{キー}]`（`#notes[mcp/server.py の補足]`）で指す。解決した項目は配列でなくても削除する。共通のキーの列名への読み替えは `#` で始まる要素にはしない'
+    constraint: |-
+      `unset` の要素が `#` で始まるとき、「参照の型の項目のパス」と同じ読み方で文書の中の 1 つの項目へ解決し、その項目を削除する。
+      解決できないパス（無い要素・`x-key` の無い配列・無い順番・無いキー）は `unset.{パス}` の違反にする。
+      `#` で始まらない要素に要素の選び方（`[...]`・`**.`）を含めると、書き込まずに同じ違反にする。
+      `#` で始まらず要素の選び方を含まない要素は今までどおりで、項目が無ければ何もせず、制約「何もしなかった操作の返却」で返却する。
+      `.` を含む辞書のキーは、`#` で始まる参照の型の項目のパスの `[{キー}]`（`#notes[mcp/server.py の補足]`）で指す。
+      解決した項目は配列でなくても削除する。
+      共通のキーの列名への読み替えは `#` で始まる要素にはしない。
   - item: remove_from の x-key を持つ配列
-    constraint: '`remove_from` のキーを解決した配列のスキーマ（`$ref` を解決した後）が `x-key` を持つとき、オブジェクトでない値は `x-key` のキーの値がその値と等しい要素を、オブジェクトの値はその値と等しい要素を削除する。等しい要素が複数あれば全て削除する。削除する要素が 1 つも無い値は `remove_from.{キー}` の違反にし、書き込まない。削除する要素が有るかは、`remove_from` を当てる前の配列で値ごとに判定する（同じ要素を指す値を 2 つ渡しても違反にしない）'
-    notes: '`x-key` を持たない配列は今までどおり渡した値と等しい要素を削除し、該当しない値は何もせず、制約「何もしなかった操作の返却」で返却する。制約「オブジェクトの配列のタグの書き戻し」の共通のキー（`tags`・`main_tags`）の読み方と、`#` で始まらないキーの項目が無いときに何もしない扱いは変えない'
+    constraint: |-
+      `remove_from` のキーを解決した配列のスキーマ（`$ref` を解決した後）が `x-key` を持つとき、
+      オブジェクトでない値は `x-key` のキーの値がその値と等しい要素を、オブジェクトの値はその値と等しい要素を削除する。
+      等しい要素が複数あれば全て削除する。
+      削除する要素が 1 つも無い値は `remove_from.{キー}` の違反にし、書き込まない。
+      削除する要素が有るかは、`remove_from` を当てる前の配列で値ごとに判定する（同じ要素を指す値を 2 つ渡しても違反にしない）。
+      `x-key` を持たない配列は今までどおり渡した値と等しい要素を削除し、該当しない値は何もせず、制約「何もしなかった操作の返却」で返却する。
+      制約「オブジェクトの配列のタグの書き戻し」の共通のキー（`tags`・`main_tags`）の読み方と、`#` で始まらないキーの項目が無いときに何もしない扱いは変えない。
   - item: 1 つの操作の中の適用順
-    constraint: '`update` の 1 つの操作は、`set` → `unset` → `remove_from` → `add_to` → `text_edits` の順に当てる。同じ配列の要素を `remove_from` と `add_to` に渡すと、削除してから追加する'
-    notes: '`x-key` を持たない配列で同じ値を `remove_from` と `add_to` の両方に渡したときは、今までの「削除される」から「追加した要素が残る」に変わる'
+    constraint: |-
+      `update` の 1 つの操作は、`set` → `unset` → `remove_from` → `add_to` → `text_edits` の順に当てる。
+      同じ配列の要素を `remove_from` と `add_to` に渡すと、削除してから追加する。
+      `x-key` を持たない配列で同じ値を `remove_from` と `add_to` の両方に渡したときは、今までの「削除される」から「追加した要素が残る」に変わる。
   - item: add_to の x-key を持つ配列
-    constraint: '`add_to` のキーを解決した配列のスキーマ（`$ref` を解決した後）が `x-key` を持つときも、指定した要素を既にある要素の `x-key` の値と照合せずに末尾へ追加する。既にある要素と同じ `x-key` の値の要素も違反にせず追加し、同じ値の要素が複数になる（2 つ目以降は参照の型の項目のパスの `[{値}#{順番}]` で指す）'
-    notes: 要素を置き換えるときは、1 つの `update` の `remove_from` に置き換える要素の `x-key` の値を、`add_to` に置き換えた後の要素を指定する（制約「1 つの操作の中の適用順」で削除してから追加するので、置き換えた要素は配列の末尾に移る）。`x-key` の値で指すと同じ値の要素を全て削除するので、同じ値の要素のうち 1 つだけを置き換えるときは、`remove_from` に置き換える要素のオブジェクトを指定する。配列全体を置き換えるときは `set` を使用する
+    constraint: |-
+      `add_to` のキーを解決した配列のスキーマ（`$ref` を解決した後）が `x-key` を持つときも、指定した要素を既にある要素の `x-key` の値と照合せずに末尾へ追加する。
+      既にある要素と同じ `x-key` の値の要素も違反にせず追加し、同じ値の要素が複数になる（2 つ目以降は参照の型の項目のパスの `[{値}#{順番}]` で指す）。
+      要素を置き換えるときは、1 つの `update` の `remove_from` に置き換える要素の `x-key` の値を、
+      `add_to` に置き換えた後の要素を指定する（制約「1 つの操作の中の適用順」で削除してから追加するので、置き換えた要素は配列の末尾に移る）。
+      `x-key` の値で指すと同じ値の要素を全て削除するので、同じ値の要素のうち 1 つだけを置き換えるときは、`remove_from` に置き換える要素のオブジェクトを指定する。
+      配列全体を置き換えるときは `set` を使用する。
   - item: text_edits の field の違反の修正方法
-    constraint: '`text_edits[{n}].field` の違反（項目のパスを解決できない・指した項目が文字列でない）の `fix` は、通る配列が全て `x-key` を持つときは `#` で始めて `x-key` の値で指す（`#functions[save].process`）こと、`x-key` を持たない配列を 1 つでも通るときは `#` を付けずに全ての配列を位置で指す（`flows[35].expected[2]`）こと、配列・オブジェクトそのものは `text_edits` ではなく `set`・`add_to`・`remove_from` で書き換えることを案内する。違反になる条件と `rule`・`path` は変えない'
-    notes: '`set`・`unset`・`add_to`・`remove_from` と `search_docs` の項目のパスの違反には付けない'
+    constraint: |-
+      `text_edits[{n}].field` の違反（項目のパスを解決できない・指した項目が文字列でない）の `fix` は、次のとおり案内する。
+
+      - 通る配列が全て `x-key` を持つとき: `#` で始めて `x-key` の値で指す（`#functions[save].process`）
+      - `x-key` を持たない配列を 1 つでも通るとき: `#` を付けずに全ての配列を位置で指す（`flows[35].expected[2]`）
+      - 配列・オブジェクトそのもの: `text_edits` ではなく `set`・`add_to`・`remove_from` で書き換える
+
+      違反になる条件と `rule`・`path` は変えない。
+      `set`・`unset`・`add_to`・`remove_from` と `search_docs` の項目のパスの違反には付けない。
   - item: 日時の付与
-    constraint: 'Git 管理外の配信元と `storage.type: disk` の配信元では、書き換える文書（`create`・`update`・`replace`・`rename` の対象と、改名の参照元・`replace_text` で書き換える文書）に `created`・`updated` を付けてから検査する。付けるかは、操作の対象でなく書き換える文書の種類の `documents[].write_dates`（省くと `true`）で決める。`false` の種類の文書には付けず、既にある `created`・`updated` の値も書き換えない'
-    notes: Git の配信元では `write_dates` に関わらず付けない
+    constraint: |-
+      Git 管理外の配信元と `storage.type: disk` の配信元では、
+      書き換える文書（`create`・`update`・`replace`・`rename` の対象と、改名の参照元・`replace_text` で書き換える文書）に `created`・`updated` を付けてから検査する。
+      付けるかは、操作の対象でなく書き換える文書の種類の `documents[].write_dates`（省くと `true`）で決める。
+      `false` の種類の文書には付けず、既にある `created`・`updated` の値も書き換えない。
+      Git の配信元では `write_dates` に関わらず付けない。
   - item: 本文のファイルを持たない要素
-    constraint: '`records`・`body_file` の行で `body_file` の列が無いか値が `null`・空の文字列の要素は、`body_file` を持たない `records` の行の文書と同じく要素だけを書き換える。`create` は `data` に `body_file` の列と `@body` のどちらも無ければ要素だけを追加し、`@body` だけがあれば `body_file` の列の違反、`body_file` の列だけがあり無いファイルを指せば `@body` の違反にする。`update`・`replace` は `body_file` の列の値と `@body` を同時に指定したときだけ本文のファイルを作成し（「本文のファイルの検査」の `create` と同じ検査）、`@body` だけは `body_file` の列の違反、`body_file` の列の値だけで無いファイルを指せば `@body` の違反にする。`create`・`update`・`replace` で `body_file` の列の値だけが既にあるファイルを指すときは、制約「既にある本文のファイル」。`text_edits` の `field: @body` は、本文のファイルが無いことを決まりにした `text_edits[{n}].field` の違反にする。`rename` は `new_id` だけを受け、`new_path` は引数の誤りにする。どの操作も本文のファイルを削除・移動しない'
+    constraint: |-
+      `records`・`body_file` の行で `body_file` の列が無いか値が `null`・空の文字列の要素は、`body_file` を持たない `records` の行の文書と同じく要素だけを書き換える。
+      `create` は `data` に `body_file` の列と `@body` のどちらも無ければ要素だけを追加し、
+      `@body` だけがあれば `body_file` の列の違反、`body_file` の列だけがあり無いファイルを指せば `@body` の違反にする。
+      `update`・`replace` は `body_file` の列の値と `@body` を同時に指定したときだけ本文のファイルを作成し（「本文のファイルの検査」の `create` と同じ検査）、
+      `@body` だけは `body_file` の列の違反、`body_file` の列の値だけで無いファイルを指せば `@body` の違反にする。
+      `create`・`update`・`replace` で `body_file` の列の値だけが既にあるファイルを指すときは、制約「既にある本文のファイル」。
+      `text_edits` の `field: @body` は、本文のファイルが無いことを決まりにした `text_edits[{n}].field` の違反にする。
+      `rename` は `new_id` だけを受け、`new_path` は引数の誤りにする。
+      どの操作も本文のファイルを削除・移動しない。
   - item: 直コミットの権限
-    constraint: '`commit` を指定した呼び出しは、`scope.write` で判定しない。変更を適用した後に書き換わる文書（`rename` の参照元・`replace_text` で置換した文書を含む）の種類ごとに、端末の設定の `sources[].direct_commit.kinds` にその種類があればその glob、無ければ `sources[].direct_commit.scope` に `cwd` が該当することを確認する'
-    notes: 既定は空で、どの作業場所からも呼べない。該当しなければ `DirectCommitNotPermittedError`
+    constraint: |-
+      `commit` を指定した呼び出しは、`scope.write` で判定しない。
+      変更を適用した後に書き換わる文書（`rename` の参照元・`replace_text` で置換した文書を含む）の種類ごとに、
+      端末の設定の `sources[].direct_commit.kinds` にその種類があればその glob、無ければ `sources[].direct_commit.scope` に `cwd` が該当することを確認する。
+      既定は空で、どの作業場所からも呼べない。該当しなければ `DirectCommitNotPermittedError`。
   - item: 直コミットを許可する種類
-    constraint: 書き換わる文書の種類が全て配信元の設定の `direct_commit.kinds[]`（文字列の要素か、オブジェクトの要素の `id`）にあるときだけ進める。無い種類の文書は、`operations` の添字と文書の ID を付け、決まりを「種類 {kind} は直コミットを許可していない」にした違反として `ValidationFailedError` で返却する
-    notes: 改名・一括の置換で参照元の他の種類の文書が書き換わる場合も同じ
+    constraint: |-
+      書き換わる文書の種類が全て配信元の設定の `direct_commit.kinds[]`（文字列の要素か、オブジェクトの要素の `id`）にあるときだけ進める。
+      無い種類の文書は、`operations` の添字と文書の ID を付け、決まりを「種類 {kind} は直コミットを許可していない」にした違反として `ValidationFailedError` で返却する。
+      改名・一括の置換で参照元の他の種類の文書が書き換わる場合も同じ。
   - item: 直コミットの書き込む先
-    constraint: コミットするブランチ（`commit.branch`、省くと `direct_commit.branch`）を HEAD が指すワークツリーのうち、配信元の `worktrees[]` に該当するものに書き込む。種類・配置先・検査は、そのワークツリーの `project-index.yaml` で再読み込みした配信元の設定で行う
-    notes: 該当するワークツリーが無ければ `CommitWorktreeNotFoundError`。`direct_commit` のキー（`branch`・`branches[]`・`kinds[]`）は、起動時と再読み込みで検証した配信元の設定から読む。ワークツリーの `project-index.yaml` は、種類のスキーマ・配置先・検査にだけ使用する
+    constraint: |-
+      コミットするブランチ（`commit.branch`、省くと `direct_commit.branch`）を HEAD が指すワークツリーのうち、配信元の `worktrees[]` に該当するものに書き込む。
+      種類・配置先・検査は、そのワークツリーの `project-index.yaml` で再読み込みした配信元の設定で行う。
+      該当するワークツリーが無ければ `CommitWorktreeNotFoundError`。
+      `direct_commit` のキー（`branch`・`branches[]`・`kinds[]`）は、起動時と再読み込みで検証した配信元の設定から読む。
+      ワークツリーの `project-index.yaml` は、種類のスキーマ・配置先・検査にだけ使用する。
   - item: 直コミットの流れ
-    constraint: 制約「直コミットの排他」の中で、(1) リモートの追跡ブランチを取得して早送りで取り込む、(2) HEAD が追跡ブランチと同じこと・書き込むファイルと生成物にコミットしていない変更が無いことを確認する、(3) 操作を適用して検査（今の書き込みと同じ検査・直コミットを許可する種類・秘密の値）を実行する、(4) ファイルを書き込み `generators[]` を実行する、(5) 操作が書き込んだファイルと生成物だけを `git add` してコミットする、(6) プッシュする、の順に進める
-    notes: ワークツリーにある他の変更（コミットしていない変更・追跡していないファイル）はコミットに含めず、そのまま残す。生成物とみなすのは配信元のフォルダの配下の変更だけで、配信元のフォルダの外部の変更はコミットに含めない。コミットの作成者と認証は、索引のサーバーを動かしている利用者の Git の設定
+    constraint: |-
+      制約「直コミットの排他」の中で、次の順に進める。
+
+      1. リモートの追跡ブランチを取得して早送りで取り込む
+      2. HEAD が追跡ブランチと同じことと、書き込むファイルと生成物にコミットしていない変更が無いことを確認する
+      3. 操作を適用して検査（今の書き込みと同じ検査・直コミットを許可する種類・秘密の値）を実行する
+      4. ファイルを書き込み `generators[]` を実行する
+      5. 操作が書き込んだファイルと生成物だけを `git add` してコミットする
+      6. プッシュする
+
+      ワークツリーにある他の変更（コミットしていない変更・追跡していないファイル）はコミットに含めず、そのまま残す。
+      生成物とみなすのは配信元のフォルダの配下の変更だけで、配信元のフォルダの外部の変更はコミットに含めない。
+      コミットの作成者と認証は、索引のサーバーを動かしている利用者の Git の設定。
   - item: 直コミットの排他
-    constraint: 取得からプッシュまでを、リポジトリ（`git rev-parse --git-common-dir` が同じ配信元）ごとの 1 つの排他で囲む。直コミットどうしは 1 つずつ進める。`commit` を省いた書き込み・削除は、書き込む先がコミットするブランチ（`direct_commit.branch` と `direct_commit.branches[]` に該当するブランチ）を指すワークツリーのときだけ同じ排他を待つ
-    notes: 排他の待ちは書き込みの期限に含め、置き換えの前に期限を過ぎたら `WriteDeadlineExceededError`
+    constraint: |-
+      取得からプッシュまでを、リポジトリ（`git rev-parse --git-common-dir` が同じ配信元）ごとの 1 つの排他で囲む。
+      直コミットどうしは 1 つずつ進める。
+      `commit` を省いた書き込み・削除は、
+      書き込む先がコミットするブランチ（`direct_commit.branch` と `direct_commit.branches[]` に該当するブランチ）を指すワークツリーのときだけ同じ排他を待つ。
+      排他の待ちは書き込みの期限に含め、置き換えの前に期限を過ぎたら `WriteDeadlineExceededError`。
   - item: 秘密の値の検査
-    constraint: 書き込む文書の差分の追加の行（本文のファイルを含む）を、project-index が持つ正規表現の規則で照合する。規則の種類は `github-token`・`aws-access-key`・`slack-token`・`openai-api-key`・`anthropic-api-key`・`private-key`・`email-address`。該当すれば、添字・項目のパス・決まり「秘密の値（{種類}）を含む」の違反として `ValidationFailedError` で返却し、値そのものは返却しない
-    notes: 検査を抜けるマーカー（行の注釈）は持たない。規則は gitleaks の既定の規則集（MIT）から移し、著作権表示を移したファイルに残す。規則ごとに、該当しない 1 MB の入力を書き込みの期限の内に照合し終えることを単体テストで確認する
+    constraint: |-
+      書き込む文書の差分の追加の行（本文のファイルを含む）を、project-index が持つ正規表現の規則で照合する。
+      規則の種類は `github-token`・`aws-access-key`・`slack-token`・`openai-api-key`・`anthropic-api-key`・`private-key`・`email-address`。
+      該当すれば、添字・項目のパス・決まり「秘密の値（{種類}）を含む」の違反として `ValidationFailedError` で返却し、値そのものは返却しない。
+      検査を抜けるマーカー（行の注釈）は持たない。規則は gitleaks の既定の規則集（MIT）から移し、著作権表示を移したファイルに残す。規則ごとに、該当しない 1 MB の入力を書き込みの期限の内に照合し終えることを単体テストで確認する。
   - item: 直コミットのプッシュの再試行
-    constraint: プッシュがリモートに断られたら、作ったコミットを取り消し、この呼び出しが書き込んだファイルと生成物を書き込み前の内容に戻してから、取得から 1 回だけやり直す。2 回目も断られたら同じく戻して `PushRejectedError` を返却する
-    notes: やり直しでも `expected_version` を確認する。やり直しの間も、書き込みの期限は要求を受けた時刻から数え続ける。取り消した時点で期限を過ぎていたら、やり直さずに `PushRejectedError`。やり直しの取得からファイルの置き換えの前までに過ぎたら `WriteDeadlineExceededError`。どちらも何も書き込まれていないため、呼び出し側は同じ呼び出しを再実行できる
+    constraint: |-
+      プッシュがリモートに断られたら、作ったコミットを取り消し、この呼び出しが書き込んだファイルと生成物を書き込み前の内容に戻してから、取得から 1 回だけやり直す。
+      2 回目も断られたら同じく戻して `PushRejectedError` を返却する。
+      やり直しでも `expected_version` を確認する。
+      やり直しの間も、書き込みの期限は要求を受けた時刻から数え続ける。
+      取り消した時点で期限を過ぎていたら、やり直さずに `PushRejectedError`。
+      やり直しの取得からファイルの置き換えの前までに過ぎたら `WriteDeadlineExceededError`。
+      どちらも何も書き込まれていないため、呼び出し側は同じ呼び出しを再実行できる。
   - item: 直コミットの試しの書き込み
-    constraint: '`commit` と `dry_run: true` を同時に指定したときは、取得・コミット・プッシュをせず、権限・ブランチ・ワークツリー・検査（秘密の値を含む）の結果と差分だけを返却する'
-    notes: リモートと通信しない
+    constraint: |-
+      `commit` と `dry_run: true` を同時に指定したときは、取得・コミット・プッシュをせず、権限・ブランチ・ワークツリー・検査（秘密の値を含む）の結果と差分だけを返却する。
+      リモートと通信しない。
   - item: 直コミットの取り込み・生成・プッシュの制限時間
-    constraint: 取得は書き込みの期限までの残りの時間で止め、止めた場合は `WriteDeadlineExceededError` を返却する。`generators[]` は、`timeouts.script_sec` と、[非機能要件](id:NFR-1) の文書の MCP の応答の上限までの残りの時間から直コミットのプッシュの所要時間と直コミットの取り込みとプッシュの所要時間の余裕を除いた時間の短い方で止める。プッシュは、応答の上限までの残りの時間から余裕を除いた時間で止める。やり直しの 2 回目の生成とプッシュも同じ
-    notes: 生成の時間が残っていないときは生成を実行せずに `DirectCommitGeneratorError`、プッシュの時間が残っていないときはプッシュを始めずに `PushFailedError` とし、どちらもコミットと書き込んだファイルと生成物を戻す。制約「書き込み後の生成の制限時間」の「生成を実行しなくても書き込みの結果を変えない」は、`commit` を指定した呼び出しには当てない
+    constraint: |-
+      取得は書き込みの期限までの残りの時間で止め、止めた場合は `WriteDeadlineExceededError` を返却する。
+      `generators[]` は、`timeouts.script_sec` と、
+      [非機能要件](id:NFR-1) の文書の MCP の応答の上限までの残りの時間から直コミットのプッシュの所要時間と直コミットの取り込みとプッシュの所要時間の余裕を除いた時間の短い方で止める。
+      プッシュは、応答の上限までの残りの時間から余裕を除いた時間で止める。
+      やり直しの 2 回目の生成とプッシュも同じ。
+      生成の時間が残っていないときは生成を実行せずに `DirectCommitGeneratorError`、プッシュの時間が残っていないときはプッシュを始めずに `PushFailedError` とし、
+      どちらもコミットと書き込んだファイルと生成物を戻す。
+      制約「書き込み後の生成の制限時間」の「生成を実行しなくても書き込みの結果を変えない」は、`commit` を指定した呼び出しには当てない。
   - item: 直コミットの生成の失敗
-    constraint: '`commit` を指定した呼び出しで `generators[]` のスクリプトが失敗したか制限時間で止めたときは、コミットせずに、この呼び出しが書き込んだファイルと生成物を書き込み前の内容に戻して `DirectCommitGeneratorError` を返却する'
-    notes: 生成物の無いコミットをプッシュしない
+    constraint: |-
+      `commit` を指定した呼び出しで `generators[]` のスクリプトが失敗したか制限時間で止めたときは、
+      コミットせずに、この呼び出しが書き込んだファイルと生成物を書き込み前の内容に戻して `DirectCommitGeneratorError` を返却する。
+      生成物の無いコミットをプッシュしない。
   - item: 直コミットのプッシュの結果の照合
-    constraint: プッシュがリモートに断られた以外の理由（通信の失敗・制限時間で止めた）で終わったときは、リモートの追跡ブランチを取得し直し、コミットの SHA が含まれていれば成功として扱う。含まれていなければ、コミットと書き込んだファイルと生成物を戻して `PushFailedError` を返却する。取得し直しも失敗したときは、同じく戻して、プッシュの結果が不明であることとコミットの SHA を添えた `PushFailedError` を返却する
-    notes: 取得し直しの制限時間は、直コミットの取り込みとプッシュの所要時間の余裕の中に収める。戻した後にリモートに入っていたコミットは、次の直コミットの早送りの取り込みでワークツリーに入る
+    constraint: |-
+      プッシュがリモートに断られた以外の理由（通信の失敗・制限時間で止めた）で終わったときは、リモートの追跡ブランチを取得し直し、コミットの SHA が含まれていれば成功として扱う。
+      含まれていなければ、コミットと書き込んだファイルと生成物を戻して `PushFailedError` を返却する。
+      取得し直しも失敗したときは、同じく戻して、プッシュの結果が不明であることとコミットの SHA を添えた `PushFailedError` を返却する。
+      取得し直しの制限時間は、直コミットの取り込みとプッシュの所要時間の余裕の中に収める。戻した後にリモートに入っていたコミットは、次の直コミットの早送りの取り込みでワークツリーに入る。
   - item: 既にある本文のファイル
-    constraint: '`records`・`body_file` の行で、`create` と本文のファイルを持たない要素への `update`・`replace` が `@body` を渡さず、`body_file` の列の値が配信元の中の既にあるファイルを指すときは、要素だけを書き込み、そのファイルを書き換えずに本文のファイルにする。そのファイルが配信元のいずれかの文書のファイル（行の `paths` に該当する 1 ファイル 1 文書のファイル・管理用の YAML・どの行の要素の本文のファイル）のときは `body_file` の列の違反にし、決まりにその文書の ID を含める（管理用の YAML のときは、文書の ID の代わりにその行の ID と管理用の YAML であることを含める）。そのファイルが配信元の文書でないファイル（配信元の設定のファイル・`validators[]`・`converters[]`・`generators[]` の `run` の要素が配信元のフォルダからのパスとして指すファイル・有効な行の `paths` に該当し `exclude[]` に該当するファイル・有効な行の `schema` が文字列のときに配信元の root からの相対パスとして指すファイル）のときも `body_file` の列の違反にし、決まりにどの種類のファイルか（配信元の設定であること・スクリプトの行の場所 `{テーブル}[{ID}]`・除外したファイルの行の ID・スキーマの行の場所 `documents[{ID}].schema`）を含める。同じ呼び出しの前の操作が作成・取り込む本文のファイルも、配信元のいずれかの文書のファイルに含める。`diff` は要素の差分の行だけを返却する'
-    notes: 取り込んだ要素の `rename`・`delete_docs` は本文のファイルを移動・削除するため、ほかの文書のファイルと配信元の文書でないファイルは取り込まない
+    constraint: |-
+      `records`・`body_file` の行で、`create` と本文のファイルを持たない要素への `update`・`replace` が `@body` を渡さず、
+      `body_file` の列の値が配信元の中の既にあるファイルを指すときは、要素だけを書き込み、そのファイルを書き換えずに本文のファイルにする。
+      そのファイルが配信元のいずれかの文書のファイル（行の `paths` に該当する 1 ファイル 1 文書のファイル・管理用の YAML・どの行の要素の本文のファイル）のときは `body_file` の列の違反にし、
+      決まりにその文書の ID を含める（管理用の YAML のときは、文書の ID の代わりにその行の ID と管理用の YAML であることを含める）。
+      そのファイルが次の配信元の文書でないファイルのときも、`body_file` の列の違反にする。決まりには、括弧の中の内容を含める。
+
+      - 配信元の設定のファイル（配信元の設定であること）
+      - `validators[]`・`converters[]`・`generators[]` の `run` の要素が配信元のフォルダからのパスとして指すファイル
+        （スクリプトの行の場所 `{テーブル}[{ID}]`）
+      - 有効な行の `paths` に該当し `exclude[]` に該当するファイル（除外したファイルの行の ID）
+      - 有効な行の文字列の `schema` が、配信元の root からの相対パスとして指すファイル
+        （スキーマの行の場所 `documents[{ID}].schema`）
+
+      同じ呼び出しの前の操作が作成・取り込む本文のファイルも、配信元のいずれかの文書のファイルに含める。
+      `diff` は要素の差分の行だけを返却する。
+      取り込んだ要素の `rename`・`delete_docs` は本文のファイルを移動・削除するため、ほかの文書のファイルと配信元の文書でないファイルは取り込まない。
   - item: 本文のファイルの違反の直し方
-    constraint: '`body_file` の列だけが無いファイルを指す違反の直し方は、`@body` を加えるか先に本文のファイルを作成すること。`@body` を渡して既にあるファイルを指す違反の直し方は、既にあるファイルを本文のファイルにするなら `@body` を除き、本文を記載するなら新規のファイルのパスにすること。配信元のいずれかの文書のファイルか配信元の文書でないファイルを指す違反の直し方は、配信元の文書のファイル・設定・スクリプト・除外したファイル・スキーマのどれでもないパスを指定すること'
+    constraint: |-
+      `body_file` の列だけが無いファイルを指す違反の直し方は、`@body` を加えるか先に本文のファイルを作成すること。
+      `@body` を渡して既にあるファイルを指す違反の直し方は、既にあるファイルを本文のファイルにするなら `@body` を除き、本文を記載するなら新規のファイルのパスにすること。
+      配信元のいずれかの文書のファイルか配信元の文書でないファイルを指す違反の直し方は、配信元の文書のファイル・設定・スクリプト・除外したファイル・スキーマのどれでもないパスを指定すること。
   - item: set の項目のパス
-    constraint: '`set` のキーが `#` で始まるとき、最後の区切りの手前までを「参照の型の項目のパス」と同じ読み方で文書の中の 1 つの項目へ解決し、その項目の最後のキーへ値を入れる。最後のキーが無ければ追加し、あればオブジェクトの値は今の値へ再帰的にマージし、配列と値は置き換える。最後の区切りが辞書の項目の `[{キー}]` のときは、そのキー（`.` や空白を含んでも 1 階層）を最後のキーとして同じく扱い、無ければ追加する。最後の区切りが配列の項目の `[{値}]`・`[{値}#{順番}]` のときは、解決した要素そのものへ同じく入れ、要素が無ければ違反にする。解決できないパス（無い要素・`x-key` の無い配列・無い順番・途中の無いキー）と、最後のキーの手前が辞書でないパスは `set.{パス}` の違反にする。`#` で始まらないキーに要素の選び方（`[]`・`[{キー}]`・`**.`）を含めると、書き込まずに同じ違反にし、違反の `rule` で `#` で始めて `x-key` の値で要素を指す書き方を案内する'
-    notes: '`#` で始まらず要素の選び方を含まないキーは今までどおりで、途中の項目が無ければ作る。`#` で始まるキーは途中の項目を作らない。共通のキーの列名への読み替えは `#` で始まるキーにはしない'
+    constraint: |-
+      `set` のキーが `#` で始まるとき、最後の区切りの手前までを「参照の型の項目のパス」と同じ読み方で文書の中の 1 つの項目へ解決し、その項目の最後のキーへ値を入れる。
+      最後のキーが無ければ追加し、あればオブジェクトの値は今の値へ再帰的にマージし、配列と値は置き換える。
+      最後の区切りが辞書の項目の `[{キー}]` のときは、そのキー（`.` や空白を含んでも 1 階層）を最後のキーとして同じく扱い、無ければ追加する。
+      最後の区切りが配列の項目の `[{値}]`・`[{値}#{順番}]` のときは、解決した要素そのものへ同じく入れ、要素が無ければ違反にする。
+      解決できないパス（無い要素・`x-key` の無い配列・無い順番・途中の無いキー）と、最後のキーの手前が辞書でないパスは `set.{パス}` の違反にする。
+      `#` で始まらないキーに要素の選び方（`[]`・`[{キー}]`・`**.`）を含めると、書き込まずに同じ違反にし、違反の `rule` で `#` で始めて `x-key` の値で要素を指す書き方を案内する。
+      `#` で始まらず要素の選び方を含まないキーは今までどおりで、途中の項目が無ければ作る。`#` で始まるキーは途中の項目を作らない。共通のキーの列名への読み替えは `#` で始まるキーにはしない。
   - item: 何もしなかった操作の返却
-    constraint: 次の操作は違反にせず何もしないで、項目のパスと理由を `results[].skipped` に返却する。(1) `#` で始まらず要素の選び方を含まない `unset` の要素の項目が無い（`unset.{要素}`・「項目がありません」）。(2) `#` で始まらず要素の選び方を含まない `remove_from` のキーの項目が無い（`remove_from.{キー}`・「項目がありません」）。(3) `x-key` を持たない配列の `remove_from` の値に等しい要素が無い（`remove_from.{キー}`・「{値} の要素がありません」。値ごとに 1 行）。(4) 共通のキー `tags`・`main_tags` の `remove_from` に無い名前を指定した（`remove_from.{キー}`・「{名前} の要素がありません」。名前ごとに 1 行）
-    notes: 項目のパスのキーと要素は指定したままの文字列にする（共通のキーを列名へ読み替える前）。文書が変わらなかった `update` も `status` は `updated` で、`version` は書き込み前と同じ
+    constraint: |-
+      次の操作は違反にせず何もしないで、項目のパスと理由を `results[].skipped` に返却する。
+      (1) `#` で始まらず要素の選び方を含まない `unset` の要素の項目が無い（`unset.{要素}`・「項目がありません」）。
+      (2) `#` で始まらず要素の選び方を含まない `remove_from` のキーの項目が無い（`remove_from.{キー}`・「項目がありません」）。
+      (3) `x-key` を持たない配列の `remove_from` の値に等しい要素が無い（`remove_from.{キー}`・「{値} の要素がありません」。値ごとに 1 行）。
+      (4) 共通のキー `tags`・`main_tags` の `remove_from` に無い名前を指定した（`remove_from.{キー}`・「{名前} の要素がありません」。名前ごとに 1 行）。
+      項目のパスのキーと要素は指定したままの文字列にする（共通のキーを列名へ読み替える前）。文書が変わらなかった `update` も `status` は `updated` で、`version` は書き込み前と同じ。
   - item: SQLite の表の行の種類
-    constraint: '`documents[].sqlite` を持つ行の種類への create・update・replace・rename は `ReadOnlyKindError` で断る。`replace_text` はその種類の文書を対象から除く。直コミットの設定で許可していても断る'
+    constraint: |-
+      `documents[].sqlite` を持つ行の種類への create・update・replace・rename は `ReadOnlyKindError` で断る。
+      `replace_text` はその種類の文書を対象から除く。
+      直コミットの設定で許可していても断る。
   - item: 本文の直コミットを断る種類
-    constraint: '制約「直コミットを許可する種類」の後に、配信元の設定の `direct_commit.kinds[]` の要素が `body: false` を持つ種類のうち、変更を適用した後に本文のファイルが書き換わる・作られる・移る文書（直接の操作の対象のほか、`rename` の参照元・`replace_text` で置換した文書を含む）があれば、`operations` の添字と文書の ID を付け、決まりを「種類 {kind} は本文の直コミットを断っている」にした違反として `ValidationFailedError` で返却する。本文のファイルを変えない操作（メタデータの列だけの `update`・`new_path` を付けない `rename`）は、今と同じく受け付ける'
-    notes: 本文のファイルを比べるのは、変更を適用する前と後の本文のパスと内容。`body` を記載しない要素と文字列の要素は、本文を含めて許可する
+    constraint: |-
+      制約「直コミットを許可する種類」の後に、配信元の設定の `direct_commit.kinds[]` で `body: false` を持つ種類を確認する。
+
+      - 変更を適用した後に本文のファイルが書き換わる・作られる・移る文書があれば、`ValidationFailedError` で返却する
+      - 文書は、直接の操作の対象のほか、`rename` の参照元・`replace_text` で置換した文書を含む
+      - 違反には `operations` の添字と文書の ID を付け、決まりは「種類 {kind} は本文の直コミットを断っている」にする
+
+      本文のファイルを変えない操作（メタデータの列だけの `update`・`new_path` を付けない `rename`）は、今と同じく受け付ける。
+      本文のファイルを比べるのは、変更を適用する前と後の本文のパスと内容。`body` を記載しない要素と文字列の要素は、本文を含めて許可する。
   - item: 改名の参照元の読み込み
-    constraint: 改名 1 件の中で、参照元の候補のファイル（文書のファイルと拡張子が `.md` の本文のファイル）は 1 ファイルにつき 1 回だけ読み込み、同じファイルの `records` の要素の文書は読み込んだ結果を再利用する。ファイルの文字列が、旧 ID と、パスが変わるときの改名前のファイル名（URL エンコードした値を含む）のどれも含まないファイルは、YAML として読み込まずに飛ばす
-    notes: 書き換える箇所と結果は制約「改名の参照元」のとおりで、飛ばしたファイルには書き換える箇所が無い
+    constraint: |-
+      改名 1 件の中で、参照元の候補のファイル（文書のファイルと拡張子が `.md` の本文のファイル）は 1 ファイルにつき 1 回だけ読み込み、同じファイルの `records` の要素の文書は読み込んだ結果を再利用する。
+      ファイルの文字列が、旧 ID と、パスが変わるときの改名前のファイル名（URL エンコードした値を含む）のどれも含まないファイルは、YAML として読み込まずに飛ばす。
+      書き換える箇所と結果は制約「改名の参照元」のとおりで、飛ばしたファイルには書き換える箇所が無い。
   - item: 配信元ごとの排他の待ち
-    constraint: 同じ配信元の排他は、文書の MCP の実行スロットに入る前に、書き込みの期限までの残りの時間だけ待つ。排他を待つ間は実行スロットを持たず、ほかの配信元への要求の実行スロットの待ちを増やさない。握れなければ、何も読み込まず・書き込まずに `WriteDeadlineExceededError` を返却する
-    notes: 制約「直コミットの排他」のリポジトリの単位の排他を先に握り、その待ちと合わせて書き込みの期限の内に収める。`delete_docs` と書き込みの API も同じ待ち方にする
+    constraint: |-
+      同じ配信元の排他は、文書の MCP の実行スロットに入る前に、書き込みの期限までの残りの時間だけ待つ。
+      排他を待つ間は実行スロットを持たず、ほかの配信元への要求の実行スロットの待ちを増やさない。
+      握れなければ、何も読み込まず・書き込まずに `WriteDeadlineExceededError` を返却する。
+      制約「直コミットの排他」のリポジトリの単位の排他を先に握り、その待ちと合わせて書き込みの期限の内に収める。`delete_docs` と書き込みの API も同じ待ち方にする。
   - item: 作成のパス
-    constraint: '`create` に `new_path` があるときは、`posixpath.normpath` で正規化した値を配置先にし、種類の行の `paths` の先頭から配置先を決めない。正規化した値が絶対パスか `..` の部分を持つとき（配信元の外を指す。`paths` の照合より先に確認し、`**` で始まる `paths` でも断る）、種類の行の `paths` に該当しないか `exclude[]` に該当するとき、既にあるファイルを指すときは、`operations[{i}].new_path` の違反の `InvalidArgumentError` にする。`records` を持つ行の `create` は、正規化した値の管理用の YAML の `records` の配列の末尾へ要素を追加し、既にあるファイルの代わりに無いファイルを指すときを同じ違反にする。確認は、配信元の外を指すか、`paths`・`exclude[]` に該当するか、ファイルの有無の順に行い、最初に該当した違反だけを返却する。`body_file` を持つ `records` の行も、`new_path` は管理用の YAML を指し、本文のファイルは `data` の `body_file` の列で指す'
-    notes: '`paths`・`exclude[]`・既にあるファイルの照合と違反の文言は `rename` の `new_path` と同じ。無い管理用の YAML の違反の決まりは `new_path（{パス}）がありません`、直し方は `既にある管理用の YAML を指定してください`。配信元の外を指す違反の文言は `rename` の本文のファイルの違反（`new_path（{パス}）が配信元の外を指します`）と同じ。作成した文書の ID は制約「作成の ID」で決める'
+    constraint: |-
+      `create` に `new_path` があるときは、`posixpath.normpath` で正規化した値を配置先にし、種類の行の `paths` の先頭から配置先を決めない。
+      正規化した値が絶対パスか `..` の部分を持つとき（配信元の外を指す。`paths` の照合より先に確認し、`**` で始まる `paths` でも断る）、
+      種類の行の `paths` に該当しないか `exclude[]` に該当するとき、既にあるファイルを指すときは、`operations[{i}].new_path` の違反の `InvalidArgumentError` にする。
+      `records` を持つ行の `create` は、正規化した値の管理用の YAML の `records` の配列の末尾へ要素を追加し、既にあるファイルの代わりに無いファイルを指すときを同じ違反にする。
+      確認は、配信元の外を指すか、`paths`・`exclude[]` に該当するか、ファイルの有無の順に行い、最初に該当した違反だけを返却する。
+      `body_file` を持つ `records` の行も、`new_path` は管理用の YAML を指し、本文のファイルは `data` の `body_file` の列で指す。
+      `paths`・`exclude[]`・既にあるファイルの照合と違反の文言は `rename` の `new_path` と同じ。
+      無い管理用の YAML の違反の決まりは `new_path（{パス}）がありません`、直し方は `既にある管理用の YAML を指定してください`。
+      配信元の外を指す違反の文言は `rename` の本文のファイルの違反（`new_path（{パス}）が配信元の外を指します`）と同じ。
+      作成した文書の ID は制約「作成の ID」で決める。
   - item: 作成の ID
-    constraint: '`create` の文書の ID は、操作の `id`、`data` の ID の列（種類の行の `metadata.id`。省くと `id`）の値の順に取る。どちらも無いとき、種類の行が `records` を持たずスキーマを持ち、そのスキーマが最上位に `allOf`・`anyOf`・`oneOf`・`$ref` を持たず、最上位の `properties` を持ち、そこに ID の列が無く `new_path` があれば、正規化した `new_path` を ID にし、`data` の ID の列に値を入れず、ID が `ids.format` に合うかを検査しない。種類の行が `records` を持ち、要素のスキーマが同じ条件で ID の列を持たなければ、`new_path` の有無に関わらず、追加した要素の位置から ID を決める。`body_file` の列で本文のファイルを指す要素は本文のファイルのパス、それ以外の要素は `{管理用の YAML のパス}#{0 から始まる要素の番号}` にし、`data` の ID の列に値を入れず、ID が `ids.format` に合うかを検査しない。それ以外（スキーマを持たない種類と、最上位でスキーマを合成するか `properties` を持たない種類を含む）は `ids.format` から作り、`ids.format` も無ければ `id` の違反の `InvalidArgumentError` にする。決めた ID が既にある文書と重なるときは `id` の違反にする'
-    notes: 作成する文書にはまだ ID の列の値が無いため、種類のスキーマで判定する（`rename` の「ID がパスの文書」は、既にある文書の ID の列の値で判定する）。読み込みは ID の列の値を持たない 1 ファイル 1 文書のパスを ID にするため、作成した ID と次の `search_docs` の ID が一致する。`records` の要素も、読み込みと同じ決め方のため一致する。1 回の呼び出しで同じファイルへ複数の要素を追加したときは、前の操作が追加した要素を含めた番号になる
+    constraint: |-
+      `create` の文書の ID は、操作の `id`、`data` の ID の列（種類の行の `metadata.id`。省くと `id`）の値の順に取る。
+      どちらも無いとき、種類の行が `records` を持たずスキーマを持ち、そのスキーマが最上位に `allOf`・`anyOf`・`oneOf`・`$ref` を持たず、最上位の `properties` を持ち、
+      そこに ID の列が無く `new_path` があれば、正規化した `new_path` を ID にし、`data` の ID の列に値を入れず、ID が `ids.format` に合うかを検査しない。
+      種類の行が `records` を持ち、要素のスキーマが同じ条件で ID の列を持たなければ、`new_path` の有無に関わらず、追加した要素の位置から ID を決める。
+      `body_file` の列で本文のファイルを指す要素は本文のファイルのパス、それ以外の要素は `{管理用の YAML のパス}#{0 から始まる要素の番号}` にし、
+      `data` の ID の列に値を入れず、ID が `ids.format` に合うかを検査しない。
+      それ以外（スキーマを持たない種類と、最上位でスキーマを合成するか `properties` を持たない種類を含む）は `ids.format` から作り、
+      `ids.format` も無ければ `id` の違反の `InvalidArgumentError` にする。
+      決めた ID が既にある文書と重なるときは `id` の違反にする。
+      作成する文書にはまだ ID の列の値が無いため、種類のスキーマで判定する（`rename` の「ID がパスの文書」は、既にある文書の ID の列の値で判定する）。
+      読み込みは ID の列の値を持たない 1 ファイル 1 文書のパスを ID にするため、作成した ID と次の `search_docs` の ID が一致する。
+      `records` の要素も、読み込みと同じ決め方のため一致する。
+      1 回の呼び出しで同じファイルへ複数の要素を追加したときは、前の操作が追加した要素を含めた番号になる。
   - item: フロー形式のマッピングの値の無いエントリ
-    constraint: この呼び出しが書き換える文書（`records` の行は書き換える要素）の範囲の YAML の文字列で、フロー形式のマッピング（`{}`）の中の、値の指示子 `:` を持たないエントリを違反にする。違反は、操作の添字・そのエントリのキーの文書からの項目のパス・決まり「フロー形式のマッピングの中で、引用符なしの文字列が `,` で分かれています」・直し方「直前のエントリの値を `,` の後ろまで含めて引用符で囲む」を持つ。操作で変更していない項目にある箇所も違反にする。既にあるファイルへ書き込むときは、この呼び出しの前のファイルの文字列でも同じ範囲の値の無いエントリを探し、そのキーが書き込む文書に残っていれば同じ違反にする
-    notes: 'フロー形式の中の引用符なしの文字列は `,` で終わるため、`{description: 2,000 万円}` は `description: 2` と値が `null` のキー `000 万円` に読まれる。同じマッピングの別のキーを変えると、書き出しで分かれたキーに `: null` が付き、書き出した文字列だけでは意図して記載した null と見分けられないため、元の文字列でも探す。値が `null` のキーを意図して持つときは `{キー: null}` と `:` を付けて記載すれば違反にならない。対象は改名の参照元・`replace_text` で書き換える文書を含む、この呼び出しが書き換える全ての文書。`records` の行で、同じ管理用の YAML の書き換えない要素にある箇所は違反にせず、その要素を書き換えるときに違反にする'
+    constraint: |-
+      この呼び出しが書き換える文書（`records` の行は書き換える要素）の範囲の YAML の文字列で、フロー形式のマッピング（`{}`）の中の、値の指示子 `:` を持たないエントリを違反にする。
+      違反は、操作の添字・そのエントリのキーの文書からの項目のパス・決まり「フロー形式のマッピングの中で、引用符なしの文字列が `,` で分かれています」・直し方「直前のエントリの値を `,` の後ろまで含めて引用符で囲む」を持つ。
+      操作で変更していない項目にある箇所も違反にする。
+      既にあるファイルへ書き込むときは、この呼び出しの前のファイルの文字列でも同じ範囲の値の無いエントリを探し、そのキーが書き込む文書に残っていれば同じ違反にする。
+      フロー形式の中の引用符なしの文字列は `,` で終わるため、`{description: 2,000 万円}` は `description: 2` と値が `null` のキー `000 万円` に読まれる。
+      同じマッピングの別のキーを変えると、書き出しで分かれたキーに `: null` が付き、書き出した文字列だけでは意図して記載した null と見分けられないため、元の文字列でも探す。
+      値が `null` のキーを意図して持つときは `{キー: null}` と `:` を付けて記載すれば違反にならない。
+      対象は改名の参照元・`replace_text` で書き換える文書を含む、この呼び出しが書き換える全ての文書。
+      `records` の行で、同じ管理用の YAML の書き換えない要素にある箇所は違反にせず、その要素を書き換えるときに違反にする。
   - item: 除外した行の種類
-    constraint: '[起動](id:IF-15) の制約「行に閉じる違反」で除外した行の種類への `create` は `KindNotServedError` で断る。除外した行は `UnknownKindError` と同じく書き込み先の配信元の設定（ワークツリーならワークツリーの設定）で判定する。除外した行の文書は配信元に無いので、`update`・`replace`・`rename` で指すと `DocumentNotFoundError` にし、`replace_text` の対象にもしない'
-    notes: 除外した行の文書は読み込んでいないので、ID から種類を決められない。除外の理由は [配信元の説明](id:IF-1) の警告で確認する
+    constraint: |-
+      [起動](id:IF-15) の制約「行に閉じる違反」で除外した行の種類への `create` は `KindNotServedError` で断る。
+      除外した行は `UnknownKindError` と同じく書き込み先の配信元の設定（ワークツリーならワークツリーの設定）で判定する。
+      除外した行の文書は配信元に無いので、`update`・`replace`・`rename` で指すと `DocumentNotFoundError` にし、`replace_text` の対象にもしない。
+      除外した行の文書は読み込んでいないので、ID から種類を決められない。除外の理由は [配信元の説明](id:IF-1) の警告で確認する。
   - item: 本文の文字列の置き換え
-    constraint: '`replace` の `content` は、1 ファイル 1 文書の行の YAML の文書だけで受ける。`content` をディスクのファイルを読み込むときと同じ読み込みで解析し、解析した文書を `data` の `replace` と同じ検査（スキーマ・`validators[]`・mdmark の点検・`expected_version`・直コミットの許可と秘密の値の検査）に合格させてから、ファイルに `content` の文字列をそのまま書き込む。YAML として読み込めない `content` は、パスを `content`、決まりを `YAML として読み込めない（{行} 行目 {列} 列目: {理由}）` にした違反にする'
-    notes: '`content` のキーは種類の列名として扱い、制約「共通のキー名」の読み替えをしない。制約「日時の付与」で `created`・`updated` を付ける文書は、`content` を往復編集で読み込んで 2 つのキーだけを書き換えて書き出し、ほかの箇所は制約「変更していない項目の書き出し」のとおり `content` のまま残す'
+    constraint: |-
+      `replace` の `content` は、1 ファイル 1 文書の行の YAML の文書だけで受ける。
+      `content` をディスクのファイルを読み込むときと同じ読み込みで解析し、
+      解析した文書を `data` の `replace` と同じ検査（スキーマ・`validators[]`・mdmark の点検・`expected_version`・直コミットの許可と秘密の値の検査）に合格させてから、
+      ファイルに `content` の文字列をそのまま書き込む。
+      YAML として読み込めない `content` は、パスを `content`、決まりを `YAML として読み込めない（{行} 行目 {列} 列目: {理由}）` にした違反にする。
+      `content` のキーは種類の列名として扱い、制約「共通のキー名」の読み替えをしない。
+      制約「日時の付与」で `created`・`updated` を付ける文書は、`content` を往復編集で読み込んで 2 つのキーだけを書き換えて書き出し、
+      ほかの箇所は制約「変更していない項目の書き出し」のとおり `content` のまま残す。
   - item: まとめての入力の検査
-    constraint: '`input: documents` の `validators[]` の行は、書き込みの時点（`on` に `write`）で検査する全ての文書（操作の対象と、`rename` の参照元・`replace_text` で置換した文書）のうち、種類の行の `validators[]` にその行の ID を持つ文書を、配信元ごとに 1 回の起動へまとめる。`input` を省いた行と `input: document` の行は、今と同じく文書ごとに起動し、標準入力に文書 1 件の YAML を指定する'
-    notes: 種類の違う文書も、同じ行を指すなら 1 回にまとめる。スキーマ・ID の形式・関連の種類の検査と mdmark の点検は今と同じく文書ごとに実行する
+    constraint: |-
+      `input: documents` の `validators[]` の行は、書き込みの時点（`on` に `write`）で検査する全ての文書（操作の対象と、
+      `rename` の参照元・`replace_text` で置換した文書）のうち、種類の行の `validators[]` にその行の ID を持つ文書を、配信元ごとに 1 回の起動へまとめる。
+      `input` を省いた行と `input: document` の行は、今と同じく文書ごとに起動し、標準入力に文書 1 件の YAML を指定する。
+      種類の違う文書も、同じ行を指すなら 1 回にまとめる。スキーマ・ID の形式・関連の種類の検査と mdmark の点検は今と同じく文書ごとに実行する。
   - item: まとめての入力の標準入力
-    constraint: '標準入力に JSON の配列を指定する。要素は文書 1 件ごとの `{"id": 文書の ID, "kind": 種類, "body": 文書の YAML（`input: document` の行の標準入力と同じ文字列）}` で、並びは操作の添字の順。全ての操作を適用した後に無い文書（書き換えた後に、同じ呼び出しで改名した文書の改名前の ID）は含めない。環境変数は、`input: document` の行と同じものに、制約「改名前の ID の指定」のものを加える'
+    constraint: |-
+      標準入力に JSON の配列を指定する。
+      要素は文書 1 件ごとの `{"id": 文書の ID, "kind": 種類, "body": 文書の YAML（`input: document` の行の標準入力と同じ文字列）}` で、並びは操作の添字の順。
+      全ての操作を適用した後に無い文書（書き換えた後に、同じ呼び出しで改名した文書の改名前の ID）は含めない。
+      環境変数は、`input: document` の行と同じものに、制約「改名前の ID の指定」のものを加える。
   - item: まとめての入力の標準出力
-    constraint: '標準出力は `input: document` の行と同じ違反の配列の JSON で、違反ごとに標準入力の配列の位置（0 始まり）を `index` に持たせる。`index` が指す文書の違反にし、その文書を書き換える操作の添字で返却する。`index` が無い・整数でない・配列の範囲外の違反と、出力が違反の配列の JSON でないときは、まとめた全ての文書の違反にする'
-    notes: '決まりの頭に `{行の ID}: ` を付けるのは `input: document` の行と同じ'
+    constraint: |-
+      標準出力は `input: document` の行と同じ違反の配列の JSON で、違反ごとに標準入力の配列の位置（0 始まり）を `index` に持たせる。
+      `index` が指す文書の違反にし、その文書を書き換える操作の添字で返却する。
+      `index` が無い・整数でない・配列の範囲外の違反と、出力が違反の配列の JSON でないときは、まとめた全ての文書の違反にする。
+      決まりの頭に `{行の ID}: ` を付けるのは `input: document` の行と同じ。
   - item: まとめての入力の制限時間と失敗
-    constraint: 'まとめての起動の制限時間は、`input: document` の行の 1 回の起動と同じく `timeouts.script_sec` と書き込みの期限までの残りの時間の短い方。制限時間で止めたときと起動できなかったときは、まとめた全ての文書の違反にし、期限で止めたときは `WriteDeadlineExceededError` にする'
+    constraint: |-
+      まとめての起動の制限時間は、`input: document` の行の 1 回の起動と同じく `timeouts.script_sec` と書き込みの期限までの残りの時間の短い方。
+      制限時間で止めたときと起動できなかったときは、まとめた全ての文書の違反にし、期限で止めたときは `WriteDeadlineExceededError` にする。
   - item: 読み取りの時点のまとめての入力
     constraint: '`input: documents` の行を読み取りの時点（`on` に `read`）で実行するときは、文書ごとに要素 1 件の配列を標準入力に指定して起動し、読み取りの結果のキャッシュは今と同じく文書ごとに持つ'
   - item: 解析結果の登録
-    constraint: 作業ツリーのファイルを全て書き込んだ後、応答の前に、書き込んだファイルの解析結果を [解析結果の保存先](id:DATA-422-1) へ登録する。保存先のロックを待つ時間は、決定値と書き込みの期限までの残りの時間の短い方までとする。登録できない場合は、警告のログ `解析結果を保存できない` を残し、書き込みは成功として返却する。`dry_run` と、検査に合格しない書き込みでは登録しない
+    constraint: |-
+      作業ツリーのファイルを全て書き込んだ後、応答の前に、書き込んだファイルの解析結果を [解析結果の保存先](id:DATA-422-1) へ登録する。
+      保存先のロックを待つ時間は、決定値と書き込みの期限までの残りの時間の短い方までとする。
+      登録できない場合は、警告のログ `解析結果を保存できない` を残し、書き込みは成功として返却する。
+      `dry_run` と、検査に合格しない書き込みでは登録しない。
+      登録しなかった文書は、次の要求が解析して保存する。`generators[]` が書き換えたファイルは登録せず、次の要求が解析する。
     decided_by: NFR-1#requirements[解析結果の登録を待つ上限]
-    notes: 登録しなかった文書は、次の要求が解析して保存する。`generators[]` が書き換えたファイルは登録せず、次の要求が解析する
   - item: 改名前の ID の指定
-    constraint: '書き込みの時点の `input: documents` の `validators[]` の行に、環境変数 `PROJECT_INDEX_RENAMED_IDS` で改名前の ID を 1 行に 1 件指定する。対象は、適用に成功した `rename` の改名前の ID のうち、呼び出しの前に配信元の文書にあり、全ての操作を適用した後の文書に無い ID とする。対象が無い場合は、環境変数を指定しない。`atomic: false` で違反のあった操作を除外して適用し直す場合は、適用し直した結果から再度求める'
-    notes: '次の改名は対象に含まれない: 適用に失敗した改名、検査の違反で除外された改名、`new_path` のみで ID が変わらない改名、改名した後に同じ呼び出しで同じ ID の文書を作成した改名。`input` を省いた行と `input: document` の行には指定しない。ほかの文書と照合する検査は `input: documents` を使用する。検査は、作業ツリーに残っている改名前の文書を照合の相手から除外し、改名前の ID への参照を参照切れにするために使用する'
+    constraint: |-
+      書き込みの時点の `input: documents` の `validators[]` の行に、環境変数 `PROJECT_INDEX_RENAMED_IDS` で改名前の ID を 1 行に 1 件指定する。
+      対象は、適用に成功した `rename` の改名前の ID のうち、呼び出しの前に配信元の文書にあり、全ての操作を適用した後の文書に無い ID とする。
+      対象が無い場合は、環境変数を指定しない。
+      `atomic: false` で違反のあった操作を除外して適用し直す場合は、適用し直した結果から再度求める。
+      次の改名は対象に含まれない: 適用に失敗した改名、検査の違反で除外された改名、`new_path` のみで ID が変わらない改名、改名した後に同じ呼び出しで同じ ID の文書を作成した改名。
+      `input` を省いた行と `input: document` の行には指定しない。
+      ほかの文書と照合する検査は `input: documents` を使用する。
+      検査は、作業ツリーに残っている改名前の文書を照合の相手から除外し、改名前の ID への参照を参照切れにするために使用する。
   - item: 検査の並列の起動
-    constraint: '全ての操作を適用した後の `validators[]` の起動と、その後の mdmark の点検の起動は、並べて実行する。同時に起動する数の上限は、サーバー全体で決定値とする。全ての呼び出しの `validators[]`（`input: documents` の行と、削除の時点の検査を含む）と mdmark の点検と、`content` の構文を確認する子プロセスが、同じ枠を共有する。違反と `unchecked` は、起動の終了の順によらず、操作の添字・種類の行の `validators[]`・キーのパスの順に返却する。枠を待つ時間は書き込みの期限に含め、期限までの残りの時間を、枠を待つ前と、枠を得た後の起動の直前に確認する。期限を過ぎたら、実行中のスクリプトを止め、残りを起動せずに `WriteDeadlineExceededError` を返却する'
+    constraint: |-
+      全ての操作を適用した後の `validators[]` の起動と、その後の mdmark の点検の起動は、並べて実行する。
+      同時に起動する数の上限は、サーバー全体で決定値とする。
+      全ての呼び出しの `validators[]`（`input: documents` の行と、削除の時点の検査を含む）と mdmark の点検と、`content` の構文を確認する子プロセスが、同じ枠を共有する。
+      違反と `unchecked` は、起動の終了の順によらず、操作の添字・種類の行の `validators[]`・キーのパスの順に返却する。
+      枠を待つ時間は書き込みの期限に含め、期限までの残りの時間を、枠を待つ前と、枠を得た後の起動の直前に確認する。
+      期限を過ぎたら、実行中のスクリプトを止め、残りを起動せずに `WriteDeadlineExceededError` を返却する。
+      読み取りの時点の検査は、この枠を使用しない。
     decided_by: NFR-1#requirements[書き込みの検査の同時起動数]
-    notes: '読み取りの時点の検査は、この枠を使用しない'
   - item: 検査する内容と違反した操作
-    constraint: '`input` を省いた行と `input: document` の行、mdmark の点検は、操作ごとに、その操作を適用した時点の文書を検査する。同じ文書を複数の操作で書き換える場合も、途中の内容を操作ごとに検査する。違反した操作は取り消し、後の操作は、違反した操作を取り消した状態に適用した結果を返却する。`atomic` の値によらず、操作ごとの合否と違反は、操作を 1 件ずつ適用して検査した場合と一致する'
-    notes: '1 回目は全ての操作を適用してから並べて検査し、違反が無ければ終える。違反があれば、最初の状態から操作を 1 件ずつ再度適用し、その場で合否を確定して、違反した操作を取り消してから次の操作へ進む。1 回目と同じ内容の文書は 1 回目の結果を使用し、内容が変わった文書のみをその場で検査する（後の操作の内容が、先に違反した操作の内容を引き継いでいる場合があるため）。`input` を省いた行と `input: document` の行、mdmark の点検の違反による再度の適用は、違反の数によらず 1 回で終わる。再度の適用も書き込みの期限の中で終える。`input: documents` の行は、全ての操作の合否が確定した後の状態で起動し、違反があった場合の扱いは制約「まとめての入力の検査」のとおり'
+    constraint: |-
+      `input` を省いた行と `input: document` の行、mdmark の点検は、操作ごとに、その操作を適用した時点の文書を検査する。
+      同じ文書を複数の操作で書き換える場合も、途中の内容を操作ごとに検査する。
+      違反した操作は取り消し、後の操作は、違反した操作を取り消した状態に適用した結果を返却する。
+      `atomic` の値によらず、操作ごとの合否と違反は、操作を 1 件ずつ適用して検査した場合と一致する。
+      1 回目は全ての操作を適用してから並べて検査し、違反が無ければ終える。
+      違反があれば、最初の状態から操作を 1 件ずつ再度適用し、その場で合否を確定して、違反した操作を取り消してから次の操作へ進む。
+      1 回目と同じ内容の文書は 1 回目の結果を使用し、内容が変わった文書のみをその場で検査する（後の操作の内容が、先に違反した操作の内容を引き継いでいる場合があるため）。
+      `input` を省いた行と `input: document` の行、mdmark の点検の違反による再度の適用は、違反の数によらず 1 回で終わる。
+      再度の適用も書き込みの期限の中で終える。
+      `input: documents` の行は、全ての操作の合否が確定した後の状態で起動し、違反があった場合の扱いは制約「まとめての入力の検査」のとおり。
 refs:
   - to: SC-7
     item: scenarios[正常シナリオ]

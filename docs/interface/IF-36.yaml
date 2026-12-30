@@ -1,6 +1,6 @@
 id: IF-36
 title: ツール実行後のフック
-lead: Write・Edit・MCP のツールで書き込んだパスを集めて `POST /_admin/post-write` に問い合わせ、返った通知の文面を文脈に追加する PostToolUse のフックの入出力を定め、ツール実行後のフックを修正するときに参照する。
+lead: 書き込んだパスを `POST /_admin/post-write` に問い合わせ、返った通知を文脈に追加する PostToolUse のフックの入出力を定め、フックを修正するときに参照する。
 aliases:
   - PostToolUse のフック
 entry:
@@ -46,19 +46,19 @@ request:
     required: false
     default: なし（端末の設定の `port`、無ければ `8786`）
     description: サーバーのポート
-    notes: 環境変数
+    constraints: 環境変数
   - name: PROJECT_INDEX_CONFIG
     type: str
     required: false
     default: '`${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml`'
     description: 端末の設定のパス
-    notes: 環境変数
+    constraints: 環境変数
   - name: XDG_CONFIG_HOME
     type: str
     required: false
     default: '`~/.config`'
     description: '`PROJECT_INDEX_CONFIG` が無いときに端末の設定を探すフォルダの親'
-    notes: 環境変数。空の文字列か相対パスは未設定として扱う
+    constraints: 環境変数。空の文字列か相対パスは未設定として扱う
 request_example: |-
   ```json
   {"tool_name": "Edit", "tool_input": {"file_path": "/home/u/repo/sample/.claude/worktrees/x/docs/guide.md", "old_string": "a", "new_string": "b"}, "session_id": "8f1c...", "cwd": "/home/u/repo/sample/.claude/worktrees/x", "hook_event_name": "PostToolUse"}
@@ -111,7 +111,7 @@ flows:
       - name: Mock
         description: 受けた `paths` を記録する HTTP サーバー
       - name: 入力
-        description: '`tool_name: mcp__test__write` と、入れ子の引数に絶対パス 1 件・`cwd` からの相対パス 1 件・存在しないパス 1 件・パスでない文字列を持つ JSON'
+        description: '書き込みの MCP のツール名と、絶対・相対・無いパス・パスでない文字列を持つ JSON'
     flow: |-
       <!-- map: {"title": "正常系（MCP のツールの引数のパス）"} -->
 
@@ -137,7 +137,7 @@ flows:
       - name: Mock
         description: 受けた要求を記録する HTTP サーバー
       - name: 入力
-        description: '`tool_name: mcp__plugin_project-index_project-index__write_docs` の JSON と、存在するファイルのパスを持たない MCP のツールの JSON'
+        description: 'project-index の `write_docs` の JSON と、実在するパスを持たないツールの JSON'
     flow: |-
       <!-- map: {"title": "正常系（問い合わせないツール）"} -->
 
@@ -156,7 +156,7 @@ flows:
       - stdout が空で終了コード 0
     test: test_normal_when_tool_not_queried
   - name: 正常系（問い合わせに失敗した）
-    summary: サーバーが `timeouts.hook_request_sec` 秒で返らないか、つながらないか、200 以外を返すと、接続を閉じ、何も出力せずに終了コード 0 で戻る
+    summary: サーバーの応答が得られない場合は、何も出力せずに終了コード 0 で戻る
     setup:
       - name: Mock
         description: 接続は受けるが `timeouts.hook_request_sec` より長く応答しない HTTP サーバー
@@ -214,7 +214,7 @@ flows:
       - name: Mock
         description: '`POST /_admin/post-write` に固定の `additional_context` を返す HTTP サーバーを一時のポートで立てる'
       - name: 端末の設定
-        description: '`port:` にそのポートを持つ `settings.yaml` を `PROJECT_INDEX_CONFIG` で指し、`PROJECT_INDEX_PORT` を未設定にする'
+        description: '`port:` を持つ `settings.yaml` を指定し、`PROJECT_INDEX_PORT` を未設定にする'
       - name: 入力
         description: '`tool_name: Edit` と `tool_input.file_path` を持つ JSON'
     flow: |-
@@ -240,27 +240,38 @@ flows:
     test: test_normal_when_port_in_terminal_config
 exceptions:
   - name: なし（問い合わせに失敗した）
-    condition: 接続できない・`timeouts.hook_request_sec` 秒で返らない・200 以外・応答の JSON が読めない
-    notes: 何も出力せず終了コード 0 で戻る。書き込みとツールの結果は変えない。応答の前に切断した問い合わせの通知は、同じセッションで同じファイルを次に書き込んだ際に届く
+    condition: |-
+      接続できない・`timeouts.hook_request_sec` 秒で返らない・200 以外・応答の JSON が読めない。
+      何も出力せず終了コード 0 で戻る。書き込みとツールの結果は変えない。応答の前に切断した問い合わせの通知は、同じセッションで同じファイルを次に書き込んだ際に届く。
   - name: なし（入力が読めない）
-    condition: stdin が JSON として読めない、または `tool_input` が辞書でない
-    notes: 何も出力せず終了コード 0 で戻る
+    condition: |-
+      stdin が JSON として読めない、または `tool_input` が辞書でない。
+      何も出力せず終了コード 0 で戻る。
 constraints:
   - item: 言語
     constraint: '[セッション開始のフック](id:IF-19) の制約「言語」と同じ'
   - item: 集めるパス
-    constraint: Write・Edit は `tool_input.file_path`、NotebookEdit は `tool_input.notebook_path`、MCP のツールは引数の入れ子の文字列の値のうち、絶対パスか `cwd` で解決した相対パスで、存在するファイルを指すもの
+    constraint: |-
+      Write・Edit は `tool_input.file_path`、
+      NotebookEdit は `tool_input.notebook_path`、MCP のツールは引数の入れ子の文字列の値のうち、絶対パスか `cwd` で解決した相対パスで、存在するファイルを指すもの
   - item: 問い合わせないツール
-    constraint: 文書の MCP（`mcp__plugin_project-index_project-index__`）と管理の MCP（`mcp__plugin_project-index_project-index-admin__`）のツール
-    notes: '`write_docs`・`delete_docs` は管理用の YAML を自分で扱うため'
+    constraint: |-
+      文書の MCP（`mcp__plugin_project-index_project-index__`）と管理の MCP（`mcp__plugin_project-index_project-index-admin__`）のツール。
+      `write_docs`・`delete_docs` は管理用の YAML を自分で扱うため。
   - item: 問い合わせ
-    constraint: '`urllib.request` で `http://127.0.0.1:{接続先のポート}/_admin/post-write` に JSON（`session_id`・`agent_id`・`paths`）を 1 回送信し、端末の設定の `timeouts.hook_request_sec` の秒数で打ち切る。打ち切ったら接続を閉じる'
-    notes: サーバーは、接続の切断でフックが打ち切ったことを判定する
+    constraint: |-
+      `urllib.request` で `http://127.0.0.1:{接続先のポート}/_admin/post-write` に JSON（`session_id`・`agent_id`・`paths`）を 1 回送信し、
+      端末の設定の `timeouts.hook_request_sec` の秒数で打ち切る。
+      打ち切ったら接続を閉じる。
+      サーバーは、接続の切断でフックが打ち切ったことを判定する。
   - item: タイムアウト
-    constraint: '`hooks.json` の `timeout` は 30 秒'
-    notes: '`timeouts.hook_request_sec` の範囲の最大の 20 秒に 50% を加えた値（規約『資源値の決め方』の入れ子の待ち）。範囲を変えたら合わせて再決定する'
+    constraint: |-
+      `hooks.json` の `timeout` は 30 秒。
+      `timeouts.hook_request_sec` の範囲の最大の 20 秒に 50% を加えた値（規約『資源値の決め方』の入れ子の待ち）。範囲を変えたら合わせて再決定する。
   - item: 接続先のポート
-    constraint: '[セッション開始のフック](id:IF-19) の `接続先のポート`・`端末の設定のパス` と同じ規則で決める。端末の設定は、トップレベルの `port:` の行と、[セッション開始のフック](id:IF-19) の制約「待ちの上限の読み込み」のキーだけを読む'
+    constraint: |-
+      [セッション開始のフック](id:IF-19) の `接続先のポート`・`端末の設定のパス` と同じ規則で決める。
+      端末の設定は、トップレベルの `port:` の行と、[セッション開始のフック](id:IF-19) の制約「待ちの上限の読み込み」のキーだけを読む。
 test_file: tests/integration/plugin/test_post_tool_use.py
 visibility: internal
 tags:

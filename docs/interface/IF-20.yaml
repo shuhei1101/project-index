@@ -123,21 +123,26 @@ exceptions:
   - name: なし（正常終了）
     condition: 入力を書き換えて返した
   - name: なし（入力が読めない）
-    condition: stdin が JSON として読めない、または `tool_input` が無い
-    notes: 何も出さず終了コード 0 で戻り、入力を変えない
+    condition: |-
+      stdin が JSON として読めない、または `tool_input` が無い。
+      何も出さず終了コード 0 で戻り、入力を変えない。
 constraints:
   - item: 言語
     constraint: '[セッション開始のフック](id:IF-19) の制約「言語」と同じ'
   - item: 当てるツール
     constraint: 文書の MCP（`project-index`）のツールだけ。管理の MCP（`project-index-admin`）のツールには当てない
   - item: 上書き
-    constraint: エージェントが入れた `cwd`・`session_id`・`agent_id` はフックの値で上書きする
-    notes: 作業場所を偽って `scope` の外を書き換えさせないため
+    constraint: |-
+      エージェントが入れた `cwd`・`session_id`・`agent_id` はフックの値で上書きする。
+      作業場所を偽って `scope` の外を書き換えさせないため。
   - item: 許可の判定
-    constraint: '`permissionDecision` に `allow` を返す。設定の deny・ask のルールは、フックの返却によらず評価される'
-    notes: 'auto モードでは、`permissionDecision` なしで `updatedInput` を返すと書き換えた呼び出しが拒否されうる（https://code.claude.com/docs/en/hooks）。当てるツールが文書の MCP のツールだけなので、`allow` で省く確認もそのツールに限られる'
+    constraint: |-
+      `permissionDecision` に `allow` を返す。設定の deny・ask のルールは、フックの返却によらず評価される。
+      auto モードでは、`permissionDecision` なしで `updatedInput` を返すと書き換えた呼び出しが拒否されうる（https://code.claude.com/docs/en/hooks）。
+      当てるツールが文書の MCP のツールだけなので、`allow` で省く確認もそのツールに限られる。
   - item: タイムアウト
-    constraint: '`hooks.json` の `timeout` は 10 秒'
-    notes: 外への通信が無く Python の起動だけで終わるため、規約『資源値の決め方』の下限値を使用する
+    constraint: |-
+      `hooks.json` の `timeout` は 10 秒。
+      外への通信が無く Python の起動だけで終わるため、規約『資源値の決め方』の下限値を使用する。
 test_file: tests/integration/plugin/test_pre_tool_use.py
 visibility: internal

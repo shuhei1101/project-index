@@ -1,6 +1,6 @@
 id: SC-15
 title: 手元のセッションが直コミットで登録する
-lead: 利用者と話している手元のセッションが、配信元のフォルダの外部の作業場所から、直コミットを許可した種類の文書を `write_docs`・`delete_docs` で書き込み、既定のブランチへコミットしてプッシュするシナリオを定め、直コミットの流れを変えるときに参照する。
+lead: 手元のセッションが、配信元の外部の作業場所から文書を書き込み、既定のブランチへ直コミットするシナリオを定め、直コミットの流れを変えるときに参照する。
 primary_actor: 手元のセッション（利用者と話している Claude Code）
 stakeholders:
   - name: 利用者
@@ -14,7 +14,10 @@ preconditions:
   - 配信元の読み書きの方法が `git` で、直コミットの設定を持つ
   - 直コミットの設定のコミットするブランチを指すワークツリーが、配信元の `worktrees` に該当する
   - 索引のサーバーを動かしている利用者の Git の認証で、リモートへプッシュできる
-success_guarantee: 直コミットを許可した種類の文書が、検査と秘密の値の検査に合格した内容で、コミットするブランチのリモートに 1 コミットで入る。結果にコミットの SHA・ブランチ・文書のバージョンが返る。コミットに入るのは、その呼び出しが書き込んだファイルと生成物だけ。
+success_guarantee: |-
+  直コミットを許可した種類の文書が、検査と秘密の値の検査に合格した内容で、コミットするブランチのリモートに 1 コミットで入る。
+  結果にコミットの SHA・ブランチ・文書のバージョンが返る。
+  コミットに入るのは、その呼び出しが書き込んだファイルと生成物だけ。
 minimal_guarantee: '断られた呼び出しは、リモートを変えず、ワークツリーにこの呼び出しが書き込んだ変更を残さない。ワークツリーにあった未プッシュのコミットと未コミットの変更は消さない。断ったときは `isError: true` で理由を返却する。'
 frequency: 利用者と話しながらデータを登録するたび
 priority: 高
@@ -24,8 +27,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。フックが入れる `cwd`・`session_id`・`agent_id` はテストが引数に入れる）
       - name: サンプルの配信元
-        description: 種類 `note`（直コミットを許可する）と種類 `rule`（許可しない）のスキーマと YAML と、文書の一覧を書き出す `generators[]` と、`project-index.yaml` を持つ git リポジトリ（クローン本体は `master`）と、2 つのワークツリー（`.claude/worktrees/x` と、`develop` を指す `.claude/worktrees/develop`。どちらも sample の `worktrees` に該当する）
-        notes: id `sample`。`scope.read`・`scope.write` は sample のフォルダ
+        description: 直コミットを許可する `note` と許可しない `rule`・生成の行を持つ git リポジトリ
+        notes: id `sample`。作業場所は sample のフォルダ。ワークツリー x と develop を持つ
       - name: sample のリモート
         description: テスト用の一時フォルダのベアリポジトリ。sample の `origin` で、`master` と `develop` を持つ
         notes: '`develop` のワークツリーの HEAD は `origin/develop` と同じで、未コミットの変更が無い'
@@ -33,7 +36,7 @@ scenarios:
         description: sample の種類 `note` の直コミットを許可し、コミットするブランチを `develop`、呼べる作業場所を手元の作業場所にする
       - name: 手元の作業場所
         description: テスト用の一時フォルダの中の空のフォルダ
-        notes: sample の `scope.read`・`scope.write` に該当しない。直コミットの呼べる作業場所に該当するため、sample の `describe` と、develop のワークツリーを読む `search_docs` は使用できる。`cwd` にこのパスを入れる
+        notes: sample の `scope` に該当しないが、直コミットの作業場所に該当する。`cwd` に指定する
     flow: |-
       <!-- map: {"title": "正常シナリオ"} -->
 
@@ -64,7 +67,9 @@ scenarios:
       <!-- /map -->
     expected:
       - '結果が `applied: true` で、文書の `status` が `created`、コミットの SHA とブランチ `develop` を返却する'
-      - sample のリモートの `develop` に 1 コミットが増え、その SHA が結果の SHA と一致する。コミットの説明は `commit.message` で、変更は作った文書のファイルと `generators[]` の生成物だけ
+      - |-
+        sample のリモートの `develop` に 1 コミットが増え、その SHA が結果の SHA と一致する。
+        コミットの説明は `commit.message` で、変更は作った文書のファイルと `generators[]` の生成物だけ。
       - develop のワークツリーの HEAD が `origin/develop` と同じで、`git status` に作った文書のファイルと生成物が出ない
       - sample のワークツリー x とクローン本体は変わらない
       - '引数なしの `describe` の sample の行と `describe(source: sample)` が、直コミットを許可した種類として `note` を返却する'
@@ -75,8 +80,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。フックが入れる `cwd`・`session_id`・`agent_id` はテストが引数に入れる）
       - name: サンプルの配信元
-        description: 種類 `note`（直コミットを許可する）と種類 `rule`（許可しない）のスキーマと YAML と、文書の一覧を書き出す `generators[]` と、`project-index.yaml` を持つ git リポジトリ（クローン本体は `master`）と、2 つのワークツリー（`.claude/worktrees/x` と、`develop` を指す `.claude/worktrees/develop`。どちらも sample の `worktrees` に該当する）
-        notes: id `sample`。`scope.read`・`scope.write` は sample のフォルダ
+        description: 直コミットを許可する `note` と許可しない `rule`・生成の行を持つ git リポジトリ
+        notes: id `sample`。作業場所は sample のフォルダ。ワークツリー x と develop を持つ
       - name: sample のリモート
         description: テスト用の一時フォルダのベアリポジトリ。sample の `origin` で、`master` と `develop` を持つ
         notes: '`develop` のワークツリーの HEAD は `origin/develop` と同じで、未コミットの変更が無い'
@@ -84,7 +89,7 @@ scenarios:
         description: sample の種類 `note` の直コミットを許可し、コミットするブランチを `develop`、呼べる作業場所を手元の作業場所にする
       - name: 手元の作業場所
         description: テスト用の一時フォルダの中の空のフォルダ
-        notes: sample の `scope.read`・`scope.write` に該当しない。直コミットの呼べる作業場所に該当するため、sample の `describe` と、develop のワークツリーを読む `search_docs` は使用できる。`cwd` にこのパスを入れる
+        notes: sample の `scope` に該当しないが、直コミットの作業場所に該当する。`cwd` に指定する
       - name: 他の未コミットの変更
         description: develop のワークツリーで、文書と関係しないファイル `memo.txt` を書き換えてコミットしていない
     flow: |-
@@ -114,8 +119,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。フックが入れる `cwd`・`session_id`・`agent_id` はテストが引数に入れる）
       - name: サンプルの配信元
-        description: 種類 `note`（直コミットを許可する）と種類 `rule`（許可しない）のスキーマと YAML と、文書の一覧を書き出す `generators[]` と、`project-index.yaml` を持つ git リポジトリ（クローン本体は `master`）と、2 つのワークツリー（`.claude/worktrees/x` と、`develop` を指す `.claude/worktrees/develop`。どちらも sample の `worktrees` に該当する）
-        notes: id `sample`。`scope.read`・`scope.write` は sample のフォルダ
+        description: 直コミットを許可する `note` と許可しない `rule`・生成の行を持つ git リポジトリ
+        notes: id `sample`。作業場所は sample のフォルダ。ワークツリー x と develop を持つ
       - name: sample のリモート
         description: テスト用の一時フォルダのベアリポジトリ。sample の `origin` で、`master` と `develop` を持つ
         notes: '`develop` のワークツリーの HEAD は `origin/develop` と同じで、未コミットの変更が無い'
@@ -123,10 +128,10 @@ scenarios:
         description: sample の種類 `note` の直コミットを許可し、コミットするブランチを `develop`、呼べる作業場所を手元の作業場所にする
       - name: 手元の作業場所
         description: テスト用の一時フォルダの中の空のフォルダ
-        notes: sample の `scope.read`・`scope.write` に該当しない。直コミットの呼べる作業場所に該当するため、sample の `describe` と、develop のワークツリーを読む `search_docs` は使用できる。`cwd` にこのパスを入れる
+        notes: sample の `scope` に該当しないが、直コミットの作業場所に該当する。`cwd` に指定する
       - name: 別のブランチのワークツリー
-        description: sample のリモートと sample に、`develop` から分けたブランチ `data` を作り、`data` を指すワークツリー `.claude/worktrees/data` を用意する
-        notes: '`.claude/worktrees/data` は sample の `worktrees` に該当する。直コミットの設定のコミットするブランチは `develop` のままで、上書きできるブランチ（`direct_commit.branches[]`）に `data` を記載する'
+        description: ブランチ `data` をリモートと sample に作り、そのワークツリーを用意する
+        notes: 'コミットするブランチは `develop` のまま、`direct_commit.branches[]` に `data` を記載する'
     flow: |-
       <!-- map: {"title": "正常シナリオ（コミットするブランチを上書きする）"} -->
 
@@ -157,8 +162,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。フックが入れる `cwd`・`session_id`・`agent_id` はテストが引数に入れる）
       - name: サンプルの配信元
-        description: 種類 `note`（直コミットを許可する）と種類 `rule`（許可しない）のスキーマと YAML と、文書の一覧を書き出す `generators[]` と、`project-index.yaml` を持つ git リポジトリ（クローン本体は `master`）と、2 つのワークツリー（`.claude/worktrees/x` と、`develop` を指す `.claude/worktrees/develop`。どちらも sample の `worktrees` に該当する）
-        notes: id `sample`。`scope.read`・`scope.write` は sample のフォルダ
+        description: 直コミットを許可する `note` と許可しない `rule`・生成の行を持つ git リポジトリ
+        notes: id `sample`。作業場所は sample のフォルダ。ワークツリー x と develop を持つ
       - name: sample のリモート
         description: テスト用の一時フォルダのベアリポジトリ。sample の `origin` で、`master` と `develop` を持つ
         notes: '`develop` のワークツリーの HEAD は `origin/develop` と同じで、未コミットの変更が無い'
@@ -166,7 +171,7 @@ scenarios:
         description: sample の種類 `note` の直コミットを許可し、コミットするブランチを `develop`、呼べる作業場所を手元の作業場所にする
       - name: 手元の作業場所
         description: テスト用の一時フォルダの中の空のフォルダ
-        notes: sample の `scope.read`・`scope.write` に該当しない。直コミットの呼べる作業場所に該当するため、sample の `describe` と、develop のワークツリーを読む `search_docs` は使用できる。`cwd` にこのパスを入れる
+        notes: sample の `scope` に該当しないが、直コミットの作業場所に該当する。`cwd` に指定する
       - name: 消す文書
         description: sample の `develop` にコミット済みの種類 `note` の文書 1
     flow: |-
@@ -199,8 +204,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。フックが入れる `cwd`・`session_id`・`agent_id` はテストが引数に入れる）
       - name: サンプルの配信元
-        description: 種類 `note`（直コミットを許可する）と種類 `rule`（許可しない）のスキーマと YAML と、文書の一覧を書き出す `generators[]` と、`project-index.yaml` を持つ git リポジトリ（クローン本体は `master`）と、2 つのワークツリー（`.claude/worktrees/x` と、`develop` を指す `.claude/worktrees/develop`。どちらも sample の `worktrees` に該当する）
-        notes: id `sample`。`scope.read`・`scope.write` は sample のフォルダ
+        description: 直コミットを許可する `note` と許可しない `rule`・生成の行を持つ git リポジトリ
+        notes: id `sample`。作業場所は sample のフォルダ。ワークツリー x と develop を持つ
       - name: sample のリモート
         description: テスト用の一時フォルダのベアリポジトリ。sample の `origin` で、`master` と `develop` を持つ
         notes: '`develop` のワークツリーの HEAD は `origin/develop` と同じで、未コミットの変更が無い'
@@ -208,7 +213,7 @@ scenarios:
         description: sample の種類 `note` の直コミットを許可し、コミットするブランチを `develop`、呼べる作業場所を手元の作業場所にする
       - name: 手元の作業場所
         description: テスト用の一時フォルダの中の空のフォルダ
-        notes: sample の `scope.read`・`scope.write` に該当しない。直コミットの呼べる作業場所に該当するため、sample の `describe` と、develop のワークツリーを読む `search_docs` は使用できる。`cwd` にこのパスを入れる
+        notes: sample の `scope` に該当しないが、直コミットの作業場所に該当する。`cwd` に指定する
       - name: 先に進んだリモート
         description: 別のクローンから、sample のリモートの `develop` へ文書と関係しないファイルの変更を 1 コミットだけプッシュしておく
         notes: develop のワークツリーはまだ取り込んでいない
@@ -240,8 +245,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。フックが入れる `cwd`・`session_id`・`agent_id` はテストが引数に入れる）
       - name: サンプルの配信元
-        description: 種類 `note`（直コミットを許可する）と種類 `rule`（許可しない）のスキーマと YAML と、文書の一覧を書き出す `generators[]` と、`project-index.yaml` を持つ git リポジトリ（クローン本体は `master`）と、2 つのワークツリー（`.claude/worktrees/x` と、`develop` を指す `.claude/worktrees/develop`。どちらも sample の `worktrees` に該当する）
-        notes: id `sample`。`scope.read`・`scope.write` は sample のフォルダ
+        description: 直コミットを許可する `note` と許可しない `rule`・生成の行を持つ git リポジトリ
+        notes: id `sample`。作業場所は sample のフォルダ。ワークツリー x と develop を持つ
       - name: sample のリモート
         description: テスト用の一時フォルダのベアリポジトリ。sample の `origin` で、`master` と `develop` を持つ
         notes: '`develop` のワークツリーの HEAD は `origin/develop` と同じで、未コミットの変更が無い'
@@ -249,7 +254,7 @@ scenarios:
         description: sample の種類 `note` の直コミットを許可し、コミットするブランチを `develop`、呼べる作業場所を手元の作業場所にする
       - name: 手元の作業場所
         description: テスト用の一時フォルダの中の空のフォルダ
-        notes: sample の `scope.read`・`scope.write` に該当しない。直コミットの呼べる作業場所に該当するため、sample の `describe` と、develop のワークツリーを読む `search_docs` は使用できる。`cwd` にこのパスを入れる
+        notes: sample の `scope` に該当しないが、直コミットの作業場所に該当する。`cwd` に指定する
       - name: 1 回だけ断るリモート
         description: sample のリモートの `pre-receive` のフックが、印のファイルで回数を数え、最初のプッシュだけを断る
         notes: 2 回目以降のプッシュは受け付ける
@@ -285,8 +290,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。フックが入れる `cwd`・`session_id`・`agent_id` はテストが引数に入れる）
       - name: サンプルの配信元
-        description: 種類 `note`（直コミットを許可する）と種類 `rule`（許可しない）のスキーマと YAML と、文書の一覧を書き出す `generators[]` と、`project-index.yaml` を持つ git リポジトリ（クローン本体は `master`）と、2 つのワークツリー（`.claude/worktrees/x` と、`develop` を指す `.claude/worktrees/develop`。どちらも sample の `worktrees` に該当する）
-        notes: id `sample`。`scope.read`・`scope.write` は sample のフォルダ
+        description: 直コミットを許可する `note` と許可しない `rule`・生成の行を持つ git リポジトリ
+        notes: id `sample`。作業場所は sample のフォルダ。ワークツリー x と develop を持つ
       - name: sample のリモート
         description: テスト用の一時フォルダのベアリポジトリ。sample の `origin` で、`master` と `develop` を持つ
         notes: '`develop` のワークツリーの HEAD は `origin/develop` と同じで、未コミットの変更が無い'
@@ -294,7 +299,7 @@ scenarios:
         description: sample の種類 `note` の直コミットを許可し、コミットするブランチを `develop`、呼べる作業場所を手元の作業場所にする
       - name: 手元の作業場所
         description: テスト用の一時フォルダの中の空のフォルダ
-        notes: sample の `scope.read`・`scope.write` に該当しない。直コミットの呼べる作業場所に該当するため、sample の `describe` と、develop のワークツリーを読む `search_docs` は使用できる。`cwd` にこのパスを入れる
+        notes: sample の `scope` に該当しないが、直コミットの作業場所に該当する。`cwd` に指定する
     flow: |-
       <!-- map: {"title": "正常シナリオ（試しに書く）"} -->
 
@@ -320,8 +325,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。フックが入れる `cwd`・`session_id`・`agent_id` はテストが引数に入れる）
       - name: サンプルの配信元
-        description: 種類 `note`（直コミットを許可する）と種類 `rule`（許可しない）のスキーマと YAML と、文書の一覧を書き出す `generators[]` と、`project-index.yaml` を持つ git リポジトリ（クローン本体は `master`）と、2 つのワークツリー（`.claude/worktrees/x` と、`develop` を指す `.claude/worktrees/develop`。どちらも sample の `worktrees` に該当する）
-        notes: id `sample`。`scope.read`・`scope.write` は sample のフォルダ
+        description: 直コミットを許可する `note` と許可しない `rule`・生成の行を持つ git リポジトリ
+        notes: id `sample`。作業場所は sample のフォルダ。ワークツリー x と develop を持つ
       - name: sample のリモート
         description: テスト用の一時フォルダのベアリポジトリ。sample の `origin` で、`master` と `develop` を持つ
         notes: '`develop` のワークツリーの HEAD は `origin/develop` と同じで、未コミットの変更が無い'
@@ -329,7 +334,7 @@ scenarios:
         description: sample の種類 `note` の直コミットを許可し、コミットするブランチを `develop`、呼べる作業場所を手元の作業場所にする
       - name: 手元の作業場所
         description: テスト用の一時フォルダの中の空のフォルダ
-        notes: sample の `scope.read`・`scope.write` に該当しない。直コミットの呼べる作業場所に該当するため、sample の `describe` と、develop のワークツリーを読む `search_docs` は使用できる。`cwd` にこのパスを入れる
+        notes: sample の `scope` に該当しないが、直コミットの作業場所に該当する。`cwd` に指定する
     flow: |-
       <!-- map: {"title": "異常シナリオ（直コミットを許可していない種類）"} -->
 
@@ -355,8 +360,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。フックが入れる `cwd`・`session_id`・`agent_id` はテストが引数に入れる）
       - name: サンプルの配信元
-        description: 種類 `note`（直コミットを許可する）と種類 `rule`（許可しない）のスキーマと YAML と、文書の一覧を書き出す `generators[]` と、`project-index.yaml` を持つ git リポジトリ（クローン本体は `master`）と、2 つのワークツリー（`.claude/worktrees/x` と、`develop` を指す `.claude/worktrees/develop`。どちらも sample の `worktrees` に該当する）
-        notes: id `sample`。`scope.read`・`scope.write` は sample のフォルダ
+        description: 直コミットを許可する `note` と許可しない `rule`・生成の行を持つ git リポジトリ
+        notes: id `sample`。作業場所は sample のフォルダ。ワークツリー x と develop を持つ
       - name: sample のリモート
         description: テスト用の一時フォルダのベアリポジトリ。sample の `origin` で、`master` と `develop` を持つ
         notes: '`develop` のワークツリーの HEAD は `origin/develop` と同じで、未コミットの変更が無い'
@@ -364,7 +369,7 @@ scenarios:
         description: sample の種類 `note` の直コミットを許可し、コミットするブランチを `develop`、呼べる作業場所を手元の作業場所にする
       - name: 手元の作業場所
         description: テスト用の一時フォルダの中の空のフォルダ
-        notes: sample の `scope.read`・`scope.write` に該当しない。直コミットの呼べる作業場所に該当するため、sample の `describe` と、develop のワークツリーを読む `search_docs` は使用できる。`cwd` にこのパスを入れる
+        notes: sample の `scope` に該当しないが、直コミットの作業場所に該当する。`cwd` に指定する
       - name: 別の作業場所
         description: テスト用の一時フォルダの中の、手元の作業場所でない空のフォルダ
         notes: '`cwd` にこのパスを入れる'
@@ -394,8 +399,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。フックが入れる `cwd`・`session_id`・`agent_id` はテストが引数に入れる）
       - name: サンプルの配信元
-        description: 種類 `note`（直コミットを許可する）と種類 `rule`（許可しない）のスキーマと YAML と、文書の一覧を書き出す `generators[]` と、`project-index.yaml` を持つ git リポジトリ（クローン本体は `master`）と、2 つのワークツリー（`.claude/worktrees/x` と、`develop` を指す `.claude/worktrees/develop`。どちらも sample の `worktrees` に該当する）
-        notes: id `sample`。`scope.read`・`scope.write` は sample のフォルダ
+        description: 直コミットを許可する `note` と許可しない `rule`・生成の行を持つ git リポジトリ
+        notes: id `sample`。作業場所は sample のフォルダ。ワークツリー x と develop を持つ
       - name: sample のリモート
         description: テスト用の一時フォルダのベアリポジトリ。sample の `origin` で、`master` と `develop` を持つ
         notes: '`develop` のワークツリーの HEAD は `origin/develop` と同じで、未コミットの変更が無い'
@@ -403,7 +408,7 @@ scenarios:
         description: sample の種類 `note` の直コミットを許可し、コミットするブランチを `develop`、呼べる作業場所を手元の作業場所にする
       - name: 手元の作業場所
         description: テスト用の一時フォルダの中の空のフォルダ
-        notes: sample の `scope.read`・`scope.write` に該当しない。直コミットの呼べる作業場所に該当するため、sample の `describe` と、develop のワークツリーを読む `search_docs` は使用できる。`cwd` にこのパスを入れる
+        notes: sample の `scope` に該当しないが、直コミットの作業場所に該当する。`cwd` に指定する
       - name: 未プッシュのコミット
         description: develop のワークツリーで、文書と関係しないファイルの変更を 1 コミットだけコミットしてプッシュしていない
     flow: |-
@@ -432,8 +437,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。フックが入れる `cwd`・`session_id`・`agent_id` はテストが引数に入れる）
       - name: サンプルの配信元
-        description: 種類 `note`（直コミットを許可する）と種類 `rule`（許可しない）のスキーマと YAML と、文書の一覧を書き出す `generators[]` と、`project-index.yaml` を持つ git リポジトリ（クローン本体は `master`）と、2 つのワークツリー（`.claude/worktrees/x` と、`develop` を指す `.claude/worktrees/develop`。どちらも sample の `worktrees` に該当する）
-        notes: id `sample`。`scope.read`・`scope.write` は sample のフォルダ
+        description: 直コミットを許可する `note` と許可しない `rule`・生成の行を持つ git リポジトリ
+        notes: id `sample`。作業場所は sample のフォルダ。ワークツリー x と develop を持つ
       - name: sample のリモート
         description: テスト用の一時フォルダのベアリポジトリ。sample の `origin` で、`master` と `develop` を持つ
         notes: '`develop` のワークツリーの HEAD は `origin/develop` と同じで、未コミットの変更が無い'
@@ -441,7 +446,7 @@ scenarios:
         description: sample の種類 `note` の直コミットを許可し、コミットするブランチを `develop`、呼べる作業場所を手元の作業場所にする
       - name: 手元の作業場所
         description: テスト用の一時フォルダの中の空のフォルダ
-        notes: sample の `scope.read`・`scope.write` に該当しない。直コミットの呼べる作業場所に該当するため、sample の `describe` と、develop のワークツリーを読む `search_docs` は使用できる。`cwd` にこのパスを入れる
+        notes: sample の `scope` に該当しないが、直コミットの作業場所に該当する。`cwd` に指定する
       - name: 未コミットの変更
         description: sample の `develop` にコミット済みの種類 `note` の文書 1 のファイルを、develop のワークツリーで書き換えてコミットしていない
     flow: |-
@@ -471,8 +476,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。フックが入れる `cwd`・`session_id`・`agent_id` はテストが引数に入れる）
       - name: サンプルの配信元
-        description: 種類 `note`（直コミットを許可する）と種類 `rule`（許可しない）のスキーマと YAML と、文書の一覧を書き出す `generators[]` と、`project-index.yaml` を持つ git リポジトリ（クローン本体は `master`）と、2 つのワークツリー（`.claude/worktrees/x` と、`develop` を指す `.claude/worktrees/develop`。どちらも sample の `worktrees` に該当する）
-        notes: id `sample`。`scope.read`・`scope.write` は sample のフォルダ
+        description: 直コミットを許可する `note` と許可しない `rule`・生成の行を持つ git リポジトリ
+        notes: id `sample`。作業場所は sample のフォルダ。ワークツリー x と develop を持つ
       - name: sample のリモート
         description: テスト用の一時フォルダのベアリポジトリ。sample の `origin` で、`master` と `develop` を持つ
         notes: '`develop` のワークツリーの HEAD は `origin/develop` と同じで、未コミットの変更が無い'
@@ -480,7 +485,7 @@ scenarios:
         description: sample の種類 `note` の直コミットを許可し、コミットするブランチを `develop`、呼べる作業場所を手元の作業場所にする
       - name: 手元の作業場所
         description: テスト用の一時フォルダの中の空のフォルダ
-        notes: sample の `scope.read`・`scope.write` に該当しない。直コミットの呼べる作業場所に該当するため、sample の `describe` と、develop のワークツリーを読む `search_docs` は使用できる。`cwd` にこのパスを入れる
+        notes: sample の `scope` に該当しないが、直コミットの作業場所に該当する。`cwd` に指定する
     flow: |-
       <!-- map: {"title": "異常シナリオ（秘密の値を含む）"} -->
 
@@ -506,8 +511,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。フックが入れる `cwd`・`session_id`・`agent_id` はテストが引数に入れる）
       - name: サンプルの配信元
-        description: 種類 `note`（直コミットを許可する）と種類 `rule`（許可しない）のスキーマと YAML と、文書の一覧を書き出す `generators[]` と、`project-index.yaml` を持つ git リポジトリ（クローン本体は `master`）と、2 つのワークツリー（`.claude/worktrees/x` と、`develop` を指す `.claude/worktrees/develop`。どちらも sample の `worktrees` に該当する）
-        notes: id `sample`。`scope.read`・`scope.write` は sample のフォルダ
+        description: 直コミットを許可する `note` と許可しない `rule`・生成の行を持つ git リポジトリ
+        notes: id `sample`。作業場所は sample のフォルダ。ワークツリー x と develop を持つ
       - name: sample のリモート
         description: テスト用の一時フォルダのベアリポジトリ。sample の `origin` で、`master` と `develop` を持つ
         notes: '`develop` のワークツリーの HEAD は `origin/develop` と同じで、未コミットの変更が無い'
@@ -515,7 +520,7 @@ scenarios:
         description: sample の種類 `note` の直コミットを許可し、コミットするブランチを `develop`、呼べる作業場所を手元の作業場所にする
       - name: 手元の作業場所
         description: テスト用の一時フォルダの中の空のフォルダ
-        notes: sample の `scope.read`・`scope.write` に該当しない。直コミットの呼べる作業場所に該当するため、sample の `describe` と、develop のワークツリーを読む `search_docs` は使用できる。`cwd` にこのパスを入れる
+        notes: sample の `scope` に該当しないが、直コミットの作業場所に該当する。`cwd` に指定する
       - name: 常に断るリモート
         description: sample のリモートの `pre-receive` のフックが、全てのプッシュを断る
     flow: |-
@@ -549,8 +554,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。フックが入れる `cwd`・`session_id`・`agent_id` はテストが引数に入れる）
       - name: サンプルの配信元
-        description: 種類 `note`（直コミットを許可する）と種類 `rule`（許可しない）のスキーマと YAML と、文書の一覧を書き出す `generators[]` と、`project-index.yaml` を持つ git リポジトリ（クローン本体は `master`）と、2 つのワークツリー（`.claude/worktrees/x` と、`develop` を指す `.claude/worktrees/develop`。どちらも sample の `worktrees` に該当する）
-        notes: id `sample`。`scope.read`・`scope.write` は sample のフォルダ
+        description: 直コミットを許可する `note` と許可しない `rule`・生成の行を持つ git リポジトリ
+        notes: id `sample`。作業場所は sample のフォルダ。ワークツリー x と develop を持つ
       - name: sample のリモート
         description: テスト用の一時フォルダのベアリポジトリ。sample の `origin` で、`master` と `develop` を持つ
         notes: '`develop` のワークツリーの HEAD は `origin/develop` と同じで、未コミットの変更が無い'
@@ -558,7 +563,7 @@ scenarios:
         description: sample の種類 `note` の直コミットを許可し、コミットするブランチを `develop`、呼べる作業場所を手元の作業場所にする
       - name: 手元の作業場所
         description: テスト用の一時フォルダの中の空のフォルダ
-        notes: sample の `scope.read`・`scope.write` に該当しない。直コミットの呼べる作業場所に該当するため、sample の `describe` と、develop のワークツリーを読む `search_docs` は使用できる。`cwd` にこのパスを入れる
+        notes: sample の `scope` に該当しないが、直コミットの作業場所に該当する。`cwd` に指定する
       - name: 接続できないリモート
         description: sample の `origin` の URL を、無いフォルダに向けておく
     flow: |-
@@ -587,8 +592,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。フックが入れる `cwd`・`session_id`・`agent_id` はテストが引数に入れる）
       - name: サンプルの配信元
-        description: 種類 `note`（直コミットを許可する）と種類 `rule`（許可しない）のスキーマと YAML と、文書の一覧を書き出す `generators[]` と、`project-index.yaml` を持つ git リポジトリ（クローン本体は `master`）と、2 つのワークツリー（`.claude/worktrees/x` と、`develop` を指す `.claude/worktrees/develop`。どちらも sample の `worktrees` に該当する）
-        notes: id `sample`。`scope.read`・`scope.write` は sample のフォルダ
+        description: 直コミットを許可する `note` と許可しない `rule`・生成の行を持つ git リポジトリ
+        notes: id `sample`。作業場所は sample のフォルダ。ワークツリー x と develop を持つ
       - name: sample のリモート
         description: テスト用の一時フォルダのベアリポジトリ。sample の `origin` で、`master` と `develop` を持つ
         notes: '`develop` のワークツリーの HEAD は `origin/develop` と同じで、未コミットの変更が無い'
@@ -596,7 +601,7 @@ scenarios:
         description: sample の種類 `note` の直コミットを許可し、コミットするブランチを `develop`、呼べる作業場所を手元の作業場所にする
       - name: 手元の作業場所
         description: テスト用の一時フォルダの中の空のフォルダ
-        notes: sample の `scope.read`・`scope.write` に該当しない。直コミットの呼べる作業場所に該当するため、sample の `describe` と、develop のワークツリーを読む `search_docs` は使用できる。`cwd` にこのパスを入れる
+        notes: sample の `scope` に該当しないが、直コミットの作業場所に該当する。`cwd` に指定する
       - name: プッシュできないリモート
         description: sample の `origin` の取得の URL はそのままにし、プッシュの URL（`pushurl`）だけを無いフォルダに向けておく
     flow: |-
@@ -628,8 +633,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。フックが入れる `cwd`・`session_id`・`agent_id` はテストが引数に入れる）
       - name: サンプルの配信元
-        description: 種類 `note`（直コミットを許可する）と種類 `rule`（許可しない）のスキーマと YAML と、文書の一覧を書き出す `generators[]` と、`project-index.yaml` を持つ git リポジトリ（クローン本体は `master`）と、2 つのワークツリー（`.claude/worktrees/x` と、`develop` を指す `.claude/worktrees/develop`。どちらも sample の `worktrees` に該当する）
-        notes: id `sample`。`scope.read`・`scope.write` は sample のフォルダ
+        description: 直コミットを許可する `note` と許可しない `rule`・生成の行を持つ git リポジトリ
+        notes: id `sample`。作業場所は sample のフォルダ。ワークツリー x と develop を持つ
       - name: sample のリモート
         description: テスト用の一時フォルダのベアリポジトリ。sample の `origin` で、`master` と `develop` を持つ
         notes: '`develop` のワークツリーの HEAD は `origin/develop` と同じで、未コミットの変更が無い'
@@ -637,7 +642,7 @@ scenarios:
         description: sample の種類 `note` の直コミットを許可し、コミットするブランチを `develop`、呼べる作業場所を手元の作業場所にする
       - name: 手元の作業場所
         description: テスト用の一時フォルダの中の空のフォルダ
-        notes: sample の `scope.read`・`scope.write` に該当しない。直コミットの呼べる作業場所に該当するため、sample の `describe` と、develop のワークツリーを読む `search_docs` は使用できる。`cwd` にこのパスを入れる
+        notes: sample の `scope` に該当しないが、直コミットの作業場所に該当する。`cwd` に指定する
       - name: 参照する種類 rule の文書
         description: 種類 `rule` の文書 r1 の `related` が、種類 `note` の文書 1 を指す
     flow: |-
@@ -665,8 +670,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。フックが入れる `cwd`・`session_id`・`agent_id` はテストが引数に入れる）
       - name: サンプルの配信元
-        description: 種類 `note`（直コミットを許可する）と種類 `rule`（許可しない）のスキーマと YAML と、文書の一覧を書き出す `generators[]` と、`project-index.yaml` を持つ git リポジトリ（クローン本体は `master`）と、2 つのワークツリー（`.claude/worktrees/x` と、`develop` を指す `.claude/worktrees/develop`。どちらも sample の `worktrees` に該当する）
-        notes: id `sample`。`scope.read`・`scope.write` は sample のフォルダ
+        description: 直コミットを許可する `note` と許可しない `rule`・生成の行を持つ git リポジトリ
+        notes: id `sample`。作業場所は sample のフォルダ。ワークツリー x と develop を持つ
       - name: sample のリモート
         description: テスト用の一時フォルダのベアリポジトリ。sample の `origin` で、`master` と `develop` を持つ
         notes: '`develop` のワークツリーの HEAD は `origin/develop` と同じで、未コミットの変更が無い'
@@ -674,7 +679,7 @@ scenarios:
         description: sample の種類 `note` の直コミットを許可し、コミットするブランチを `develop`、呼べる作業場所を手元の作業場所にする
       - name: 手元の作業場所
         description: テスト用の一時フォルダの中の空のフォルダ
-        notes: sample の `scope.read`・`scope.write` に該当しない。直コミットの呼べる作業場所に該当するため、sample の `describe` と、develop のワークツリーを読む `search_docs` は使用できる。`cwd` にこのパスを入れる
+        notes: sample の `scope` に該当しないが、直コミットの作業場所に該当する。`cwd` に指定する
     flow: |-
       <!-- map: {"title": "異常シナリオ（atomic を外して指定する）"} -->
 
@@ -699,8 +704,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。フックが入れる `cwd`・`session_id`・`agent_id` はテストが引数に入れる）
       - name: サンプルの配信元
-        description: 種類 `note`（直コミットを許可する）と種類 `rule`（許可しない）のスキーマと YAML と、文書の一覧を書き出す `generators[]` と、`project-index.yaml` を持つ git リポジトリ（クローン本体は `master`）と、2 つのワークツリー（`.claude/worktrees/x` と、`develop` を指す `.claude/worktrees/develop`。どちらも sample の `worktrees` に該当する）
-        notes: id `sample`。`scope.read`・`scope.write` は sample のフォルダ
+        description: 直コミットを許可する `note` と許可しない `rule`・生成の行を持つ git リポジトリ
+        notes: id `sample`。作業場所は sample のフォルダ。ワークツリー x と develop を持つ
       - name: sample のリモート
         description: テスト用の一時フォルダのベアリポジトリ。sample の `origin` で、`master` と `develop` を持つ
         notes: '`develop` のワークツリーの HEAD は `origin/develop` と同じで、未コミットの変更が無い'
@@ -708,7 +713,7 @@ scenarios:
         description: sample の種類 `note` の直コミットを許可し、コミットするブランチを `develop`、呼べる作業場所を手元の作業場所にする
       - name: 手元の作業場所
         description: テスト用の一時フォルダの中の空のフォルダ
-        notes: sample の `scope.read`・`scope.write` に該当しない。直コミットの呼べる作業場所に該当するため、sample の `describe` と、develop のワークツリーを読む `search_docs` は使用できる。`cwd` にこのパスを入れる
+        notes: sample の `scope` に該当しないが、直コミットの作業場所に該当する。`cwd` に指定する
       - name: ワークツリーの無いブランチ
         description: 直コミットの設定のコミットするブランチを、sample にワークツリーの無い `main` にしておく
     flow: |-
@@ -736,16 +741,17 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。フックが入れる `cwd`・`session_id`・`agent_id` はテストが引数に入れる）
       - name: サンプルの配信元
-        description: 種類 `note`（直コミットを許可する）と種類 `rule`（許可しない）のスキーマと YAML と、文書の一覧を書き出す `generators[]` と、`project-index.yaml` を持つ git リポジトリ（クローン本体は `master`）と、2 つのワークツリー（`.claude/worktrees/x` と、`develop` を指す `.claude/worktrees/develop`。どちらも sample の `worktrees` に該当する）
-        notes: id `sample`。`scope.read`・`scope.write` は sample のフォルダ
+        description: 直コミットを許可する `note` と許可しない `rule`・生成の行を持つ git リポジトリ
+        notes: id `sample`。作業場所は sample のフォルダ。ワークツリー x と develop を持つ
       - name: sample のリモート
         description: テスト用の一時フォルダのベアリポジトリ。sample の `origin` で、`master` と `develop` を持つ
         notes: '`develop` のワークツリーの HEAD は `origin/develop` と同じで、未コミットの変更が無い'
       - name: 本文の直コミットを断る種類
-        description: 'sample の種類 `files`。管理用の YAML `files.yml` の行が、列 `path` で本文のファイルを指す（`records: files`・`body_file: path`）'
+        description: '管理用の YAML `files.yml` の行が、列 `path` で本文のファイルを指す種類 `files`'
         notes: '`develop` に、`path` が `guide.md` の行と本文のファイル `guide.md` をコミット済み'
       - name: 直コミットの設定
-        description: sample の種類 `note` と種類 `files` の直コミットを許可し、種類 `files` は本文の直コミットを断る。コミットするブランチを `develop`、呼べる作業場所を手元の作業場所にする
+        description: sample の種類 `note` と種類 `files` の直コミットを許可し、種類 `files` は本文の直コミットを断る
+        notes: コミットするブランチを `develop`、呼べる作業場所を手元の作業場所にする
       - name: 手元の作業場所
         description: テスト用の一時フォルダの中の空のフォルダ
         notes: sample の `scope.read`・`scope.write` に該当しない。直コミットの呼べる作業場所に該当する。`cwd` にこのパスを入れる
@@ -781,16 +787,17 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。フックが入れる `cwd`・`session_id`・`agent_id` はテストが引数に入れる）
       - name: サンプルの配信元
-        description: 種類 `note`（直コミットを許可する）と種類 `rule`（許可しない）のスキーマと YAML と、文書の一覧を書き出す `generators[]` と、`project-index.yaml` を持つ git リポジトリ（クローン本体は `master`）と、2 つのワークツリー（`.claude/worktrees/x` と、`develop` を指す `.claude/worktrees/develop`。どちらも sample の `worktrees` に該当する）
-        notes: id `sample`。`scope.read`・`scope.write` は sample のフォルダ
+        description: 直コミットを許可する `note` と許可しない `rule`・生成の行を持つ git リポジトリ
+        notes: id `sample`。作業場所は sample のフォルダ。ワークツリー x と develop を持つ
       - name: sample のリモート
         description: テスト用の一時フォルダのベアリポジトリ。sample の `origin` で、`master` と `develop` を持つ
         notes: '`develop` のワークツリーの HEAD は `origin/develop` と同じで、未コミットの変更が無い'
       - name: 本文の直コミットを断る種類
-        description: 'sample の種類 `files`。管理用の YAML `files.yml` の行が、列 `path` で本文のファイルを指す（`records: files`・`body_file: path`）'
+        description: '管理用の YAML `files.yml` の行が、列 `path` で本文のファイルを指す種類 `files`'
         notes: '`develop` に、`path` が `guide.md` の行と本文のファイル `guide.md` をコミット済み'
       - name: 直コミットの設定
-        description: sample の種類 `note` と種類 `files` の直コミットを許可し、種類 `files` は本文の直コミットを断る。コミットするブランチを `develop`、呼べる作業場所を手元の作業場所にする
+        description: sample の種類 `note` と種類 `files` の直コミットを許可し、種類 `files` は本文の直コミットを断る
+        notes: コミットするブランチを `develop`、呼べる作業場所を手元の作業場所にする
       - name: 手元の作業場所
         description: テスト用の一時フォルダの中の空のフォルダ
         notes: sample の `scope.read`・`scope.write` に該当しない。直コミットの呼べる作業場所に該当する。`cwd` にこのパスを入れる
@@ -814,23 +821,27 @@ scenarios:
       - '`isError: true` で、添字 0 の違反として、種類 `files` は本文（`@body`）の直コミットを断っていることを返却する'
       - '`text_edits` で `@body` を書き換える操作と、本文のファイルを新規作成する `create`・`replace` も、同じ違反で断る'
       - sample のリモートと develop のワークツリーは変わらず、`guide.md` と `files.yml` も変わらない
-      - '`new_path` で `guide.md` の行の本文のファイルを移す `rename`、`guide.md` の本文からリンクされた種類 `note` の文書の `rename`（参照元の `@body` が書き換わる）、`guide.md` の本文を置換する `replace_text`（`fields` に `@body` を含むか `fields` を省く）も、同じ違反で断る。違反には、本文が書き換わる・移る `guide.md` の行の ID を入れる'
+      - |-
+        `new_path` で `guide.md` の行の本文のファイルを移す `rename`、`guide.md` の本文からリンクされた種類 `note` の文書の `rename`（参照元の `@body` が書き換わる）、
+        `guide.md` の本文を置換する `replace_text`（`fields` に `@body` を含むか `fields` を省く）も、同じ違反で断る。
+        違反には、本文が書き換わる・移る `guide.md` の行の ID を入れる。
     test: test_error_when_body_not_allowed
   - name: 異常シナリオ（本文の直コミットを断る種類の文書を消す）
     setup:
       - name: Mock
         description: なし（実環境で実行。フックが入れる `cwd`・`session_id`・`agent_id` はテストが引数に入れる）
       - name: サンプルの配信元
-        description: 種類 `note`（直コミットを許可する）と種類 `rule`（許可しない）のスキーマと YAML と、文書の一覧を書き出す `generators[]` と、`project-index.yaml` を持つ git リポジトリ（クローン本体は `master`）と、2 つのワークツリー（`.claude/worktrees/x` と、`develop` を指す `.claude/worktrees/develop`。どちらも sample の `worktrees` に該当する）
-        notes: id `sample`。`scope.read`・`scope.write` は sample のフォルダ
+        description: 直コミットを許可する `note` と許可しない `rule`・生成の行を持つ git リポジトリ
+        notes: id `sample`。作業場所は sample のフォルダ。ワークツリー x と develop を持つ
       - name: sample のリモート
         description: テスト用の一時フォルダのベアリポジトリ。sample の `origin` で、`master` と `develop` を持つ
         notes: '`develop` のワークツリーの HEAD は `origin/develop` と同じで、未コミットの変更が無い'
       - name: 本文の直コミットを断る種類
-        description: 'sample の種類 `files`。管理用の YAML `files.yml` の行が、列 `path` で本文のファイルを指す（`records: files`・`body_file: path`）'
+        description: '管理用の YAML `files.yml` の行が、列 `path` で本文のファイルを指す種類 `files`'
         notes: '`develop` に、`path` が `guide.md` の行と本文のファイル `guide.md` をコミット済み'
       - name: 直コミットの設定
-        description: sample の種類 `note` と種類 `files` の直コミットを許可し、種類 `files` は本文の直コミットを断る。コミットするブランチを `develop`、呼べる作業場所を手元の作業場所にする
+        description: sample の種類 `note` と種類 `files` の直コミットを許可し、種類 `files` は本文の直コミットを断る
+        notes: コミットするブランチを `develop`、呼べる作業場所を手元の作業場所にする
       - name: 手元の作業場所
         description: テスト用の一時フォルダの中の空のフォルダ
         notes: sample の `scope.read`・`scope.write` に該当しない。直コミットの呼べる作業場所に該当する。`cwd` にこのパスを入れる
@@ -859,7 +870,7 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: サンプルの配信元
-        description: '正常シナリオと同じ配信元に、`paths` が `aspects/common.yaml`・`aspects/*.yaml`、`records: items` の種類 `aspect` を追加し、`develop` に `aspects/common.yaml`（要素 c1）と `aspects/req.yaml`（要素 r1）をコミットしたもの'
+        description: '種類 `aspect` を追加し、`develop` に 2 つの管理用の YAML（要素 c1・r1）をコミットした sample'
         notes: '`body_file` を持たない'
       - name: sample のリモート
         description: 正常シナリオと同じベアリポジトリ

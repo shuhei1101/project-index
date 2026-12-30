@@ -6,7 +6,12 @@ entry:
   kind: endpoint
   value: GET `/sources/{source}/config/file`
 identifier: get_source_config_file
-permissions: '`Origin` を持たない要求（サーバーの側からの呼び出し）か、project-index と同じオリジンからの要求だけ。端末の設定の `sources[].direct_commit.write_api_config` と配信元の設定の `direct_commit.config` が両方とも `true` の配信元だけ（`127.0.0.1` でだけ待ち受ける）'
+permissions: |-
+  `Origin` を持たない要求（サーバーの側からの呼び出し）か、project-index と同じオリジンからの要求だけ。
+  次の 2 つが両方とも `true` の配信元だけ（`127.0.0.1` でだけ待ち受ける）。
+
+  - 端末の設定の `sources[].direct_commit.write_api_config`
+  - 配信元の設定の `direct_commit.config`
 idempotent: true
 read_only: true
 side_effects: なし
@@ -31,14 +36,17 @@ response:
     description: コミットするブランチのワークツリーの `project-index.yaml` の内容の全体（端末の設定を重ねる前のファイルのまま。コメントと書き方もそのまま）
   - name: version
     type: str
-    description: '`content` のバージョン。[画面のサーバーからの直コミットの書き込み](id:IF-38) の `sourceConfig.expectedVersion` に指定する'
+    description: '`content` のバージョン'
+    constraints: '`content` のバージョン。[画面のサーバーからの直コミットの書き込み](id:IF-38) の `sourceConfig.expectedVersion` に指定する'
   - name: branch
     type: str
     description: 内容を参照したコミットするブランチ（配信元の設定の `direct_commit.branch`）
   - name: protectedKeys
     type: list[str]
-    description: 書き込みの API が書き換えを断るトップレベルのキー（`validators`・`converters`・`generators`・`direct_commit`・`worktrees`）
-    notes: 画面がこれらのキーを編集できない表示にするために使用する
+    description: 書き込みの API で変更できないトップレベルのキー
+    constraints: |-
+      書き込みの API が書き換えを断るトップレベルのキー（`validators`・`converters`・`generators`・`direct_commit`・`worktrees`）。
+      画面がこれらのキーを編集できない表示にするために使用する。
 response_example: |-
   ```json
   {"content": "version: \"3\"\nname: sample\n...", "version": "a1b2c3", "branch": "develop", "protectedKeys": ["validators", "converters", "generators", "direct_commit", "worktrees"]}
@@ -47,21 +55,30 @@ status_codes:
   - code: '200'
     condition: 返却した
   - code: '403'
-    condition: 端末の設定の `write_api_config` か配信元の設定の `direct_commit.config` が `true` でない（`SourceConfigNotPermittedError`）、別のオリジンからの要求（`CrossOriginError`）
-    notes: '`nextSteps` で許可を記載するキーを示す'
+    condition: |-
+      端末の設定の `write_api_config` か配信元の設定の `direct_commit.config` が `true` でない（`SourceConfigNotPermittedError`）、
+      別のオリジンからの要求（`CrossOriginError`）。
+      `nextSteps` で許可を記載するキーを示す。
   - code: '404'
     condition: 配信元が無い・配信していない（`UnknownSourceError`・`SourceNotServedError`）
   - code: '409'
-    condition: 端末の設定の `config` が配信元のフォルダの `project-index.yaml` 1 つでない（`SourceConfigSplitError`）、直コミットを使用できない配信元（`DirectCommitNotConfiguredError`）、コミットするブランチのワークツリーが無い（`CommitWorktreeNotFoundError`）
+    condition: |-
+      端末の設定の `config` が配信元のフォルダの `project-index.yaml` 1 つでない（`SourceConfigSplitError`）、
+      直コミットを使用できない配信元（`DirectCommitNotConfiguredError`）、コミットするブランチのワークツリーが無い（`CommitWorktreeNotFoundError`）
   - code: '503'
-    condition: 配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）
-    notes: '[起動](id:IF-15) の制約「配信元の読み込みを待つ上限」'
+    condition: |-
+      配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）。
+      [起動](id:IF-15) の制約「配信元の読み込みを待つ上限」。
 error_format: RFC 9457 の `application/problem+json`。拡張メンバーは camelCase（`nextSteps`・`errors[]`）
 constraints:
   - item: 参照するファイル
-    constraint: 配信元の設定の `direct_commit.branch` を指すワークツリーの、配信元のフォルダからの相対パスが `project-index.yaml` のファイルをそのまま返却する。リモートからの取得はしない（取得の後に変わっていれば、書き込みの API が `VersionMismatchError` で断る）
+    constraint: |-
+      配信元の設定の `direct_commit.branch` を指すワークツリーの、配信元のフォルダからの相対パスが `project-index.yaml` のファイルをそのまま返却する。
+      リモートからの取得はしない（取得の後に変わっていれば、書き込みの API が `VersionMismatchError` で断る）
   - item: 許可
-    constraint: '[画面のサーバーからの直コミットの書き込み](id:IF-38) の制約「配信元の設定の直コミットの権限」「配信元の設定のファイル」と同じ判定で断る。`content` はコマンドを持つキーを含むため、配信元の設定の直コミットを許可した配信元だけに返却する'
+    constraint: |-
+      [画面のサーバーからの直コミットの書き込み](id:IF-38) の制約「配信元の設定の直コミットの権限」「配信元の設定のファイル」と同じ判定で断る。
+      `content` はコマンドを持つキーを含むため、配信元の設定の直コミットを許可した配信元だけに返却する。
   - item: バージョン
     constraint: '`content` のバイト列から、文書のバージョンと同じ求め方（内容のハッシュの短縮）で求める'
   - item: 認可
@@ -76,8 +93,8 @@ flows:
       - name: Mock
         description: なし（一時フォルダに git の配信元と端末の設定を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
       - name: 配信元
-        description: '`develop` を指すワークツリーを持つ git の配信元 sample。配信元の設定はコメントを含み、`direct_commit` に `branch: develop`・`config: true`'
-        notes: '端末の設定の sample の行は `config` が sample の `project-index.yaml` 1 つで、`direct_commit.write_api_config: true`'
+        description: 'コメントを含む設定に、`direct_commit` の `config: true` を持つ sample'
+        notes: 'sample の設定ファイルは 1 つ。`direct_commit.write_api_config: true`'
     flow: |-
       <!-- map: {"title": "正常系"} -->
 
@@ -131,7 +148,7 @@ flows:
         description: なし（正常系と同じ）
       - name: 配信元
         description: 正常系と同じ sample
-        notes: 端末の設定の sample の行の `config` は、sample の `project-index.yaml` と一時フォルダの重ねる YAML の 2 つ
+        notes: sample の `config` は、`project-index.yaml` と一時フォルダの重ねる YAML の 2 つ
     flow: |-
       <!-- map: {"title": "異常系（配信元の設定を複数のファイルに分けている・409）"} -->
 

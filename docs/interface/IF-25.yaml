@@ -10,8 +10,8 @@ flows:
       - name: Mock
         description: なし（一時フォルダに配信元を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
       - name: サンプルの配信元
-        description: 種類 `design`（`converters[]` を指さない）の YAML の文書 `design/D-1.yaml` を `main` に持つ sample
-        notes: '`D-1.yaml` はコメントの行と引用符で囲んだ値を持ち、キーを `title`・`id` の順に記載する。種類 `design` の `documents[]` の行は `title: 設計書` を持つ'
+        description: '`converters[]` を指さない種類 `design` の `design/D-1.yaml` を持つ sample'
+        notes: '`D-1.yaml` はコメントと引用符の値を持ち、キーは `title`・`id` の順。種類は `title: 設計書`'
     flow: |-
       <!-- map: {"title": "正常系"} -->
 
@@ -44,7 +44,7 @@ flows:
       - name: Mock
         description: なし
       - name: サンプルの配信元
-        description: 正常系と同じ sample。最新の commit で `design/D-1.yaml` の `title` と、`project-index.yaml` の種類 `design` の行の `title`（親の commit では `設計`、最新では `設計書`）を変えた。配信中の配信元の設定は最新の commit のもの
+        description: 最新の commit で、`D-1.yaml` の `title` と、種類 `design` の表示名を変えた sample
     flow: |-
       <!-- map: {"title": "正常系（リビジョンを指す）"} -->
 
@@ -69,7 +69,8 @@ flows:
       - name: Mock
         description: なし
       - name: サンプルの配信元
-        description: '`files.yaml` の行（`path: guide.md`）が Markdown `guide.md` を本文に持つ sample。`files.yaml` を指す種類の行は `title` を持たない'
+        description: '`files.yaml` の行（`path: guide.md`）が Markdown `guide.md` を本文に持つ sample'
+        notes: '`files.yaml` を指す種類の行は `title` を持たない'
     flow: |-
       <!-- map: {"title": "正常系（本文のファイルのパスで引く）"} -->
 
@@ -94,7 +95,7 @@ flows:
       - name: Mock
         description: なし
       - name: サンプルの配信元
-        description: '`body_file` の無い `records` の行 `term-1`・`term-2` をこの順で持つ管理用の YAML `terms.yaml` を持つ sample。`terms.yaml` を指す種類の行は `title: 用語` を持つ'
+        description: '`body_file` の無い `records` の行 `term-1`・`term-2` を持つ sample。種類は `title: 用語`'
     flow: |-
       <!-- map: {"title": "正常系（文書の ID で行の文書を選ぶ）"} -->
 
@@ -150,7 +151,7 @@ flows:
       - name: Mock
         description: なし
       - name: 変換を持つ配信元
-        description: '`converters[]` を指す種類 `prompt` の文書 `prompts/a.yaml` と、スクリプトが終了コード 1 で終わる文書 `prompts/broken.yaml` を持つ sample'
+        description: '変換に成功する `prompts/a.yaml` と、終了コード 1 になる `prompts/broken.yaml` を持つ sample'
     flow: |-
       <!-- map: {"title": "正常系（変換のスクリプトを指す種類）"} -->
 
@@ -182,7 +183,7 @@ flows:
       - name: Mock
         description: なし
       - name: 入力
-        description: '`/sources/unknown/docs/a.yaml`・`/sources/sample/docs/design/D-1.yaml?ref=no-such-branch`・`/sources/sample/docs/no/such.yaml`・`/sources/sample/docs/design/D-1.yaml?id=no-such-id`'
+        description: '無い配信元・無いブランチ・無い文書・無い ID を指す 4 つの URL'
     flow: |-
       <!-- map: {"title": "異常系（無い配信元・リビジョン・文書・404）"} -->
 
@@ -206,7 +207,7 @@ flows:
     summary: 文書の取得はリビジョンを書き出さずに commit の blob を読み込むため、書き出しが上限を超える commit でも文書を返却する
     setup:
       - name: Mock
-        description: git の実行を、`archive` の引数が親の commit のときだけ待ち時間の上限を超えたときと同じ失敗（`GitError` の `timed_out`）を返すものに差し替える
+        description: 親の commit の `archive` のみ、時間切れの失敗を返却するものに差し替える
       - name: サンプルの配信元
         description: 正常系（リビジョンを指す）と同じ sample
     flow: |-
@@ -259,12 +260,13 @@ flows:
       - '`ref` が空の文字列'
     test: test_normal_when_disk_storage
   - name: 正常系（変換のスクリプトへ参照しているリビジョンの commit を指定する）
-    summary: Git の配信元の `converters[]` のスクリプトは、環境変数 `PROJECT_INDEX_COMMIT` で応答の `ref` を解いた commit を受け取る
+    summary: 変換のスクリプトは、応答の `ref` の commit を `PROJECT_INDEX_COMMIT` で受け取る
     setup:
       - name: Mock
         description: なし
       - name: 変換を持つ Git の配信元
-        description: '`converters[]`（`cache: false`）を指す種類 `prompt` の文書 `prompts/a.yaml` を持つ sample。スクリプトは環境変数 `PROJECT_INDEX_COMMIT` の値（無ければ `none`）を標準出力に出す。`main` に 2 つの commit があり、サーバーのプロセスの環境変数 `PROJECT_INDEX_COMMIT` に `outer` を入れて起動する'
+        description: '`PROJECT_INDEX_COMMIT` を出力する変換（`cache: false`）を持つ sample'
+        notes: '`main` に commit が 2 つある。サーバーの同じ環境変数には `outer` を指定する'
     flow: |-
       <!-- map: {"title": "正常系（変換のスクリプトへ参照しているリビジョンの commit を指定する）"} -->
 
@@ -296,7 +298,7 @@ flows:
       - name: Mock
         description: なし
       - name: 変換を持つ disk の配信元
-        description: '`storage.type: disk` の配信元。`converters[]`（`cache` を記載しない）を指す種類 `prompt` の文書 `prompts/a.yaml` と、`# v1` を標準出力に出すスクリプト `scripts/convert.py` を持つ sample'
+        description: '`storage.type: disk` で、変換のスクリプトと種類 `prompt` の文書を持つ sample'
       - name: 入力
         description: '`prompts/a.yaml` を 2 回取得した後、`scripts/convert.py` を `# v2` を出す内容に書き換えて 3 回目を取得する'
         notes: '`prompts/a.yaml` は変えない'
@@ -334,8 +336,8 @@ flows:
       - name: Mock
         description: なし（一時フォルダに Git の配信元を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
       - name: サンプルの配信元
-        description: 正常系と同じ sample。`main` からブランチ `feature` を分けた後、`feature` の commit で `design/D-1.yaml` を変え、`main` にも commit を 1 つ追加する。続けて `feature` に `main` をマージした commit で、`design/D-9.yaml` と YAML として読み込めない `design/broken.yaml` を追加する
-        notes: 作業ツリーは `main` のままで、`D-9.yaml`・`broken.yaml` は作業ツリーにもマージ commit のどちらの親にも無い。`D-1.yaml` はマージ commit で中身が変わらず、最初の親と同じで 2 つ目の親と異なる
+        description: '`feature` で `D-1.yaml` を変え、`main` をマージする commit で文書を 2 件追加した sample'
+        notes: 追加した文書は、作業ツリーにもマージの親にも無い。`D-1.yaml` は最初の親と同じ
     flow: |-
       <!-- map: {"title": "正常系（リビジョンにだけある文書）"} -->
 
@@ -425,15 +427,18 @@ response:
   - name: value
     type: dict | None
     description: 文書の値（YAML を読み込んだもの、行の文書は行の値）
-    notes: YAML を読み込めないときは `null` で、`conversionError` に理由
+    constraints: YAML を読み込めないときは `null` で、`conversionError` に理由
   - name: schema
     type: dict | None
     description: 種類のスキーマ（`$ref` を解いた形）
-    notes: '`records` の行の文書は要素 1 つのスキーマに、ファイル全体のスキーマの最上位の `$defs` を加えたもの'
+    constraints: '`records` の行の文書は要素 1 つのスキーマに、ファイル全体のスキーマの最上位の `$defs` を加えたもの'
   - name: metadata
     type: DocumentMetadata
-    description: '`id`・`kind`・種類の表示名 `kindTitle`・`name`・`description`・`tags`・`visibility` と、共通のキーの値 `commonKeys`（文書の一覧の `documents[].commonKeys` と同じ値）'
-    notes: '`commonKeys` は常に入れる'
+    description: '文書のメタデータ'
+    constraints: |-
+      `id`・`kind`・種類の表示名 `kindTitle`・`name`・`description`・`tags`・`visibility` と、
+      共通のキーの値 `commonKeys`（文書の一覧の `documents[].commonKeys` と同じ値）。
+      `commonKeys` は常に入れる。
   - name: body
     type: str | None
     description: 本文の文字列（管理用の YAML の行の文書だけ）
@@ -452,11 +457,12 @@ response:
     description: 文書のファイルの更新日時。Git の配信元はそのリビジョンでファイルを最後に変えた commit の日時
   - name: itemVersions
     type: dict[str, str]
-    description: '`value` の最上位のキーごとの項目のバージョン。書き込みの API と `write_docs` の `expected_version` の辞書にそのまま指定できる。`value` が `null` のときは空'
+    description: '項目のバージョン'
+    constraints: '`value` の最上位のキーごとの項目のバージョン。書き込みの API と `write_docs` の `expected_version` の辞書にそのまま指定できる。`value` が `null` のときは空'
   - name: content
     type: str | None
     description: 文書のファイルの本文の文字列（1 ファイル 1 文書の行の YAML の文書だけ）
-    notes: '`records` の行の文書・管理用の YAML の行の文書・SQLite の表の行は `null`。YAML として読み込めないファイルも返却する'
+    constraints: '`records` の行の文書・管理用の YAML の行の文書・SQLite の表の行は `null`。YAML として読み込めないファイルも返却する'
 response_example: |-
   ```json
   {"source": "sample", "ref": "main", "path": "design/D-1.yaml",
@@ -471,24 +477,34 @@ status_codes:
   - code: '200'
     condition: 返した（変換に失敗したとき・YAML を読み込めないときも `conversionError` を入れて 200）
   - code: '404'
-    condition: 配信元が無い・配信していない、リビジョンを解決できない、文書が無い
-    notes: '`missing`（`source`・`not_served`・`ref`・`doc`）と値、配信していない配信元は `errors[]` に外した理由'
+    condition: |-
+      配信元が無い・配信していない、リビジョンを解決できない、文書が無い。
+      `missing`（`source`・`not_served`・`ref`・`doc`）と値、配信していない配信元は `errors[]` に外した理由。
   - code: '503'
-    condition: 配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）
-    notes: '[起動](id:IF-15) の制約「配信元の読み込みを待つ上限」'
+    condition: |-
+      配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）。
+      [起動](id:IF-15) の制約「配信元の読み込みを待つ上限」。
 error_format: RFC 9457 の `application/problem+json`。拡張メンバーは camelCase（`nextSteps`・`errors[]`）
 constraints:
   - item: 変換の分担
     constraint: '`converters[]` を指さない種類は変換せずに値を返す。スキーマ駆動の Markdown への変換（図・ER 図・本文の id のリンク・検討事項のリンク）は dev-docs の画面のサーバーが持つ'
   - item: 文書の引き方
-    constraint: '`path` が文書のファイルのパスに当たる文書、無ければ本文のファイルのパスが `path` と同じ最初の文書を返す。`id` を指したときは、文書のファイルか本文のファイルのパスが `path` と同じ文書のうち、文書の ID が `id` と同じ文書を返す'
-    notes: 管理の MCP の `try_convert` と同じ引き方
+    constraint: |-
+      `path` が文書のファイルのパスに当たる文書、無ければ本文のファイルのパスが `path` と同じ最初の文書を返す。
+      `id` を指したときは、文書のファイルか本文のファイルのパスが `path` と同じ文書のうち、文書の ID が `id` と同じ文書を返す。
+      管理の MCP の `try_convert` と同じ引き方。
   - item: 変換の制限時間
     constraint: '`converters[]` のスクリプトを制限時間で止める'
     decided_by: NFR-1#requirements[スクリプトの制限時間]
   - item: 変換の結果のキャッシュ
-    constraint: '`converters[]` の行の `cache` が `true`（既定）なら、変換の結果のキャッシュがあればスクリプトを動かさずにキャッシュを返却し、無ければ動かしてキャッシュに保存する。キャッシュは文書・`converters[]` の行・変換のスクリプトの状態ごとに分け、disk の配信元と Git の管理外の配信元では変換のスクリプトのファイルを書き換えた後、Git の配信元では `default_ref` の commit が進んで変換のスクリプトが変わった後、`reload`・再起動を待たずに次の取得から変わった後のスクリプトで変換する。`false` なら変換の結果のキャッシュを参照も保存もせず、要求のたびにスクリプトを動かす'
-    notes: '変換のスクリプトの状態は、Git の配信元ではスクリプトを取り出す `default_ref` の commit、disk の配信元と Git の管理外の配信元では `run` が指すファイルのフォルダの配下のファイルの状態で表す。キャッシュのキーはそれ以外の本文の外のファイルを含まない。本文の外のファイルを読む変換は `cache: false` にする'
+    constraint: |-
+      `converters[]` の行の `cache` が `true`（既定）なら、変換の結果のキャッシュがあればスクリプトを動かさずにキャッシュを返却し、無ければ動かしてキャッシュに保存する。
+      キャッシュは文書・`converters[]` の行・変換のスクリプトの状態ごとに分け、disk の配信元と Git の管理外の配信元では変換のスクリプトのファイルを書き換えた後、
+      Git の配信元では `default_ref` の commit が進んで変換のスクリプトが変わった後、`reload`・再起動を待たずに次の取得から変わった後のスクリプトで変換する。
+      `false` なら変換の結果のキャッシュを参照も保存もせず、要求のたびにスクリプトを動かす。
+      変換のスクリプトの状態は、Git の配信元ではスクリプトを取り出す `default_ref` の commit、disk の配信元と Git の管理外の配信元では `run` が指すファイルのフォルダの配下のファイルの状態で表す。
+      キャッシュのキーはそれ以外の本文の外のファイルを含まない。
+      本文の外のファイルを読む変換は `cache: false` にする。
   - item: 再読み込み
     constraint: ファイルの更新日時か大きさが変わった文書は、次の要求で再読み込みする
   - item: 認可
@@ -499,25 +515,53 @@ constraints:
   - item: disk の配信元
     constraint: '端末の設定の行が `storage.type: disk` の配信元は、`ref` を無視して登録したフォルダの文書を返し、応答の `ref` を空にする'
   - item: 変換のスクリプトのリビジョン
-    constraint: Git の配信元の `converters[]` のスクリプトは、環境変数 `PROJECT_INDEX_COMMIT` に応答の `ref` を解いた commit の SHA（40 文字）を受け取る。disk の配信元と Git の管理外の配信元では、`PROJECT_INDEX_COMMIT` を持たない。どちらもサーバーのプロセスの環境変数 `PROJECT_INDEX_COMMIT` は引き継がず、ほかの環境変数は引き継ぐ
-    notes: 'スクリプトを動かす場所は変えない。本文以外のファイルは `git show {commit}:{path}` でそのリビジョンから参照する。キャッシュのキーに commit を含めないため、本文以外のファイルを参照する変換は `cache: false` にする'
+    constraint: |-
+      Git の配信元の `converters[]` のスクリプトは、環境変数 `PROJECT_INDEX_COMMIT` に応答の `ref` を解いた commit の SHA（40 文字）を受け取る。
+      disk の配信元と Git の管理外の配信元では、`PROJECT_INDEX_COMMIT` を持たない。
+      どちらもサーバーのプロセスの環境変数 `PROJECT_INDEX_COMMIT` は引き継がず、ほかの環境変数は引き継ぐ。
+      スクリプトを動かす場所は変えない。
+      本文以外のファイルは `git show {commit}:{path}` でそのリビジョンから参照する。
+      キャッシュのキーに commit を含めないため、本文以外のファイルを参照する変換は `cache: false` にする。
   - item: 要求ごとの処理の量
-    constraint: 同じ配信元・同じ commit・同じ文書の行の定義の読み込みの結果と、文書のファイルのパス・本文のファイルのパスの索引を使い回し、要求ごとに配信元の全てのファイルを照合しない。リビジョンの解決は要求ごとに git を 1 回だけ呼び、commit の日時は commit ごとに 1 回だけ取得する
-    notes: commit の中身は変わらないため、使い回した結果は応答を変えない。`default_ref` が進んだら、進んだ後の commit で読み込み直す
+    constraint: |-
+      同じ配信元・同じ commit・同じ文書の行の定義の読み込みの結果と、文書のファイルのパス・本文のファイルのパスの索引を使い回し、要求ごとに配信元の全てのファイルを照合しない。
+      リビジョンの解決は要求ごとに git を 1 回だけ呼び、commit の日時は commit ごとに 1 回だけ取得する。
+      commit の中身は変わらないため、使い回した結果は応答を変えない。`default_ref` が進んだら、進んだ後の commit で読み込み直す。
     decided_by: NFR-1#requirements[負荷の高い間の文書 1 件の取得の所要時間]
   - item: SQLite の表の行
-    constraint: '`documents[].sqlite` を持つ行の文書は、`id` で引く。`ref` によらず今の `sqlite.file` の行を返却し、`value` は `columns[]` の列の値、`schema` は `columns[]` から作る JSON Schema（列ごとの `title` に `description`）にする。`json.schema` を宣言した列は、宣言した構造を含める。宣言の `$defs` の定義は、列ごとに重ならない名前で最上位の `$defs` に移し、`$ref` を移した先に合わせる。変換は既定の変換'
+    constraint: |-
+      `documents[].sqlite` を持つ行の文書は、`id` で引く。
+      `ref` によらず今の `sqlite.file` の行を返却し、
+      `value` は `columns[]` の列の値、`schema` は `columns[]` から作る JSON Schema（列ごとの `title` に `description`）にする。
+      `json.schema` を宣言した列は、宣言した構造を含める。
+      宣言の `$defs` の定義は、列ごとに重ならない名前で最上位の `$defs` に移し、`$ref` を移した先に合わせる。
+      変換は既定の変換。
   - item: 項目ごとのバージョン
     constraint: '`value` の最上位のキーごとに、書き込みの照合（[文書の書き込み](id:IF-6) の `expected_version` の辞書）と同じ `value_hash` の計算で返却する。入れ子の項目のバージョンは返却しない'
   - item: ファイルの本文
-    constraint: '`content` は、[文書の書き込み](id:IF-6) の制約「本文の文字列の置き換え」が `replace` の `content` を受ける文書と同じ文書だけに入れる。`value` を作るために読み込んだリビジョンのファイルの内容を、読み込み・書き出しを挟まずに文字列のまま返却する'
-    notes: '`replace` の `content` にそのまま指定できる。`body` は管理用の YAML の行の本文のファイルの文字列で、`content` と別のもの'
+    constraint: |-
+      `content` は、[文書の書き込み](id:IF-6) の制約「本文の文字列の置き換え」が `replace` の `content` を受ける文書と同じ文書だけに入れる。
+      `value` を作るために読み込んだリビジョンのファイルの内容を、読み込み・書き出しを挟まずに文字列のまま返却する。
+      `replace` の `content` にそのまま指定できる。`body` は管理用の YAML の行の本文のファイルの文字列で、`content` と別のもの。
   - item: 種類の表示名
-    constraint: '`metadata.kindTitle` は、文書の `kind` に該当する配信中の配信元の設定の `documents[]` の行の `title` を返却する。行が `title` を持たなければ `null` を返却し、既定の名前を補わない。`ref` を指したときも、指した commit の `project-index.yaml` でなく配信中の設定を参照する'
-    notes: 文書の一覧の `documents[].kindTitle` と、[配信元の設定の取得](id:IF-23) の `documents[].title` と同じ値
+    constraint: |-
+      `metadata.kindTitle` は、文書の `kind` に該当する配信中の配信元の設定の `documents[]` の行の `title` を返却する。
+      行が `title` を持たなければ `null` を返却し、既定の名前を補わない。
+      `ref` を指したときも、指した commit の `project-index.yaml` でなく配信中の設定を参照する。
+      文書の一覧の `documents[].kindTitle` と、[配信元の設定の取得](id:IF-23) の `documents[].title` と同じ値。
   - item: リビジョンの文書 1 件の読み込み
-    constraint: Git の配信元で `ref` を指した取得は、commit を状態のフォルダへ書き出さずに、commit のファイルの一覧（`ls-tree`）から文書の引き当てに要るファイル（`path` のファイルと、本文のファイルを持つ行の管理用の YAML）、種類のスキーマのファイルと `$ref` の参照先のファイルのみを選び、blob（`cat-file --batch`）から読み込む。選んだファイルの解析結果が [解析結果の保存先](id:DATA-422-1) にある場合は、blob を読み込まずに使用する。commit の全文書の読み込みは、文書が無い場合（YAML として読み込めないファイルかを確認する）のみ行い、これも blob から読み込む。YAML として読み込めないファイルの `content` に返却する本文も、そのファイルの blob から読み込む。応答の後に裏で全文書を読み込まない
-    notes: 書き出しを使用しないため、504（`RevisionExportTimeoutError`）を返却しない。全文書が要るほかの要求（文書の一覧・語での検索・文書の MCP）は、その要求が来た時に読み込む。`converters[]` のスクリプトを動かす場所は変えない。文書の日時は、読み込むファイルに絞って求める。配信元に同じ ID の文書（配信元の検査の違反）がある場合、どちらを返却するかは、同じ commit の全文書の読み込みの有無によって変わり、保証しない
+    constraint: |-
+      Git の配信元で `ref` を指した取得は、commit を状態のフォルダへ書き出さずに、commit のファイルの一覧（`ls-tree`）から文書の引き当てに要るファイル（`path` のファイルと、
+      本文のファイルを持つ行の管理用の YAML）、種類のスキーマのファイルと `$ref` の参照先のファイルのみを選び、blob（`cat-file --batch`）から読み込む。
+      選んだファイルの解析結果が [解析結果の保存先](id:DATA-422-1) にある場合は、blob を読み込まずに使用する。
+      commit の全文書の読み込みは、文書が無い場合（YAML として読み込めないファイルかを確認する）のみ行い、これも blob から読み込む。
+      YAML として読み込めないファイルの `content` に返却する本文も、そのファイルの blob から読み込む。
+      応答の後に裏で全文書を読み込まない。
+      書き出しを使用しないため、504（`RevisionExportTimeoutError`）を返却しない。
+      全文書が要るほかの要求（文書の一覧・語での検索・文書の MCP）は、その要求が来た時に読み込む。
+      `converters[]` のスクリプトを動かす場所は変えない。
+      文書の日時は、読み込むファイルに絞って求める。
+      配信元に同じ ID の文書（配信元の検査の違反）がある場合、どちらを返却するかは、同じ commit の全文書の読み込みの有無によって変わり、保証しない。
     decided_by: NFR-1#requirements[初めての commit の文書 1 件の取得の所要時間]
 test_file: tests/integration/server/test_get_document.py
 visibility: internal

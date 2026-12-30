@@ -772,7 +772,9 @@ settings:
     type: str | {source, path, ref}
     required: true
     description: 'この行の文書を検査するスキーマ。スキーマの `title` が種類の名前になる。`records` を持つ行はファイル全体のスキーマを指す。文字列は配信元の直下からの相対パス。オブジェクト（`{source: knowledge, path: schemas/note.schema.yaml, ref: v1.4.0}`）は、端末の設定の `sources` の ID が `source` の配信元のリポジトリの、リビジョン `ref`（タグ・commit）の `path` を参照し、スキーマの中の `$ref` も同じリビジョンで解く。参照先が検証で外れていても、端末の設定に行があれば参照する。`sqlite` を持つ行は記載しない'
-    missing: '`sqlite` を持たない行では `documents[{番号}].schema` の違反にし、その配信元を配信しない。参照先を解けない場合（参照先の配信元が端末の設定に無い・Git のリポジトリでない、`ref` を解けない、`path` が無い）は、同じ違反にしてその行のみを除外し、ほかの行を配信する'
+    missing: |-
+      `sqlite` を持たない行では `documents[{番号}].schema` の違反にし、その配信元を配信しない。
+      参照先を解けない場合（参照先の配信元が端末の設定に無い・Git のリポジトリでない、`ref` を解けない、`path` が無い）は、同じ違反にしてその行のみを除外し、ほかの行を配信する。
     reload: reload
     visibility: user
   - key: documents[].validators[]
@@ -888,7 +890,9 @@ settings:
     type: str
     required: true
     description: データベースのファイルの、配信元のフォルダからの相対パス。`worktree`・`ref` の指定によらず、配信元のフォルダ（Git の配信元はクローン本体）のファイルを読み取り専用で開く
-    missing: '`documents[{番号}].sqlite.file` の違反にする。ファイルが無い・開けないときは、その行だけ配信せず `describe(warnings: full)` の注意と `check_project` の違反で通知し（引数なしの `describe()` は、作業中の配信元の件数のみを出す）、ほかの行の配信は続ける'
+    missing: |-
+      `documents[{番号}].sqlite.file` の違反にする。
+      ファイルが無い・開けないときは、その行だけ配信せず `describe(warnings: full)` の注意と `check_project` の違反で通知し（引数なしの `describe()` は、作業中の配信元の件数のみを出す）、ほかの行の配信は続ける。
     reload: reload
     visibility: user
   - key: documents[].sqlite.table
@@ -969,7 +973,9 @@ settings:
     required: false
     condition: 'documents[].sqlite.columns[].type: json'
     description: '`type: json` の列のみに適用する設定'
-    missing: 列内のキーを検索の項目に使用せず、列全体の値のみを項目にする。`json` でない列に記載した場合は `documents[{番号}].sqlite.columns[{番号}].json` の違反にし、その行のみを除外して、ほかの行を配信する
+    missing: |-
+      列内のキーを検索の項目に使用せず、列全体の値のみを項目にする。
+      `json` でない列に記載した場合は `documents[{番号}].sqlite.columns[{番号}].json` の違反にし、その行のみを除外して、ほかの行を配信する。
     reload: reload
     visibility: user
   - key: documents[].sqlite.columns[].json.schema
@@ -979,7 +985,9 @@ settings:
     required: true
     condition: 'documents[].sqlite.columns[].type: json'
     description: 列の値構造を宣言する JSON Schema（Draft 2020-12）。宣言したキーは `search_docs` の項目に使用でき、`describe(source, kind)` がパスと型を返却する。書式は補足「JSON 列の構造」
-    missing: '`documents[{番号}].sqlite.columns[{番号}].json.schema` の違反にし、その配信元を配信しない。JSON Schema として正しくない場合と、`$ref` が宣言内の `$defs` にある定義を指さない場合は、同じ違反にしてその行のみを除外し、ほかの行を配信する'
+    missing: |-
+      `documents[{番号}].sqlite.columns[{番号}].json.schema` の違反にし、その配信元を配信しない。
+      JSON Schema として正しくない場合と、`$ref` が宣言内の `$defs` にある定義を指さない場合は、同じ違反にしてその行のみを除外し、ほかの行を配信する。
     reload: reload
     visibility: user
   - key: validators[].id

@@ -6,8 +6,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。dev-docs の画面のサーバーの代わりにテストのコードが読み取り API を HTTP で呼ぶ）
       - name: サンプルの配信元
-        description: 文書の種類を 3 つ（同じファイルの `$defs` の循環しない定義を `$ref` で指すスキーマを持つ種類の YAML 2 件、`files.yaml` を `records`・`body_file` で指す種類、`terms.yaml` を `body_file` の無い `records` で指す種類）と、`nav`・`decisions.folders`・`github`・`diff` を持つ `project-index.yaml` を持つ git リポジトリ。`default_ref` は `main`
-        notes: id `sample`。文書 1 を変えた commit が `main` の最新で、その親の commit では文書 1 の `title` が違う。文書 1 のファイルは、コメントの行と引用符で囲んだ値を持つ。`decisions.folders` の 1 つのフォルダに検討事項の文書 `D-1` を置く。管理用の YAML `files.yaml` の行の文書として Markdown `guide.md` を置く。本文のファイルを持たない行の文書 `term-1`・`term-2` を 1 つの管理用の YAML `terms.yaml` に配置する。YAML 2 件の種類は、`documents[]` の行に `metadata`（`related` を別の列名から取る対応）と `alias_type` と表示名 `title` を持つ。`terms.yaml` を指す種類の行は表示名 `title` を持ち、`files.yaml` を指す種類の行は `title` を持たない
+        description: スキーマの参照・本文のファイル・要素のみの 3 つの種類を持つ git リポジトリ
+        notes: id `sample`。`default_ref` は `main`。親の commit では文書 1 の `title` が違う。検討事項 `D-1` を持つ
       - name: project-index
         description: sample を端末の設定に並べて起動した project-index
     flow: |-
@@ -72,7 +72,9 @@ scenarios:
       - '`guide.md` のパスを指した文書の取得と、`terms.yaml` のパスと文書の ID `term-2` を指した文書の取得は、管理用の YAML の行の文書のためファイルの本文を返却しない（`null`）'
       - 文書の一覧と文書 1 の取得が、YAML の文書の種類の表示名として、その種類の `documents[]` の行の `title` を返却し、文書の一覧と文書 1 の取得で同じ値になる
       - 文書の一覧と `guide.md` のパスを指した文書の取得が、`title` を持たない行の種類の文書のため、種類の表示名を `null` で返却する
-      - 文書の一覧と `terms.yaml` のパスと文書の ID `term-2` を指した文書の取得が、管理用の YAML の行の文書の種類の表示名として、`terms.yaml` を指す種類の `documents[]` の行の `title` を返却する
+      - |-
+        文書の一覧と `terms.yaml` のパスと文書の ID `term-2` を指した文書の取得が、
+        管理用の YAML の行の文書の種類の表示名として、`terms.yaml` を指す種類の `documents[]` の行の `title` を返却する
       - 親の commit を指した文書 1 の取得が、`main` の文書 1 の取得と同じ種類の表示名を返却する
     test: test_normal
   - name: 正常シナリオ（変換のスクリプトを指す種類の文書）
@@ -273,13 +275,13 @@ scenarios:
   - name: 異常シナリオ（リビジョンの書き出しが上限を超える）
     setup:
       - name: Mock
-        description: PATH の先頭に包みの git を配置する。`archive` の引数が環境変数で指定した commit（親の commit）のときだけ、`git archive` の待ち時間の上限より長く待ってから本物の git を呼ぶ
+        description: 親の commit の `archive` のみ、待ち時間の上限より長く待たせる包みの git を配置する
         notes: ほかの git の呼び出し（`main` の commit の `archive` を含む）は本物の git をそのまま呼ぶ
       - name: サンプルの配信元
         description: 正常シナリオと同じ配信元
         notes: id `sample`。文書 1 を変えた commit が `main` の最新
       - name: project-index
-        description: 状態のフォルダ（`state_dir`）を空にし、sample を端末の設定に並べ、`git archive` の待ち時間の上限を短くして起動した project-index
+        description: 状態のフォルダを空にし、`git archive` の待ち時間の上限を短くして起動した project-index
         notes: 管理の MCP の `status` で、`main` の裏の書き出しが済んだことを確認してから始める
     flow: |-
       <!-- map: {"title": "異常シナリオ（リビジョンの書き出しが上限を超える）"} -->
@@ -310,7 +312,7 @@ scenarios:
   - name: 正常シナリオ（裏の書き出しの最中に開く）
     setup:
       - name: Mock
-        description: PATH の先頭に包みの git を配置する。`archive` のときだけ、`git archive` の待ち時間の上限より短い決まった秒数だけ待ってから本物の git を呼ぶ
+        description: '`archive` を、待ち時間の上限より短い秒数だけ待たせる包みの git を配置する'
         notes: 待つ秒数は上限の半分より短くする
       - name: サンプルの配信元
         description: 正常シナリオと同じ配信元
@@ -344,7 +346,7 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。dev-docs の画面のサーバーの代わりにテストのコードが読み取り API を HTTP で呼ぶ）
       - name: ローカル運用の配信元
-        description: 起動するの『正常シナリオ（disk を指定した配信元を Git を参照せずに配信する）』と同じ company。`files.local.yaml` の行の文書 1 を持つ
+        description: disk の company。`files.local.yaml` の行の文書 1 を持つ
         notes: company のリポジトリには `develop`・`master` ブランチがある
       - name: project-index
         description: company を端末の設定に並べて起動した project-index
@@ -416,7 +418,7 @@ scenarios:
   - name: 正常シナリオ（裏の検査の最中に開く）
     setup:
       - name: Mock
-        description: large の裏の検査（`check_sync`）を、テストが合図を出すまで止まるものに差し替える。dev-docs の画面のサーバーの代わりにテストのコードが読み取り API と管理の MCP を呼ぶ
+        description: large の裏の検査を合図まで止める。テストのコードが読み取り API と管理の MCP を呼ぶ
         notes: 合図は、sample の文書の一覧の応答と、応答の直後の `status` を受けた後に出す。sample の検査とそのほかの処理は差し替えない
       - name: 大きな配信元
         description: 文書の種類を 1 つと `project-index.yaml` を持つ git リポジトリ
@@ -461,7 +463,7 @@ scenarios:
       - name: project-index
         description: 状態のフォルダを空にし、large・sample の順に端末の設定に並べて起動した project-index
       - name: Mock
-        description: sample の文書の一覧の処理を、テストが合図を出すまで止まるものに差し替える（応答の最中の状態を保つ）。large の読み込みは、sample の文書の一覧が応答の最中になるまで始めない。large の行の読み込みの文書の行ごとの検証を実行した時刻を記録する包みを配置する。dev-docs の画面のサーバーの代わりにテストのコードが読み取り API を呼ぶ
+        description: sample の一覧の処理を合図まで止め、その間に large の読み込みを始める
         notes: 合図は、応答の最中に large の検証が 100 件進んだ後に出す。sample の読み込みとそのほかの処理は差し替えない
     flow: |-
       <!-- map: {"title": "正常シナリオ（ほかの配信元の読み込みの最中に開く）"} -->
@@ -494,9 +496,9 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。dev-docs の画面のサーバーの代わりにテストのコードが読み取り API を HTTP で呼ぶ）
       - name: 文書
-        description: 'sample の `assets/` に YAML の文書 `a1.yaml`（id `a1`・`state: active`）と `a2.yaml`（id `a2`・`state: inactive`）を配置する。どちらの本文も単語 `夕焼け` を含む'
+        description: '`assets/` に `active` の a1 と `inactive` の a2。どちらも単語 `夕焼け` を含む'
       - name: 文書の行
-        description: 'sample の `project-index.yaml` の行 `assets`（`paths: [assets/*.yaml]`・`metadata: {status: state}`・`search_exclude: {field: status, op: eq, values: [inactive]}`）'
+        description: '行 `assets` は `status` を `state` から取り、`inactive` を `search_exclude` で除く'
         notes: 条件の構造は `search_docs` の `filter` と同じ
       - name: project-index
         description: sample を端末の設定に並べて起動した project-index
@@ -559,8 +561,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。dev-docs の画面のサーバーの代わりにテストのコードが読み取り API を HTTP で呼ぶ）
       - name: サンプルの配信元
-        description: 正常シナリオと同じ配信元に、`documents[].paths` に該当しない PNG の画像 `assets/guide/figure.png` と、拡張子から種類を判定できないファイル `assets/guide/notes.zzz` と、スクリプトを持つ SVG `assets/guide/page.svg` を配置した状態
-        notes: id `sample`。`default_ref` は `main`。`figure.png` は `main` の最新の commit で中身を変え、その親の commit では違う画像
+        description: 配信していない PNG・種類を判定できないファイル・スクリプトを持つ SVG を配置した sample
+        notes: id `sample`。`default_ref` は `main`。`figure.png` は、親の commit では違う画像
       - name: project-index
         description: sample を端末の設定に並べて起動した project-index
     flow: |-
@@ -620,7 +622,9 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - '`master` を指した `figure.local.png` の取得が、エラーにせず、company のクローン本体の `figure.local.png` と同じバイト列を `Content-Type: image/png` で返却する'
+      - |-
+        `master` を指した `figure.local.png` の取得が、
+        エラーにせず、company のクローン本体の `figure.local.png` と同じバイト列を `Content-Type: image/png` で返却する
     test: test_normal_when_raw_file_on_disk_storage_source
   - name: 異常シナリオ（返却できないファイルを指す）
     setup:
@@ -628,14 +632,14 @@ scenarios:
         description: なし（実環境で実行）
       - name: サンプルの配信元
         description: 正常シナリオ（文書の本文が指すファイルの中身を取得する）と同じ配信元
-        notes: id `sample`。配信元のフォルダの外部に、同じリポジトリのファイル `outside.txt` を配置する。`main` の commit に、`outside.txt` を指すシンボリックリンク `assets/guide/link.png`・配信元のフォルダの中の `figure.png` を指すシンボリックリンク `assets/guide/inner.png`・フォルダ `assets/guide` を指すシンボリックリンク `assets/linkdir` を持つ
+        notes: id `sample`。外部のファイル・内部のファイル・フォルダを指すシンボリックリンクを持つ
       - name: 壊れた配信元
         description: 異常シナリオ（配信していない配信元を指す）と同じ broken
         notes: id `broken`
       - name: project-index
         description: sample と broken と company を端末の設定に並べて起動した project-index
       - name: ローカル運用の配信元
-        description: 正常シナリオ（disk の配信元のファイルの中身を取得する）と同じ company に、配信元のフォルダの外部のファイルを指すシンボリックリンク `assets/key.local.png` を配置した状態
+        description: 配信元のフォルダの外部のファイルを指すシンボリックリンクを配置した company
         notes: id `company`
     flow: |-
       <!-- map: {"title": "異常シナリオ（返却できないファイルを指す）"} -->
@@ -674,14 +678,16 @@ scenarios:
       - broken のファイルの中身の取得が、配信していない配信元として 404 を返却する
       - 失敗の後も、sample の `figure.png` の取得はバイト列を返却する
       - sample のフォルダのファイルとブランチは変わらない
-      - シンボリックリンクのパス（`link.png`・`inner.png`・`key.local.png`）と、フォルダを指すシンボリックリンクを経由したパス（`assets/linkdir/figure.png`）の取得が、リンク先が配信元のフォルダの外部か中かと、Git の配信元か disk の配信元かによらず、ファイルが無いことを 404 の problem+json で返却し、リンク先のパスの文字列もリンク先の中身も返却しない
+      - |-
+        シンボリックリンクのパス（`link.png`・`inner.png`・`key.local.png`）と、フォルダを指すシンボリックリンクを経由したパス（`assets/linkdir/figure.png`）の取得が、
+        リンク先が配信元のフォルダの外部か中かと、Git の配信元か disk の配信元かによらず、ファイルが無いことを 404 の problem+json で返却し、リンク先のパスの文字列もリンク先の中身も返却しない
     test: test_error_when_raw_file_unavailable
   - name: 異常シナリオ（大きさの上限を超えるファイルを指す）
     setup:
       - name: Mock
         description: なし（実環境で実行）
       - name: サンプルの配信元
-        description: 正常シナリオ（文書の本文が指すファイルの中身を取得する）と同じ配信元に、1 回の応答で返却するファイルの大きさの上限を超える `assets/guide/large.png` を配置した状態
+        description: 1 回の応答の大きさの上限を超える `assets/guide/large.png` を配置した sample
         notes: id `sample`
       - name: project-index
         description: sample を端末の設定に並べて起動した project-index
@@ -724,7 +730,11 @@ stakeholders:
 trigger: dev-docs の画面のサーバーが、利用者の画面の操作（文書を開く・リビジョンを切り替える・差分を開く・検索する・文書の本文が指す画像を表示する）を受けて読み取り API を呼ぶ
 preconditions:
   - project-index が待ち受け、端末の設定に配信元が並んでいる
-success_guarantee: 読み取り API が、配信中の配信元の文書を文書の MCP と同じ読み込みの結果で返却する。`converters[]` を指す種類の文書は、変換のスクリプトが出した Markdown を返却する。配信元の設定の `documents[].search_exclude` に該当する文書は、文書の一覧では除かずに該当することを示して返却し、単語での検索では `include_excluded=true` を付けた要求だけが返却する。配信元のフォルダの下のファイルは、指したリビジョンのバイト列を変換せずに、中身に合う `Content-Type` で返却する。
+success_guarantee: |-
+  読み取り API が、配信中の配信元の文書を文書の MCP と同じ読み込みの結果で返却する。
+  `converters[]` を指す種類の文書は、変換のスクリプトが出した Markdown を返却する。
+  配信元の設定の `documents[].search_exclude` に該当する文書は、文書の一覧では除かずに該当することを示して返却し、単語での検索では `include_excluded=true` を付けた要求だけが返却する。
+  配信元のフォルダの下のファイルは、指したリビジョンのバイト列を変換せずに、中身に合う `Content-Type` で返却する。
 minimal_guarantee: 読み取り API の呼び出しは配信元のファイルを変えない。1 つの文書・配信元の失敗は、ほかの文書・配信元の取得を止めない。
 frequency: 利用者が画面を操作するたび
 priority: 高

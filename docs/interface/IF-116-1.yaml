@@ -4,7 +4,7 @@ title: テストの全件実行
 entry:
   kind: trigger
   value: '`.github/workflows/test.yml`（手動の起動 `workflow_dispatch`。起動を絞る条件は無い）'
-lead: テスト実行方法の層のテストを GitHub Actions のランナーで回す workflow `.github/workflows/test.yml` の入力・制約・正常系と異常系のフローを定め、workflow を修正するときに参照する。
+lead: テストを GitHub Actions のランナーで実行する workflow `test.yml` の入力・制約・フローを定め、workflow を修正するときに参照する。
 idempotent: true
 read_only: true
 permissions: '`contents: read`'
@@ -15,32 +15,47 @@ request:
     type: choice
     required: true
     location: argument
-    description: 全件を回す層で、`unit` / `integration` のどれか。テスト実行方法の実行場所が `runner` の層（単体テスト（バック）・結合テスト（バック））
-    notes: '`on.workflow_dispatch.inputs.layer` の `options`'
+    description: 全件を実行する層（`unit` / `integration`）。テスト実行方法の実行場所が `runner` の層
+    constraints: '`on.workflow_dispatch.inputs.layer` の `options`'
   - name: paths
     type: string
     required: false
     location: argument
     default: なし（層のフォルダの全件を回す）
-    description: 回す結合テストのファイル・フォルダか、ファイルに `::{関数}` を続けた pytest のノード ID を空白で区切って並べたもの。`layer` が `integration` のときだけ使用する
-    notes: テスト実行方法の `run_runner` の `{結合テストのパス}` に、判定フローチャート『結合テストの実行範囲』で決めた範囲を指定する。各値はリポジトリの直下からの `tests/integration/` の下のパスか、`tests/integration/` の下の `.py` のファイルに `::{関数}` を 1 つ続けたノード ID（末尾に parametrize の `[{id}]` を 1 つ続けられる）に限る
+    description: 実行する結合テストのファイル・フォルダ・ノード ID を、空白で区切って並べたもの
+    constraints: |-
+      回す結合テストのファイル・フォルダか、ファイルに `::{関数}` を続けた pytest のノード ID を空白で区切って並べたもの。`layer` が `integration` のときだけ使用する。
+      テスト実行方法の `run_runner` の `{結合テストのパス}` に、判定フローチャート『結合テストの実行範囲』で決めた範囲を指定する。
+      各値はリポジトリの直下からの `tests/integration/` の下のパスか、
+      `tests/integration/` の下の `.py` のファイルに `::{関数}` を 1 つ続けたノード ID（末尾に parametrize の `[{id}]` を 1 つ続けられる）に限る。
 constraints:
   - item: ランナー
     constraint: '`ubuntu-latest`'
   - item: 層とテストのフォルダ
     constraint: '`unit` は `tests/unit/`、`integration` は `tests/integration/`'
   - item: 回す範囲
-    constraint: '`paths` を指定したときは `paths` の結合テストだけを回し、省いたときは層のフォルダの全件を回す。`layer` が `integration` でないときに `paths` を指定したとき、`paths` の値が `tests/integration/` の下に無いとき、`..`・`,`・`;` を含むとき、`{.py のファイル}::{関数}` の書式に合わない `:` を含むときは、テストを回さずに失敗で終える。ノード ID の `[{id}]` の中も同じ検査を適用し、`..`・`,`・`;` を含む id は指定できない。`paths` の値はパス名の展開をせずに pytest の引数にする'
-    notes: 作業 PR では判定フローチャート『結合テストの実行範囲』で決めた範囲だけを回す。`..`・`,`・`;` を含む id の関数は、関数名までを指定して id の全件を回す
+    constraint: |-
+      `paths` を指定したときは `paths` の結合テストだけを回し、省いたときは層のフォルダの全件を回す。
+      `layer` が `integration` でないときに `paths` を指定したとき、
+      `paths` の値が `tests/integration/` の下に無いとき、`..`・`,`・`;` を含むとき、`{.py のファイル}::{関数}` の書式に合わない `:` を含むときは、テストを回さずに失敗で終える。
+      ノード ID の `[{id}]` の中も同じ検査を適用し、`..`・`,`・`;` を含む id は指定できない。
+      `paths` の値はパス名の展開をせずに pytest の引数にする。
+      作業 PR では判定フローチャート『結合テストの実行範囲』で決めた範囲だけを回す。`..`・`,`・`;` を含む id の関数は、関数名までを指定して id の全件を回す。
   - item: 並列
-    constraint: 並列にせず、1 回の pytest で回す
-    notes: 'テスト実行方法の結合テスト（バック）の層は `parallel: false`'
+    constraint: |-
+      並列にせず、1 回の pytest で回す。
+      テスト実行方法の結合テスト（バック）の層は `parallel: false`。
   - item: 無出力の時間
-    constraint: step「層の全件を回す」で、`test.log` の大きさが変わらない時間が上限を超えたら pytest を止めて失敗で終える。上限は `unit` は 30 秒、`integration` は 120 秒
-    notes: 手元で測った出力の間隔の最長（`unit` 2.0 秒・`integration` 20.3 秒）に、ランナーとの差を見込んだ余裕を加えた値
+    constraint: |-
+      step「層の全件を回す」で、`test.log` の大きさが変わらない時間が上限を超えたら pytest を止めて失敗で終える。上限は `unit` は 30 秒、`integration` は 120 秒。
+      手元で測った出力の間隔の最長（`unit` 2.0 秒・`integration` 20.3 秒）に、ランナーとの差を見込んだ余裕を加えた値。
   - item: タイムアウト
-    constraint: ジョブの `timeout-minutes` を、`unit` は 5 分、`integration` は 15 分にする
-    notes: 無出力の時間の外側の止め役。`integration` は、ランナーで成功した実行の所要時間の最長 453 秒（直近 60 件。準備の step を含む）の約 2 倍にする。`unit` は、手元の全件実行の実測 29 秒に、準備の step とランナーとの差を見込んだ余裕を加えた値にする。GitHub Actions の 1 ジョブの上限（360 分）より短い
+    constraint: |-
+      ジョブの `timeout-minutes` を、`unit` は 5 分、`integration` は 15 分にする。
+      無出力の時間の外側の止め役。
+      `integration` は、ランナーで成功した実行の所要時間の最長 453 秒（直近 60 件。準備の step を含む）の約 2 倍にする。
+      `unit` は、手元の全件実行の実測 29 秒に、準備の step とランナーとの差を見込んだ余裕を加えた値にする。
+      GitHub Actions の 1 ジョブの上限（360 分）より短い。
 overall_flow: |-
   <!-- map -->
 
@@ -130,8 +145,8 @@ flows:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
       - name: ブランチ
-        description: '`tests/integration/test_a.py` に、pass するテスト関数 `test_x` と、`[1]`・`[2]` の id で parametrize した `test_y` を配置したブランチ'
-        notes: '`layer: integration`・`paths: tests/integration/test_a.py::test_x tests/integration/test_a.py::test_y[1]`'
+        description: '合格する `test_x` と、id を付けて parametrize した `test_y` を配置したブランチ'
+        notes: '`layer: integration`、`paths` は `test_x` と `test_y[1]` のノード ID'
     flow: |-
       <!-- map -->
 
@@ -216,7 +231,7 @@ flows:
         description: なし（本物の GitHub Actions で回す）
       - name: ブランチ
         description: '`tests/integration/` の中身を pass するテスト 1 件だけに差し替えたブランチ'
-        notes: '`layer: integration`・`paths: tests/unit/`。同じ結論になる例として、`layer: unit`・`paths: tests/integration/`（結合テストでない層に `paths` を指定）と、`layer: integration`・`paths: tests/integration/../unit/`（`tests/integration/` で始まり `..` で外へ出る）と、`layer: integration`・`paths: tests/integration/test_a.py:test_a`（ノード ID の書式に合わない `:`）も起動する'
+        notes: '`paths: tests/unit/` など、層の不一致・外へ出るパス・書式に合わないノード ID'
     flow: |-
       <!-- map -->
 

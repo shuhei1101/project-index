@@ -21,8 +21,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。Claude Code は `claude -p` で実行し、選択肢への回答は `--resume` で同じセッションへ送信する）
       - name: Claude Code の設定の場所
-        description: '`CLAUDE_CONFIG_DIR` が指すテスト用の一時フォルダ。プラグイン `project-index`・`rule-inject`・`alias-inject` を入れる'
-        notes: '`RULE_INJECT_CONFIG`・`ALIAS_INJECT_CONFIG` は、テスト用の一時フォルダの中に配置したそれぞれの端末の設定のファイル（索引・用語の行を持たない最小の内容）へ向ける'
+        description: 'プラグイン 3 つ（project-index・rule-inject・alias-inject）を入れた一時フォルダ'
+        notes: 'rule-inject と alias-inject の設定は、行を持たない最小の内容のファイルへ向ける'
       - name: 指摘の置き場所
         description: テスト用の一時フォルダの中の空のフォルダ
         notes: 置き場所の確認にこのパスを回答する
@@ -31,7 +31,7 @@ scenarios:
         notes: スキルはこの会話を `--resume` で続けて実行する
       - name: sample の配信元
         description: 範囲の Markdown を持ち、端末の設定に登録した配信元のフォルダ。スキルと次のセッションはこのフォルダを作業場所にして実行する
-        notes: 有効にする範囲の確認にこのフォルダを回答する。守ってほしいことの指摘は sample の Markdown の編集に関するものにし、次のセッションでその Markdown を Read して rule-inject の案内を観測する
+        notes: 範囲にこのフォルダを回答する。登録したルールの案内は、次のセッションの Read で観測する
     flow: |-
       <!-- map: {"title": "正常シナリオ"} -->
 

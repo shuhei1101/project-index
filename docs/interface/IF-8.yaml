@@ -40,7 +40,6 @@ flows:
         notes: 合図は `threading.Event`
       - name: 配信元
         description: sample の 1 行
-        notes: '-'
     flow: |-
       <!-- map: {"title": "正常系（配信元を読み込んでいる）"} -->
 
@@ -70,7 +69,6 @@ flows:
         notes: 合図は `threading.Event`
       - name: 配信元
         description: 検証に通る sample（管理用の YAML に無いファイル 1 件）の 1 行
-        notes: '-'
     flow: |-
       <!-- map: {"title": "正常系（配信元の検査が済んでいない）"} -->
 
@@ -197,7 +195,9 @@ flows:
 
       <!-- /map -->
     expected:
-      - 合図の前の `running` が 1 件で、`tool` が `search_docs`、`sources` が `["sample"]`、`executor` が `docs`、`state` が `running`、`seconds` が 0 以上
+      - |-
+        合図の前の `running` が 1 件で、`tool` が `search_docs`、
+        `sources` が `["sample"]`、`executor` が `docs`、`state` が `running`、`seconds` が 0 以上
       - 合図の前の markdown に、実行中の要求の表が出る
       - 合図の後の結果に `running` のキーが無く、markdown に実行中の要求の表が出ない
     test: test_normal_when_requests_running
@@ -231,9 +231,11 @@ flows:
     summary: 一時的に失敗した配信元の状態と一緒に、再試行を待っていることと理由を返却する
     setup:
       - name: Mock
-        description: git の呼び出し（`run_git`）を、指定した配信元のフォルダでの呼び出しのみ時間切れの例外を送出するものに差し替える。再試行の間隔は、テスト中に再試行が始まらない値にする
+        description: git の呼び出し（`run_git`）を、指定した配信元のフォルダでの呼び出しのみ時間切れの例外を送出するものに差し替える
+        notes: 再試行の間隔は、テスト中に再試行が始まらない値にする
       - name: 配信元
-        description: 起動時に時間切れになる stopped、スキーマの参照先のみが時間切れになる partial、配信した後の `default_ref` の組み立て直しが時間切れになる stale、失敗しない sample、`documents[0].paths` が無い broken。partial のスキーマの参照先にする shared の行は無効にする
+        description: 時間切れの時点が異なる stopped・partial・stale と、正常な sample、設定が違反する broken
+        notes: partial のスキーマの参照先の shared は無効にする
     flow: |-
       <!-- map: {"title": "正常系（再試行を待っている配信元がある）"} -->
 
@@ -319,7 +321,7 @@ response:
   - name: sources[].errors[]
     type: str
     description: '配信しない理由（`{キーのパス}: {理由}`）'
-    notes: '`not_served` のとき'
+    constraints: '`not_served` のとき'
   - name: sources[].config_version
     type: str | None
     description: 配信元の設定の `version`
@@ -329,14 +331,15 @@ response:
   - name: sources[].sync
     type: SyncCounts | None
     description: 索引の同期の件数
-    notes: '`serving` で、配信元の検査が済んでいるとき。検査が済んでいなければ `null` で、markdown に検査中であることを出す'
+    constraints: '`serving` で、配信元の検査が済んでいるとき。検査が済んでいなければ `null` で、markdown に検査中であることを出す'
   - name: sources[].sync.missing_refs
     type: int
     description: '`metadata` に書いた列が無い文書の件数（`check_project` と同じ。`**.` で始まる列は、取り出した結果が空の文書も数えない）'
-    notes: '`serving` のとき'
+    constraints: '`serving` のとき'
   - name: sources[].sync.unindexed_files
     type: int
-    description: 管理用の YAML に無いファイルの件数。除外の条件に当たるファイルと、ほかの documents の行の文書になるファイルは数えない（`check_project` と同じ）
+    description: 管理用の YAML に無いファイルの件数
+    constraints: 管理用の YAML に無いファイルの件数。除外の条件に当たるファイルと、ほかの documents の行の文書になるファイルは数えない（`check_project` と同じ）
   - name: sources[].sync.missing_body_files
     type: int
     description: ファイルが無い行の件数（`check_project` と同じ。`body_file` の列が無いか値が `null`・空の文字列の要素は数えない）
@@ -345,16 +348,22 @@ response:
     description: '`related[].to` が配信元のどの文書の ID にも当たらない関連の件数（`check_project` と同じ）'
   - name: loading
     type: bool
-    description: 配信元を読み込んでいる間は `true`。その間は、読み込み済みの行と、読み込みが終わっていない行を `loading` で、端末の設定の順に `sources` に並べ（読み込み中の行の ID は `GET /sources?include_loading=true` と同じ）、markdown に読み込み中であることと、読み込みが終わっていない配信元を指す文書の MCP の呼び出しが待たされることを出す
-    notes: '-'
+    description: 配信元を読み込み中か
+    constraints: |-
+      配信元を読み込んでいる間は `true`。
+      その間は、読み込み済みの行と、読み込みが終わっていない行を `loading` で、
+      端末の設定の順に `sources` に並べ（読み込み中の行の ID は `GET /sources?include_loading=true` と同じ）、markdown に読み込み中であることと、
+      読み込みが終わっていない配信元を指す文書の MCP の呼び出しが待たされることを出す。
   - name: checking
     type: bool
     description: 配信元の裏の検査が済んでいない間は `true`。markdown に検査の最中であることを出す
-    notes: '起動の後・`reload`・端末の設定の保存の後に裏で実行する全ての検査が対象。起動の後は、全ての行の読み込みが済んで `loading` が `false` になった後も、検査が済むまで `true`'
+    constraints: '起動の後・`reload`・端末の設定の保存の後に裏で実行する全ての検査が対象。起動の後は、全ての行の読み込みが済んで `loading` が `false` になった後も、検査が済むまで `true`'
   - name: exporting
     type: bool
-    description: 裏のリビジョンの書き出し（配信元ごとの `default_ref` の commit）が済んでいない間は `true`。markdown に書き出しの最中であることを出す
-    notes: 上限を超えて止めた書き出しも済んだものとして扱う
+    description: 裏のリビジョンの書き出しが終わっていないか
+    constraints: |-
+      裏のリビジョンの書き出し（配信元ごとの `default_ref` の commit）が済んでいない間は `true`。markdown に書き出しの最中であることを出す。
+      上限を超えて止めた書き出しも済んだものとして扱う。
   - name: sources[].sync.duplicate_files
     type: int
     description: 2 つ以上の有効な documents の行が文書にするファイルの件数（`check_project` と同じ）
@@ -363,7 +372,12 @@ response:
     description: ID が先の文書と重なり、配信から除外した文書の件数（`check_project` と同じ）
   - name: running
     type: list[RunningRequest]
-    description: '文書の MCP・読み取り API・書き込みの後の通知の判定の要求のうち、終わっていないもの。経過秒の長い順に並べる。0 件のときは `format: json` の結果に `running` のキーを持たない。markdown では配信元の表の後に、列をツール・配信元（`sources` を `・` でつなぐ。空なら `-`）・実行スロット・状態・経過秒（小数 1 桁）にした表で出し、0 件なら表を出さない'
+    description: '終わっていない要求'
+    constraints: |-
+      文書の MCP・読み取り API・書き込みの後の通知の判定の要求のうち、終わっていないもの。
+      経過秒の長い順に並べる。
+      0 件のときは `format: json` の結果に `running` のキーを持たない。
+      markdown では配信元の表の後に、列をツール・配信元（`sources` を `・` でつなぐ。空なら `-`）・実行スロット・状態・経過秒（小数 1 桁）にした表で出し、0 件なら表を出さない。
   - name: running[].tool
     type: str
     description: MCP のツール名か、読み取り API のルートの名前。書き込みの後の通知の判定は `post_write`
@@ -378,15 +392,19 @@ response:
     description: 要求を受けてからの経過秒
   - name: running[].sources
     type: list[str]
-    description: 要求が指す配信元の ID を全て並べる。`source` に `"*"` を指定した要求は、配信元を解決した後の ID を並べる（解決する前は空）。書き込みの後の通知の判定は、`paths` を含む配信元の ID。配信元を指さないときは空
+    description: 要求が指す配信元の ID
+    constraints: 要求が指す配信元の ID を全て並べる。`source` に `"*"` を指定した要求は、配信元を解決した後の ID を並べる（解決する前は空）。書き込みの後の通知の判定は、`paths` を含む配信元の ID。配信元を指さないときは空
   - name: commit
     type: str | None
     description: 動いているプロセスが起動した時点の、端末の設定の `clone` の HEAD
-    notes: 起動した時点で HEAD を読めなかった（`clone` が git のリポジトリでない）ときは `null`。markdown ではバージョンの行に短縮した commit を添える
+    constraints: 起動した時点で HEAD を読めなかった（`clone` が git のリポジトリでない）ときは `null`。markdown ではバージョンの行に短縮した commit を添える
   - name: sources[].excluded_rows[]
     type: list[ExcludedRow]
     description: 行に閉じる違反で配信から除外した `documents[]` の行
-    notes: '`serving` のとき。除外した行が無ければ `format: json` はキーを持たない。markdown は配信元の表の後に「除外した行」の見出しと、配信元・行・種類・理由の表で出す（[起動](id:IF-15) の制約「行に閉じる違反」）'
+    constraints: |-
+      `serving` のとき。
+      除外した行が無ければ `format: json` はキーを持たない。
+      markdown は配信元の表の後に「除外した行」の見出しと、配信元・行・種類・理由の表で出す（[起動](id:IF-15) の制約「行に閉じる違反」）
   - name: sources[].excluded_rows[].index
     type: int
     description: '`documents[]` の行の番号（0 始まり）'
@@ -402,7 +420,10 @@ response:
   - name: sources[].retry_reason
     type: str
     description: '一時的に読み込みに失敗し、自動の再試行を待っている配信元の、最後の失敗の理由（`{キーのパス}: {理由}`）'
-    notes: '再試行の対象の配信元のみが持ち、それ以外は `format: json` にキーを持たない。`status` の値は変えない（配信していなければ `not_served`、前の設定か一部の行を除いて配信中なら `serving`）。markdown は配信元の表の後に「再試行中の配信元」の見出しと、配信元・状態・理由の表で出す（[起動](id:IF-15) の制約「配信元の読み込みの再試行」）'
+    constraints: |-
+      再試行の対象の配信元のみが持ち、それ以外は `format: json` にキーを持たない。
+      `status` の値は変えない（配信していなければ `not_served`、前の設定か一部の行を除いて配信中なら `serving`）。
+      markdown は配信元の表の後に「再試行中の配信元」の見出しと、配信元・状態・理由の表で出す（[起動](id:IF-15) の制約「配信元の読み込みの再試行」）
 response_example: |-
   ```markdown
   http://127.0.0.1:8786/ project-index 0.2.0（pid 4242・commit 5b7054a）
@@ -426,11 +447,13 @@ constraints:
   - item: 注釈
     constraint: '`readOnlyHint: true`'
   - item: 同期の件数
-    constraint: 配信元の読み込み・再読み込み・`default_ref` の組み立て直しの後と、`write_docs`・`delete_docs` の後に裏で実行する検査の最後の結果を読み、`status` は配信元のファイルをたどらない
-    notes: 直接編集したファイルのずれは、次の検査まで件数に出ない。今のファイルで求め直すときは `check_project`
+    constraint: |-
+      配信元の読み込み・再読み込み・`default_ref` の組み立て直しの後と、`write_docs`・`delete_docs` の後に裏で実行する検査の最後の結果を読み、`status` は配信元のファイルをたどらない。
+      直接編集したファイルのずれは、次の検査まで件数に出ない。今のファイルで求め直すときは `check_project`。
   - item: 配信中の配信元の組
-    constraint: 配信元ごとの `default_ref` の commit を確かめず、いま配信中の組の設定を読む（組み立て直さない）
-    notes: '`default_ref` が進んだ配信元の設定のバージョンは、その配信元を使う次の要求で組み立て直した後に出る'
+    constraint: |-
+      配信元ごとの `default_ref` の commit を確かめず、いま配信中の組の設定を読む（組み立て直さない）。
+      `default_ref` が進んだ配信元の設定のバージョンは、その配信元を使う次の要求で組み立て直した後に出る。
   - item: 権限
     constraint: 作業場所で絞らず、全ての配信元を返す
   - item: タイムアウト
@@ -443,7 +466,12 @@ constraints:
   - item: 実行中の要求
     constraint: 文書の MCP・読み取り API・書き込みの後の通知の判定の要求を、要求を受けてから応答するまで並べる。管理の MCP の要求は含めない
   - item: 一時的な失敗の理由
-    constraint: 一時的な失敗の `sources[].errors[]` と `sources[].excluded_rows[].errors[]` の理由は、`一時的な理由で読み込みに失敗しました（{失敗の内容}）。自動で再試行します` にする。失敗の内容には、時間切れになった git の引数と、上限の秒数と設定のキーを入れる。配信元に及ぶ失敗のキーのパスは `sources[{番号}]`、行のみに及ぶ失敗は `documents[{番号}].schema` にする
-    notes: '`status` の値は増やさない。`not_served` を参照する dev-docs の画面のサーバーなどは、理由の文面で再試行中であることを確認できる。文書の MCP・読み取り API が返却する `SourceNotServedError` と除外した行の理由も同じ文面になる'
+    constraint: |-
+      一時的な失敗の `sources[].errors[]` と `sources[].excluded_rows[].errors[]` の理由は、`一時的な理由で読み込みに失敗しました（{失敗の内容}）。自動で再試行します` にする。
+      失敗の内容には、時間切れになった git の引数と、上限の秒数と設定のキーを入れる。
+      配信元に及ぶ失敗のキーのパスは `sources[{番号}]`、行のみに及ぶ失敗は `documents[{番号}].schema` にする。
+      `status` の値は増やさない。
+      `not_served` を参照する dev-docs の画面のサーバーなどは、理由の文面で再試行中であることを確認できる。
+      文書の MCP・読み取り API が返却する `SourceNotServedError` と除外した行の理由も同じ文面になる。
 test_file: tests/integration/server/test_get_status.py
 visibility: internal
