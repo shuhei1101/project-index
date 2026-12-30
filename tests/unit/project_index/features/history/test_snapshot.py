@@ -773,6 +773,30 @@ def test_snapshot_store_checkout_when_temp_selected_for_prune(
     assert _names(exported) == ["a.yaml", "b.yaml", "c.yaml"]
 
 
+def test_snapshot_store_checkout_when_temp_exported_before_prune(
+    tmp_path: Path,
+    git_repo: Callable[..., Path],
+    run_git: Callable[..., str],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """削除の候補の `.tmp` が書き出しの完了で無くなっても警告しない（正常系）。"""
+    # 準備
+    root = git_repo(_FILES)
+    commit = run_git(root, "rev-parse", "HEAD").strip()
+    snapshots = tmp_path / "snapshots"
+    _place(_repo_dir(snapshots, root) / f"{commit}.tmp", age_days=8)
+    exported: list[Path] = []
+    gate = _InterruptingGate(lambda: exported.append(store.checkout(root, commit)))
+    store = SnapshotStore(snapshots, retention_days=7, gate=gate)
+    # 実行
+    with caplog.at_level(logging.WARNING, logger=snapshot_module.__name__):
+        store._prune(frozenset())
+        _wait_pruned(store)
+    # 検証
+    assert _names(exported[0]) == ["a.yaml", "b.yaml", "c.yaml"]
+    assert caplog.records == []
+
+
 def test_snapshot_store_checkout_when_pruned_after_export(
     tmp_path: Path,
     git_repo: Callable[..., Path],
