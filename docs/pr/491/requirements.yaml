@@ -23,15 +23,15 @@ docs:
   - page: docs/interface/IF-6.yaml
     new: false
     change: 文字列の代わりにファイルのパスを指定する引数・読み込みを許可する場所・大きさの上限・エラーと、正常系・異常系を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T18:27:40.284635+00:00'
   - page: docs/interface/IF-38.yaml
     new: false
     change: writes の操作がファイルのパスの指定を受け付けないことを記載する
-    status: todo
-  - page: docs/nonfunctional/NFR-1.yaml
-    new: false
-    change: ファイルで指定する文字列の大きさの上限を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T18:27:40.284635+00:00'
   - page: docs/mcp-server/MCP-1.yaml
     new: false
     change: ファイルのパスで指定する文字列の基準のフォルダと、許可する場所を追記する
@@ -44,6 +44,12 @@ docs:
     new: false
     change: 作成済みのファイルの内容を文書に書き込む依頼の方法と、読み込めない場合の対処を追加する
     status: todo
+  - page: docs/library/LIB-2.yaml
+    new: false
+    change: 要求の本文の大きさの上限と、動作確認の結果を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T18:27:40.284635+00:00'
 scope_out:
   - item: 書き込みの API（IF-38）でのファイルのパスの指定
     reason: API は作業場所（cwd）を受け取らず、読み込みを許可する場所を判定できない。要望も文書の MCP の write_docs のみを対象にしている

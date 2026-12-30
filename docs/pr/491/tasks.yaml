@@ -50,8 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T18:07:10.822227+00:00'
   - process: インターフェース定義設計
-    status: todo
-    note: IF-6 の引数・制約・例外・フローと、IF-38 の writes の範囲。大きさの上限は NFR-1
+    status: done
+    note: IF-6 の引数・制約・例外・フローと、IF-38 の writes の範囲、LIB-2 の要求の本文の大きさの上限
+    updated_by: planner
+    updated_at: '2026-12-30T18:27:42.500845+00:00'
   - process: エージェント・MCP サーバー設計
     status: todo
     note: write_docs の説明文の YAML と MCP-1
