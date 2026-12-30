@@ -1,0 +1,180 @@
+docs:
+  - page: project-index.yaml
+    new: false
+    change: 設計書のスキーマの ref を v17.0.0 に変更し、nav の「管理の操作」のグループを削除する
+    status: todo
+  - page: docs/module
+    new: false
+    change: ファイル単位の設計書 257 件を削除し、分類の設計書 27 件と目次を変更後のスキーマに合わせ、分類の設計書 5 件を新規作成する
+    status: todo
+  - page: docs/interface
+    new: false
+    change: 廃止された項目・長文・文字数の超過を修正し、モジュール構成への参照を削除する
+    status: todo
+  - page: docs/scenario
+    new: false
+    change: 文字数の超過と長文を修正する
+    status: todo
+  - page: docs/config/CFG-1.yaml
+    new: false
+    change: default と廃止された項目を削除し、settings[].file を files[].file と一致させ、長文と削除した設計書への参照を修正する
+    status: todo
+  - page: docs/nonfunctional/NFR-1.yaml
+    new: false
+    change: 変更後のスキーマの違反を修正する
+    status: todo
+  - page: docs/library
+    new: false
+    change: 変更後のスキーマの違反を修正する
+    status: todo
+  - page: docs/agent-flow
+    new: false
+    change: 変更後のスキーマの違反を修正する
+    status: todo
+  - page: docs/architecture/ARCH-1.yaml
+    new: false
+    change: 変更後のスキーマの違反を修正する
+    status: todo
+  - page: docs/data
+    new: false
+    change: 変更後のスキーマの違反を修正する（違反がある文書のみ）
+    status: todo
+  - page: docs/er/ER-422-1.yaml
+    new: false
+    change: 変更後のスキーマの違反を修正する（違反がある場合のみ）
+    status: todo
+  - page: docs/mcp-server
+    new: false
+    change: 変更後のスキーマの違反を修正する（違反がある文書のみ）
+    status: todo
+  - page: docs/test-procedure/TP-1.yaml
+    new: false
+    change: 変更後のスキーマの違反を修正する（違反がある場合のみ）
+    status: todo
+  - page: docs/dev-command/CMD-1.yaml
+    new: false
+    change: 削除した設計書を指す refs を修正し、変更後のスキーマに合わせる
+    status: todo
+  - page: docs/layout/LAY-73-1.yaml
+    new: false
+    change: ファイル単位の設計書の説明とファイル名の規則を削除し、変更後のスキーマに合わせる
+    status: todo
+  - page: src/files.yaml
+    new: false
+    change: implements の参照先を分類の設計書へ変更する
+    status: todo
+  - page: plugins/project-index/files.yaml
+    new: false
+    change: 削除した設計書を指す関連を分類の設計書へ変更する
+    status: todo
+  - page: schemas/files.yaml
+    new: false
+    change: 削除した設計書を指す関連を分類の設計書へ変更する
+    status: todo
+  - page: files.yaml
+    new: false
+    change: scripts のファイルの関連を、新規作成する分類の設計書へ変更する
+    status: todo
+  - page: tests/files.yaml
+    new: false
+    change: テストの説明と関連を、照合の削除に合わせる
+    status: todo
+scope_out:
+  - item: project-index 以外のリポジトリの移行
+    reason: リポジトリごとに起票済みで、本件では扱わない
+    plan: none
+  - item: knowledge の rules.yaml への、除外するプロジェクトのキー（projects.exclude）の導入
+    reason: knowledge#815 で扱う。変更前の rule-inject で動くセッションが残っている間は追加できない
+    plan: none
+  - item: knowledge の rules.yaml と AI Monitor の観点の取得にある、タグの固定の解除
+    reason: 全リポジトリの移行後に、knowledge#816 と ai-monitor#4266 で扱う
+    plan: none
+  - item: files.yaml などの先頭にある、エディター用のスキーマの URL（design-schemas/v9.2.0）の更新
+    reason: エディターの補完のみに使用し、検査は project-index.yaml の ref で行うため、案内とスキーマの食い違いを生まない
+    plan: none
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-1.yaml
+    impact: none
+    detail: 動作は変わらない。記載の形式のみ修正する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-2.yaml
+    impact: none
+    detail: 動作は変わらない。記載の形式のみ修正する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-3.yaml
+    impact: none
+    detail: 動作は変わらない。記載の形式のみ修正する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: none
+    detail: 動作は変わらない。記載の形式のみ修正する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-5.yaml
+    impact: none
+    detail: 動作は変わらない。記載の形式のみ修正する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: none
+    detail: 動作は変わらない。記載の形式のみ修正する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-7.yaml
+    impact: none
+    detail: 動作は変わらない。記載の形式のみ修正する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-8.yaml
+    impact: none
+    detail: 動作は変わらない。記載の形式のみ修正する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-9.yaml
+    impact: none
+    detail: 動作は変わらない。記載の形式のみ修正する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-10.yaml
+    impact: none
+    detail: 動作は変わらない。記載の形式のみ修正する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-11.yaml
+    impact: none
+    detail: 動作は変わらない。記載の形式のみ修正する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-12.yaml
+    impact: none
+    detail: 動作は変わらない。記載の形式のみ修正する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-13.yaml
+    impact: none
+    detail: 動作は変わらない。記載の形式のみ修正する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-14.yaml
+    impact: none
+    detail: 動作は変わらない。記載の形式のみ修正する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-15.yaml
+    impact: none
+    detail: 動作は変わらない。記載の形式のみ修正する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-16.yaml
+    impact: none
+    detail: 動作は変わらない。記載の形式のみ修正する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-17.yaml
+    impact: none
+    detail: 動作は変わらない。記載の形式のみ修正する
+    depends_on: []
