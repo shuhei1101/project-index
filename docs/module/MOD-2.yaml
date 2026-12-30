@@ -7,11 +7,12 @@ tags:
   - name: tool:claude-code
   - name: scope:プラグイン
 notes:
-  移した元: |-
-    shuhei1101/dev-docs の `plugins/dev-docs/` の `hooks/`・`skills/` と `.mcp.json` を移した。
-    MCP のサーバーの名前を `project-index`・`project-index-admin` にしたため、
-    ツールの完全名は `mcp__plugin_project-index_project-index__{ツール}` になる（確認ログ）
   バージョン: マーケットプレースに掲載するプラグインのため、`marketplace.json` の `plugins[].version` と `plugin.json` の `version` はどちらも持たない
-  フックの共通のモジュール: '`hooks/` の SessionStart・PostToolUse のフックが共通に使用する端末の設定の規則と既定値は [terminal_settings.py](id:MOD-240) に持ち、フックの間で重複して持たない'
+  ツールの完全名: MCP のサーバーの名前は `project-index`・`project-index-admin` で、ツールの完全名は `mcp__plugin_project-index_project-index__{ツール}` になる
+  フック: |-
+    - フックは、パスなどを集めて問い合わせるだけにする。判定と文面は索引のサーバーが持つ
+    - 端末の `python3` で動くため、標準ライブラリだけを使用する。どの失敗でも終了コード 0 で戻る
+    - 端末の設定の場所・ポート・待ち時間の上限の規則は `terminal_settings.py` に持ち、フックの間で重複して持たない。
+      原本はサーバーの `settings.py`・`timeouts.py` で、一致は単体テストで確認する
 id: MOD-2
 visibility: internal

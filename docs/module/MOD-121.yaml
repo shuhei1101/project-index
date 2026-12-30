@@ -1,7 +1,7 @@
 id: MOD-121
 title: 配信元
 lead: |-
-  `sources[]` の行ごとに配信元の設定をマージして検証し、配信する配信元の一覧を作る配信元の分類のファイルの並びと決まりを定め、この分類のファイルを追加・移動するときに参照する。
+  `sources[]` の行ごとに配信元の設定をマージして検証し、配信する配信元の一覧を作る配信元の分類の構成を定め、ファイルを追加・移動するときに参照する。
 tags:
   - name: topic:配信元
     main: true
@@ -40,18 +40,6 @@ diagrams:
         n8 -.-> n10
         n2 -.->|"作る"| n11
         n2 -.->|"作る"| n12
-        click n1 "id:MOD-69#classes[SourceRegistry]"
-        click n2 "id:MOD-70#functions[load_source]"
-        click n3 "id:MOD-172#functions[load_builtin_source]"
-        click n4 "id:MOD-440-2#classes[RetryQueue]"
-        click n5 "id:MOD-356-17#functions[assemble_values]"
-        click n6 "id:MOD-68#functions[merge_configs]"
-        click n7 "id:MOD-356-13#functions[validate_source_config]"
-        click n8 "id:MOD-356-15#functions[check_scripts]"
-        click n9 "id:MOD-356-17#functions[compare_config_version]"
-        click n10 "id:MOD-88#functions[check_runnable]"
-        click n11 "id:MOD-71#data_models[ServedSource]"
-        click n12 "id:MOD-67#data_models[SourceStatus]"
       ```
 
       <!-- /map -->
@@ -70,11 +58,6 @@ diagrams:
         n2 -->|"集約"| n3
         n2 -->|"集約"| n4
         n3 -.-> n5
-        click n1 "id:MOD-71#data_models[ServedSource]"
-        click n2 "id:MOD-71#data_models[SourceConfig]"
-        click n3 "id:MOD-71#data_models[DocumentTable]"
-        click n4 "id:MOD-71#data_models[ScriptEntry]"
-        click n5 "id:MOD-431-1#functions[compile_path_matcher]"
       ```
 
       <!-- /map -->
@@ -82,29 +65,7 @@ notes:
   受け持つこと: |-
     再読み込みは新しい一覧を作ってから差し替え、その間の要求には古い一覧で応える。
     git の一時的な失敗は、配信元の読み込みの結果（`retry_reason`）まで伝え、配信元の一覧が再試行の待ち行列へ追加する。
-  ファイルの分け方: |-
-    <!-- table: {"kind": "data"} -->
-
-    | ファイル | 受け持つこと |
-    | --- | --- |
-    | [service.py](id:MOD-70) | 配信元の読み込み |
-    | [config_rows.py](id:MOD-267) | `documents[]` の行とテーブルの行に閉じる検査 |
-    | [json_columns.py](id:MOD-451-1) | SQLite の JSON 列の構造の宣言の参照先の確認と、定義の名前の付け替え |
-    | [source_at.py](id:MOD-352-4) | 作業ツリー・ワークツリーからの配信元の再読み込み |
-    | [scripts.py](id:MOD-352-2) | 配信元のスクリプトのリビジョンからの実行とスクリプトの状態 |
-    | [registry_status.py](id:MOD-352-7) | 配信元の一覧の行の差し替え、ID の重なる行の除外、一時的な失敗のときの前の設定での配信の維持 |
-    | [config_check.py](id:MOD-356-13) | 配信元の設定の検証と、違反の範囲ごとの分類 |
-    | [row_check.py](id:MOD-356-14) | 文書の行 1 つ分の検証とスキーマのファイルの確認 |
-    | [script_check.py](id:MOD-356-15) | 配信元のスクリプトのファイルの確認 |
-    | [direct_commit_config.py](id:MOD-356-16) | 端末の設定の直コミットの確認と、直コミットの作業場所の付与 |
-    | [assemble.py](id:MOD-356-17) | 設定の YAML の読み込みと配信元の組み立て |
-    | [registry.py](id:MOD-69) | 配信する配信元の一覧と再読み込み |
-    | [builtin.py](id:MOD-172) | クローンの手順書・エージェントフロー・判定フローチャートを組み込みの配信元にする処理 |
-    | [row_waiters.py](id:MOD-356-18) | 端末の設定の行ごとの読み込みの進み具合と、読み込みを待つ要求 |
-    | [reload_rows.py](id:MOD-356-19) | 端末の設定の行の読み直しと、行 1 つの読み込み |
-    | [temporary.py](id:MOD-440-1) | 一時的な失敗の違反の型と理由の文面 |
-    | [retry_queue.py](id:MOD-440-2) | 一時的に失敗した行の再試行の待ち行列 |
-    | [path_matcher.py](id:MOD-431-1) | 文書の行の `paths`・`exclude` とファイルのパスの照合 |
-
-    <!-- /table -->
+  ファイルの分割: |-
+    JSON 列の宣言の処理は、`config_rows.py` と `row_check.py` の両方が使用する。
+    `row_check.py` が `config_rows.py` を参照するため、どちらにも配置せず `json_columns.py` に分ける。
 visibility: internal

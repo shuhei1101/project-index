@@ -205,7 +205,6 @@ constraints:
       バイナリ（先頭 8192 バイトに NUL バイトがある）・空のファイル（0 バイト）・`*.local.*` の名前のファイルを出さない。
       生成物・ロック・ベンダーのコードと、Git が無視するファイルは出す。
       `check_project` の `unindexed_files` と同じ判定を使う。
-      見分け方はモジュール構成『文書のストア / indexable.py』の `is_excluded_file`。
   - item: 辿らないフォルダ
     constraint: |-
       `.git`・`node_modules`・`__pycache__`・`.venv`・`.claude/worktrees` とシンボリックリンク。

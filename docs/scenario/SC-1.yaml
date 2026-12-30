@@ -70,6 +70,15 @@ scenarios:
       - name: 手元の作業場所
         description: テスト用の一時フォルダの中の空のフォルダ
         notes: sample の `scope.write` に該当しない。S4D のセッションをここで始める
+      - name: セッション
+        description: S2 は S1、S4D は S4N、S11 は S10 の後に始めた新しいセッションで実行する
+        notes: S0 のセッションでは、起動したサーバーへ `/mcp` でつなぎ直す
+      - name: commit
+        description: S4 と S5 の間で、エージェントがワークツリーの変更を `git commit` する
+        notes: S5 の `list_changes` の区間は、エージェントの commit だけを指す
+      - name: 指摘の登録の回答
+        description: S11 は、置き場所に一時フォルダ、範囲に sample、登録先に project-index を回答する
+        notes: '`claude -p` では、番号つきの選択肢への回答を `--resume` で送信する'
     flow: |-
       <!-- map: {"title": "正常シナリオ"} -->
 
@@ -161,16 +170,6 @@ scenarios:
         sample のリモートの `develop` に、その 2 件のファイルだけを含む 1 コミットが増え、応答のコミットの SHA と一致する。
         sample のワークツリー x とクローン本体は変わらない。
     test: test_normal
-    notes:
-      commit: S4 と S5 の間で、エージェントが `write_docs` の変更をワークツリーで `git commit` する。project-index は commit しない。
-      起動したセッション: S0 がサーバーを起動したそのセッションでは MCP の接続が間に合わず、`/mcp` でつなぎ直す。S2 は S1 の後に sample のワークツリーで始めた新しいセッションで、待ち受けているサーバーにつながる。
-      指摘の登録: |-
-        S11 は S10 の後に sample のワークツリーで始めたセッションで、利用者が指摘を 1 件伝えた後にスキルを実行する。
-
-        - 最初の確認: 置き場所に指摘の置き場所の一時フォルダ、Git の管理に管理外、有効にする範囲に sample のフォルダを回答する
-        - 指摘の登録先: project-index を回答する
-        - `claude -p` では AskUserQuestion を使用できないため、番号つきの選択肢への回答を `--resume` で同じセッションへ送信する
-      直コミット: S4D は S4N の後に手元の作業場所で始めた新規のセッションで、利用者が登録する内容とコミットの説明を伝える。S5 の `list_changes` の区間は、エージェントの commit だけを指す
     uses:
       - SC-2#scenarios[正常シナリオ]
       - SC-5#scenarios[正常シナリオ]

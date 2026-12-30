@@ -7,7 +7,7 @@ files:
   - topic:スキーマ
   - topic:配信元
   related:
-  - to: MOD-172
+  - to: MOD-121
     type: see_also
 - path: common.schema.yaml
   name: プロンプトのスキーマが参照する共通の型
@@ -16,7 +16,7 @@ files:
   - topic:スキーマ
   - topic:プロンプト
   related:
-  - to: MOD-43
+  - to: MOD-356-38
     type: see_also
 - path: openapi.json
   name: 読み取り API・端末の設定の API の OpenAPI
@@ -26,7 +26,7 @@ files:
   - topic:api
   - tool:openapi
   related:
-  - to: MOD-272
+  - to: MOD-120
     type: see_also
 - path: project-index.schema.json
   name: 配信元の設定の JSON Schema
@@ -36,7 +36,7 @@ files:
   - topic:設定
   - tool:jsonschema
   related:
-  - to: MOD-70
+  - to: MOD-121
     type: see_also
 - path: prompt.schema.yaml
   name: プロンプトの YAML のスキーマ
@@ -45,7 +45,7 @@ files:
   - topic:スキーマ
   - topic:プロンプト
   related:
-  - to: MOD-43
+  - to: MOD-356-38
     type: see_also
   - to: LIB-8
     type: see_also

@@ -1,7 +1,7 @@
 id: MOD-122
 title: 関連
 lead: |-
-  `trace_related` の `related` のたどりと関連の候補の提案を受け持つ関連の分類のファイルの並びと決まりを定め、この分類のファイルを追加・移動するときに参照する。
+  `trace_related` の `related` のたどりと関連の候補の提案を受け持つ関連の分類の構成を定め、ファイルを追加・移動するときに参照する。
 tags:
   - name: topic:関連
     main: true
@@ -30,14 +30,6 @@ diagrams:
         n4 -.-> n7
         n5 -.-> n8
         n5 -.->|"閲覧と編集"| n6
-        click n1 "id:MOD-47#functions[trace_related]"
-        click n2 "id:MOD-7#functions[resolve_read_targets]"
-        click n3 "id:MOD-29#classes[DocumentStore].methods[load]"
-        click n4 "id:MOD-45#functions[walk_related]"
-        click n5 "id:MOD-48#functions[suggest_related]"
-        click n6 "id:MOD-59#classes[SeenStore]"
-        click n7 "id:MOD-45#functions[related_links]"
-        click n8 "id:MOD-31#functions[co_changed_files]"
       ```
 
       <!-- /map -->

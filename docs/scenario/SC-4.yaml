@@ -103,11 +103,10 @@ scenarios:
     expected:
       - 読み取り API の old の文書の取得が 200 を返す
       - 警告のログに old の id・設定のバージョン・サーバーが参照できるバージョンが残る
-    test: test_normal_when_config_version_old
-    notes:
-      知らせる経路: |-
+      - |-
         古い設定の配信元は、管理の MCP の `check_project` と、作業場所がその配信元の中にある引数なしの `describe()` の注意と、
-        『エージェントが調べる』の正常シナリオ（instructions の調査の案内を受け取る）の `describe(warnings: full)` の警告でも知らせる。
+        『エージェントが調べる』の正常シナリオ（instructions の調査の案内を受け取る）の `describe(warnings: full)` の警告でも知らせる
+    test: test_normal_when_config_version_old
   - name: 異常シナリオ（設定の検証に失敗する）
     setup:
       - name: Mock
@@ -826,9 +825,8 @@ scenarios:
     expected:
       - 読み取り API の notes の文書の取得が 404 を返し、読み取り API の sample の文書の取得は応答する
       - エラーログに notes の id・`storage.type` のキーのパス・フォルダが Git の作業ツリーの中に無い理由が残る
+      - その配信元だけを配信せず、ほかの配信元の配信は続ける
     test: test_error_when_git_storage_outside_work_tree
-    notes:
-      配信元ごとに断る: 端末の設定のスキーマの違反（プロセスを止める）ではなく、フォルダを確かめた結果の違反として、その配信元だけを配信しない。ほかの配信元の配信は続ける。
   - name: 正常シナリオ（配信元が無い端末で起動する）
     setup:
       - name: Mock
@@ -945,6 +943,9 @@ scenarios:
       - name: 端末の設定
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
         notes: '`sources` に sample の 1 行。書き出しの容量の上限と期限を、前のプロセスの書き出しに合わせた小さな値にする'
+      - name: 期待値に含めない削除
+        description: 起動した後の書き出し時の削除は、同じ上限で判定する。期待値に含めず、単体テストで確認する
+        notes: '`{commit}.tmp` は容量の合計に数えるが、容量の上限では削除しない'
     flow: |-
       <!-- map: {"title": "正常シナリオ（起動時に上限を超えたリビジョンの書き出しを削除する）"} -->
 
@@ -972,11 +973,6 @@ scenarios:
       - sample の `main` の commit の書き出しがあり、その後の読み取り API の sample の文書の取得が書き出し直さずに 200 を返却する
       - ログの `リビジョンの書き出しを削除した` が 1 行出て、削除したフォルダの数と解放した容量が載る
     test: test_normal_when_snapshots_pruned_on_start
-    notes:
-      書き出し時の削除: 起動時の削除は、`default_ref` の書き出しより前に同じ裏の処理で順に実行する。起動した後に書き出した際も、同じ上限で判定して削除する。書き出し時の削除は、このシナリオの期待値に含めず、リビジョンの書き出しの単体テストで確認する。
-      書き出しの途中のフォルダ: |-
-        `{commit}.tmp` は書き出しの途中のフォルダで、commit のフォルダと同じ期限で更新日時を判定し、過ぎたものを削除する（書き出しの所要時間は秒の単位、期限は日の単位のため、書き出し中のものを削除しない）。
-        容量の合計には数えるが、容量の上限で削除する候補にはしない。
   - name: 正常シナリオ（稼働中にメモリの上限を超えたキャッシュを破棄する）
     setup:
       - name: Mock
@@ -987,6 +983,9 @@ scenarios:
       - name: 端末の設定
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
         notes: '3 行を持つ。メモリの上限は、配信元 2 つ分が収まり、3 つ分は収まらない値にする'
+      - name: 期待値に含めない値
+        description: 残る配信元は上限の補正で変わるため、期待値に含めず、破棄の順のみを確認する
+        notes: 起動時に読み込んだ文書も大きさに数え、second より先に破棄される
     flow: |-
       <!-- map: {"title": "正常シナリオ（稼働中にメモリの上限を超えたキャッシュを破棄する）"} -->
 
@@ -1019,9 +1018,6 @@ scenarios:
       - 破棄の後の second の文書の一覧の取得が 200 を返却し、内容が破棄の前と一致する
       - 破棄の前後で、プロセスの ID が変わらない
     test: test_normal_when_cache_evicted_over_memory_limit
-    notes:
-      起動時に読み込んだ文書: 起動時の検査で読み込んだ文書もキャッシュの大きさに数える。3 つの配信元を取得する前に使用したため、second より先に破棄される。
-      上限の補正: OS に返却されないメモリの分、上限を引き下げる補正が働くと、小さな上限では first も破棄される。補正の量はキャッシュ以外のメモリの増加で変わるため、残る配信元は期待値に含めず、破棄の順のみを確認する。
   - name: 正常シナリオ（前回の起動で保存した解析結果を再利用する）
     setup:
       - name: Mock
@@ -1139,6 +1135,8 @@ scenarios:
       - name: 端末の設定
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
         notes: '`sources` に second の 1 行。保存先の大きさの上限を、配信元 1 つ分は収まり、2 つ分は収まらない小さな値にする'
+      - name: 期待値に含めない値
+        description: 応答が削除の終了を待たないことは、小さなデータでは差が出ないため単体テストで確認する
     flow: |-
       <!-- map: {"title": "正常シナリオ（解析結果の保存先が大きさの上限を超える）"} -->
 
@@ -1162,8 +1160,6 @@ scenarios:
       - ログに、削除した解析結果の件数と解放した容量が記載される
       - 削除と裏の検査が終了した後に停止し、再び起動して検査の終了の後に second の文書の一覧を取得すると、2 回目の起動からの second の読み込みの記録の合計で、解析した文書が 0 件である
     test: test_normal_when_parse_store_pruned
-    notes:
-      削除の待ち: 待ち受けと文書の一覧の応答が削除の終了を待たないことは、小さなデータでは差が出ないため期待値に含めず、単体テストで確認する。
   - name: 異常シナリオ（解析結果を保存できない）
     setup:
       - name: Mock

@@ -1,0 +1,29 @@
+id: MOD-479-2
+visibility: internal
+title: 再起動と更新
+lead: サーバーの再起動の要求とクローンの更新、再起動の前後の状態の確認を受け持つ分類の構成を定め、ファイルを追加・移動するときに参照する。
+tags:
+  - name: action:再起動
+    main: true
+  - name: action:更新
+  - name: topic:サーバー
+  - name: scope:再起動と更新
+diagrams:
+  - name: 全体
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["管理の MCP"] -.-> n2["クローンの更新"]
+        n1 -.-> n3["再起動の制御"]
+        n2 -.->|"再起動の要求"| n3
+        n2 -.-> n4["子プロセスの実行"]
+        n5["待ち受けの開始"] -.->|"置き換えるかの判定"| n3
+      ```
+
+      <!-- /map -->
+notes:
+  再起動の確認: |-
+    `scripts/restart_check.py` は、再起動する反映作業から実行する。実行方法は [開発コマンド](id:CMD-1) に従う。
+    `verify` は端末の `python3` で起動するため、標準ライブラリだけを使用する。

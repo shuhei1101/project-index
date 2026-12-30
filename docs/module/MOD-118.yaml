@@ -1,7 +1,7 @@
 id: MOD-118
 title: 端末の設定
 lead: |-
-  端末の設定 `settings.yaml` の検証と読み込み、`sources[]` の書き換えを受け持つ端末の設定の分類のファイルの並びと決まりを定め、この分類のファイルを追加・移動するときに参照する。
+  端末の設定 `settings.yaml` の検証と読み込み、`sources[]` の書き換えを受け持つ端末の設定の分類の構成を定め、ファイルを追加・移動するときに参照する。
 tags:
   - name: topic:設定
     main: true
@@ -31,15 +31,6 @@ diagrams:
         n1 -.->|"PATCH"| n7
         n7 -.->|"書いた後"| n8
         n5 -.->|"返す"| n9
-        click n1 "id:MOD-65#functions[build_settings_router]"
-        click n2 "id:MOD-66#functions[save_sources]"
-        click n3 "id:MOD-96#functions[require_same_origin]"
-        click n4 "id:MOD-64#functions[validate_terminal_config]"
-        click n5 "id:MOD-64#functions[load_terminal_config]"
-        click n6 "id:MOD-263#functions[reload_sources]"
-        click n7 "id:MOD-66#functions[patch_source]"
-        click n8 "id:MOD-263#functions[reload_changed_sources]"
-        click n9 "id:MOD-67#data_models[TerminalConfig]"
       ```
 
       <!-- /map -->

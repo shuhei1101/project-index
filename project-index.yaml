@@ -749,11 +749,6 @@ nav:
                 - auto:
                     document: module
                     filter: {field: tags, op: eq, values: ['scope:管理']}
-            - group: 管理の操作
-              items:
-                - auto:
-                    document: module
-                    filter: {field: tags, op: eq, values: ['scope:管理の操作']}
             - group: 再起動と更新
               items:
                 - auto:

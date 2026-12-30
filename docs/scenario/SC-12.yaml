@@ -283,6 +283,8 @@ scenarios:
         notes: 送信する内容はスキーマに合格する端末の設定
       - name: project-index
         description: 端末の設定で起動した project-index
+      - name: 要求
+        description: 画面のサーバーはサーバーの側から呼ぶため `Origin` を持たない。この要求のみが持つ
     flow: |-
       <!-- map: {"title": "異常シナリオ（別のオリジンから書き込む）"} -->
 
@@ -301,8 +303,6 @@ scenarios:
       - '`settings.yaml` が変わらず、読み取り API の sample の文書の取得は応答する'
       - バージョンを添えていなくても、バージョンが無いことの 400 ではなく 403 を返却する
     test: test_error_when_cross_origin
-    notes:
-      画面のサーバーからの呼び出し: dev-docs の画面のサーバーはサーバーの側から呼ぶため `Origin` を持たない。断る条件はインターフェース定義設計で決める
   - name: 正常シナリオ（端末の設定の最上位に知らないキーがある）
     setup:
       - name: Mock

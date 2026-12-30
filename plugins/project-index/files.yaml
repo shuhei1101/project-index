@@ -6,7 +6,7 @@ files:
   tags:
   - topic:ツール実行前のフック
   related:
-  - to: MOD-4
+  - to: MOD-2
     type: implements
 - path: hooks/session_start.py
   name: SessionStart のフック
@@ -14,7 +14,7 @@ files:
   tags:
   - topic:セッション開始のフック
   related:
-  - to: MOD-5
+  - to: MOD-2
     type: implements
 - path: hooks/terminal_settings.py
   name: フックの端末の設定
@@ -23,7 +23,7 @@ files:
   - topic:フック
   - topic:設定
   related:
-  - to: MOD-240
+  - to: MOD-2
     type: implements
 - path: .claude-plugin/plugin.json
   name: プラグインの定義
@@ -66,7 +66,7 @@ files:
   - topic:フック
   - topic:通知
   related:
-  - to: MOD-177
+  - to: MOD-2
     type: implements
 - path: skills/feedback/SKILL.md
   name: 会話の指摘を登録するスキル

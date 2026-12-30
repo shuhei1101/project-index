@@ -1,7 +1,7 @@
 id: MOD-120
 title: 起動
 lead: |-
-  `project-index serve`・`migrate` で部品を配線し、API と MCP を 1 つのアプリで待ち受ける起動の分類のファイルの並びと決まりを定め、この分類のファイルを追加・移動するときに参照する。
+  `project-index serve`・`migrate` で部品を配線し、API と MCP を 1 つのアプリで待ち受ける起動の分類の構成を定め、ファイルを追加・移動するときに参照する。
 tags:
   - name: topic:サーバー
     main: true
@@ -35,15 +35,6 @@ diagrams:
         n4 -.->|"作る"| n8
         n4 -.->|"まとめる"| n9
         n9 -.->|"再読み込みする"| n7
-        click n1 "id:MOD-89#functions[run_serve]"
-        click n2 "id:MOD-64#functions[load_terminal_config]"
-        click n3 "id:MOD-89#functions[check_port]"
-        click n4 "id:MOD-89#functions[build_handlers]"
-        click n5 "id:MOD-90#functions[build_app]"
-        click n6 "id:MOD-34#classes[RestartControl]"
-        click n7 "id:MOD-69#classes[SourceRegistry]"
-        click n8 "id:MOD-271#data_models[Handlers]"
-        click n9 "id:MOD-263#functions[reload_sources]"
       ```
 
       <!-- /map -->
@@ -72,16 +63,6 @@ diagrams:
         n1 -.-> n8
         n1 -.-> n9
         n1 -.->|"取り付ける"| n10
-        click n1 "id:MOD-90#functions[build_app]"
-        click n2 "id:MOD-94#functions[build_docs_mcp]"
-        click n3 "id:MOD-93#functions[build_admin_mcp]"
-        click n4 "id:MOD-65#functions[build_settings_router]"
-        click n5 "id:MOD-126#functions[build_read_router]"
-        click n6 "id:MOD-61#functions[build_session_start_router]"
-        click n7 "id:MOD-91#functions[register_error_handlers]"
-        click n8 "id:MOD-90#functions[route_operation_id]"
-        click n9 "id:MOD-92#functions[build_lifespan]"
-        click n10 "id:MOD-90#classes[SlashlessMcpPathMiddleware]"
       ```
 
       <!-- /map -->
@@ -98,10 +79,6 @@ diagrams:
         n1 -.-> n2
         n1 -.-> n3
         n1 -.-> n4
-        click n1 "id:MOD-264#functions[run_migrate]"
-        click n2 "id:MOD-37#functions[resolve_target]"
-        click n3 "id:MOD-37#functions[plan_migration]"
-        click n4 "id:MOD-37#functions[apply_migration]"
       ```
 
       <!-- /map -->
@@ -126,12 +103,6 @@ diagrams:
         n4 -.->|"組み立て直した・入れ替えた後に呼ぶ"| n6
         n6 -.->|"残す配信元を求める"| n4
         n6 -.-> n5
-        click n1 "id:MOD-89#functions[build_handlers]"
-        click n2 "id:MOD-263#functions[reload_sources]"
-        click n3 "id:MOD-263#functions[reload_changed_sources]"
-        click n4 "id:MOD-69#classes[SourceRegistry]"
-        click n5 "id:MOD-263#functions[recheck_sources]"
-        click n6 "id:MOD-263#functions[discard_source_caches]"
       ```
 
       <!-- /map -->
@@ -140,13 +111,5 @@ notes:
     待ち受けるのは、読み取り API・文書の MCP・管理の MCP・セッションの開始。
     再起動を要求されて止まったときは、同じプロセスを `serve` で置き換える。
     例外から problem+json への変換もここで登録する。
-    読み取り API・端末の設定の API の OpenAPI の作成（[OpenAPI の作成](id:MOD-272#functions[build_openapi])）も受け持つ。
-  ファイルの分け方: |-
-    | ファイル | 受け持つこと |
-    | --- | --- |
-    | [main.py](id:MOD-89) | `serve` の部品の配線と待ち受け |
-    | [serve_logging.py](id:MOD-262) | `serve` のログの出力先 |
-    | [reload.py](id:MOD-263) | 配信元の一覧の再読み込みとキャッシュの破棄 |
-    | [commands.py](id:MOD-264) | `serve` 以外のサブコマンド |
-    | `server/routes/` | 複数の機能を呼ぶ HTTP のルーター（[読み取り API](id:MOD-126)・[書き込みの API](id:MOD-183)・[端末の設定](id:MOD-65)・[セッションの開始](id:MOD-61)・[書き込みの後の通知](id:MOD-176)） |
+    読み取り API・端末の設定の API の OpenAPI の作成（OpenAPI の作成）も受け持つ。
 visibility: internal

@@ -1023,7 +1023,7 @@ constraints:
   - item: 除外の条件
     constraint: |-
       バイナリ・空のファイル・`*.local.*` の名前のファイルを `unindexed_files` に数えない。起動時の警告・状態の取得・`project-index files` も同じ判定を使う。
-      見分け方はモジュール構成『文書のストア / indexable.py』の `is_excluded_file`。配信元固有の除外は `documents[].exclude[]`。
+      配信元固有の除外は `documents[].exclude[]`。
   - item: nav の auto の group_by
     constraint: "`group_by` の `'@folder'` は項目のパスとして検査せず、違反・警告にしない"
   - item: 当たらない関連の照合

@@ -117,7 +117,7 @@ constraints:
       `code_block_ratio` が 0.5 以上（`mostly_code`）・`japanese_ratio` が 0.1 未満（`not_japanese`）のどれかで `true`。
       コードは、既に持つ説明が無く関数もクラスも無いとき（`no_definitions`）に `true`。
       Markdown・Python・TypeScript・JavaScript 以外は常に `true`（`unsupported_format`）。
-      しきい値はモジュール構成で定数にする。導いた記録は `docs/pr/106/しきい値の測定/README.md`（project-index で 151 件中 6 件、knowledge で 498 件中 26 件が `true`）。
+      しきい値を導いた記録は `docs/pr/106/しきい値の測定/README.md`（project-index で 151 件中 6 件、knowledge で 498 件中 26 件が `true`）。
   - item: 読み取る量
     constraint: |-
       ファイル 1 つにつき全文を 1 回読む。1 MiB を超えるファイルは先頭 1 MiB だけ読む。

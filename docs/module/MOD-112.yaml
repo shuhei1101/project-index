@@ -1,7 +1,7 @@
 id: MOD-112
 title: 文書のMCP
 lead: |-
-  文書の MCP（`/mcp`）と管理の MCP（`/_admin/mcp`）を組み立てる文書の MCP の分類のファイルの並びと決まりを定め、この分類のファイルを追加・移動するときに参照する。
+  文書の MCP（`/mcp`）と管理の MCP（`/_admin/mcp`）を組み立てる文書の MCP の分類の構成を定め、ファイルを追加・移動するときに参照する。
 tags:
   - name: tool:mcp
     main: true
@@ -37,18 +37,6 @@ diagrams:
         n3 -.-> n10
         n1 -.-> n11
         n12 -.-> n11
-        click n1 "id:MOD-94#functions[build_docs_mcp]"
-        click n2 "id:MOD-95#functions[to_tool_result]"
-        click n3 "id:MOD-95#functions[tool_error]"
-        click n4 "id:MOD-55#functions[search_docs]"
-        click n5 "id:MOD-84#functions[write_docs]"
-        click n6 "id:MOD-84#functions[delete_docs]"
-        click n7 "id:MOD-14#functions[list_changes]"
-        click n8 "id:MOD-47#functions[trace_related]"
-        click n9 "id:MOD-20#functions[describe]"
-        click n10 "id:MOD-98#classes[ProjectIndexError]"
-        click n11 "id:MOD-95#functions[tool_prompt_id]"
-        click n12 "id:MOD-93#functions[build_admin_mcp]"
       ```
 
       <!-- /map -->
@@ -81,18 +69,6 @@ diagrams:
         n1 -.-> n12
         n1 -.-> n2
         n1 -.-> n3
-        click n1 "id:MOD-93#functions[build_admin_mcp]"
-        click n2 "id:MOD-95#functions[to_tool_result]"
-        click n3 "id:MOD-95#functions[tool_error]"
-        click n4 "id:MOD-10#functions[get_status]"
-        click n5 "id:MOD-10#functions[reload_config]"
-        click n6 "id:MOD-356-21#functions[check_project]"
-        click n7 "id:MOD-356-22#functions[try_convert]"
-        click n8 "id:MOD-34#classes[RestartControl]"
-        click n9 "id:MOD-36#functions[update_clone]"
-        click n10 "id:MOD-9#functions[render_status]"
-        click n11 "id:MOD-9#functions[render_reload]"
-        click n12 "id:MOD-9#functions[render_check]"
       ```
 
       <!-- /map -->
@@ -100,7 +76,9 @@ notes:
   受け持つこと: |-
     各ツールの引数を要求のモデルで受け、サービスを呼んで `format` の形式で返し、`ProjectIndexError` を `isError` の結果にする。
   ツールの表: |-
-    ツールの名前・注釈・要求のモデル・サービスの呼び出し・描画は、文書の MCP は [docs_tools.py](id:MOD-241) の `DOCS_TOOLS`、
-    管理の MCP は [admin.py](id:MOD-93) の `ADMIN_TOOLS` の 1 行に持ち、プロンプトの ID の並び（[prompt_ids.py](id:MOD-242)）と組み立ては表から作る。
-    ツールの数を docstring・設計書の概要・テストに記載せず、表の行の数で比べる
+    文書の MCP は `docs_tools.py` の `DOCS_TOOLS`、管理の MCP は `admin.py` の `ADMIN_TOOLS` に、1 つのツールを 1 行で持つ。
+
+    - ツールを追加・削除するときは、表の行だけを変える。プロンプトの ID の並びと組み立ては、表から作る
+    - `prompt_ids.py` は 2 つの表を参照する。`result.py` から表を参照すると、表が参照するサービスと循環する
+    - ツールの数を docstring・テストに記載せず、表の行の数で比べる
 visibility: internal

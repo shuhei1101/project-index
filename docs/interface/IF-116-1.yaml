@@ -56,6 +56,18 @@ constraints:
       `integration` は、ランナーで成功した実行の所要時間の最長 453 秒（直近 60 件。準備の step を含む）の約 2 倍にする。
       `unit` は、手元の全件実行の実測 29 秒に、準備の step とランナーとの差を見込んだ余裕を加えた値にする。
       GitHub Actions の 1 ジョブの上限（360 分）より短い。
+  - item: step ごとの中身
+    constraint: |-
+      - 「Python の依存を入れる」は `uv sync` で、`.python-version` の Python と依存を入れる。
+        結合テストの更新のテストが `UV_OFFLINE=1` で使用する uv のキャッシュも、ここで作られる
+      - 「層の全件を回す」は、`PYTHONUNBUFFERED=1 uv run pytest {paths か層のフォルダ} -v` の出力を `test.log` に記録し、大きさを 10 秒ごとに確認する。
+        止めなかった場合は、pytest の終了コードを step の成否にする
+      - 「ログを成果物に上げる」は、`if: always()` で `test.log` を成果物 `test-log` に上げる
+  - item: 対応するテスト
+    constraint: |-
+      workflow を起動して確認するテストは、テスト実行方法の E2E テストの層で回す。
+      この層の実行コマンドが未確定のため、対応テストファイルを持たない。
+      フローは、develop へ入った後に初めてランナーで回す作業 PR で、手で起動して確認する。
 overall_flow: |-
   <!-- map -->
 
@@ -245,29 +257,6 @@ flows:
     expected:
       - 実行の結論が `failure`
       - 成果物 `test-log` に、`paths` を弾いた理由（層のフォルダの外・結合テストでない層への指定・`..` を含む・ノード ID の書式に合わない `:` を含む）があり、pytest の集計の行が無い
-notes:
-  step ごとの中身: |-
-    | step | 中身 |
-    | --- | --- |
-    | ブランチを取得する | `actions/checkout` で起動したブランチを取得する |
-    | uv を入れる | `astral-sh/setup-uv` で uv を入れる |
-    | Python の依存を入れる | `uv sync` で、`.python-version` の Python と依存を入れる。結合テストの更新のテストが `UV_OFFLINE=1` で使用する uv のキャッシュもここで作られる |
-    | 層の全件を回す | パス名の展開を止めて `PYTHONUNBUFFERED=1 uv run pytest {paths か層のフォルダ} -v` を裏で起動して出力を `test.log` に記録し、`test.log` の大きさを 10 秒ごとに確認し、無出力の時間の上限を超えたら pytest を止め、止めた旨を `test.log` に記録して失敗で終える。止めなかったときは pytest の終了コードを step の成否にする |
-    | ログを成果物に上げる | `if: always()` で `actions/upload-artifact` により `test.log` を成果物 `test-log` に上げる |
-  タイムアウトの決め方: |-
-    判定フローチャート『タイムアウトの決め方』では、自分の処理の完了を待つだけで進み具合の出力（pytest の `-v` のテスト 1 件ごとの行）があるため、無出力の時間で止まったことを検知する（制約の「無出力の時間」）。
-    ジョブの `timeout-minutes` は、無出力の時間の外側の止め役として、全件実行の実測に余裕を加えて決める。
-
-    | 実測 | 値 |
-    | --- | --- |
-    | `unit` の全件 | 29 秒・出力の間隔の最長 2.0 秒（1079 件） |
-    | `integration` の全件 | 169 秒・出力の間隔の最長 20.3 秒（322 件） |
-
-    手元の WSL で `uv run pytest tests/{層}/ -v` を回して測った。
-  対応テストファイルを持たない理由: |-
-    workflow を起動して結論と成果物を確認するテストは、テスト実行方法の E2E テストの層で回す。
-    E2E テストの層の実行コマンドが未確定のため、対応テストファイルを持たない。
-    フローは、develop へ入った後に初めてランナーで回す作業 PR で、手で起動して確認する。
 impl_files:
   - .github/workflows/test.yml
 refs:

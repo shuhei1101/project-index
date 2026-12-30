@@ -1,0 +1,31 @@
+id: MOD-479-3
+visibility: internal
+title: 設定の移し替え
+lead: 古いバージョンの設定に、移し替えの手順を順に適用する `project-index migrate` の分類の構成を定め、手順やファイルを追加するときに参照する。
+tags:
+  - name: topic:設定
+    main: true
+  - name: action:移行
+  - name: topic:バージョン
+  - name: scope:設定の移し替え
+diagrams:
+  - name: 全体
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["移し替えの実行"] -.-> n2["手順の適用"]
+        n2 -.-> n3["手順のファイル"]
+        n1 -.-> n4["端末の設定"]
+        n1 -.-> n5["配信元の設定の検証"]
+        n1 -.-> n6["設定のバージョンの比較"]
+      ```
+
+      <!-- /map -->
+notes:
+  手順の追加: |-
+    手順は `src/project_index/migrations/{settings か project-index}/{バージョン}/steps.yaml` に、上げる先のバージョンごとに配置する。
+
+    - 手順はメモリの上の YAML に適用し、全て適用してから、バックアップを取って 1 回だけ書き込む
+    - 稼働中のサーバーには反映しない

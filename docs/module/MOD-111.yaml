@@ -1,7 +1,7 @@
 id: MOD-111
 title: 履歴
 lead: |-
-  git でリビジョンの解決・一覧・変わったファイルと日時の取得・過去のリビジョンの書き出しを受け持つ履歴の分類のファイルの並びと決まりを定め、この分類のファイルを追加・移動するときに参照する。
+  git でリビジョンの解決・一覧・変わったファイルと日時の取得・過去のリビジョンの書き出しを受け持つ履歴の分類の構成を定め、ファイルを追加・移動するときに参照する。
 tags:
   - name: topic:履歴
     main: true
@@ -42,20 +42,6 @@ diagrams:
         n1 -.->|"返す"| n12
         n5 -.->|"返す"| n13
         n2 -.->|"送る"| n14
-        click n1 "id:MOD-31#functions[resolve_ref]"
-        click n2 "id:MOD-86#functions[run_git]"
-        click n3 "id:MOD-31#functions[list_refs]"
-        click n4 "id:MOD-31#functions[changed_files]"
-        click n5 "id:MOD-31#functions[list_commits]"
-        click n6 "id:MOD-31#functions[file_dates]"
-        click n7 "id:MOD-31#functions[co_changed_files]"
-        click n8 "id:MOD-31#functions[read_file_at]"
-        click n9 "id:MOD-86#functions[repo_root]"
-        click n10 "id:MOD-32#classes[SnapshotStore]"
-        click n11 "id:MOD-171-1#classes[BlobReader]"
-        click n12 "id:MOD-33#data_models[ResolvedRef]"
-        click n13 "id:MOD-33#data_models[CommitStep]"
-        click n14 "id:MOD-86#classes[GitError]"
       ```
 
       <!-- /map -->

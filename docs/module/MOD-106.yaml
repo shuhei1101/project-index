@@ -1,7 +1,7 @@
 id: MOD-106
 title: 会話の記録
 lead: |-
-  会話キーごとに返却した文書・前回参照した内容・閲覧と編集を SQLite に記録する会話の記録の分類のファイルの並びと決まりを定め、この分類のファイルを追加・移動するときに参照する。
+  会話キーごとに返却した文書・前回参照した内容・閲覧と編集を SQLite に記録する会話の記録の分類の構成を定め、ファイルを追加・移動するときに参照する。
 tags:
   - name: topic:会話
     main: true
@@ -22,10 +22,6 @@ diagrams:
         n1 -.->|"受ける"| n2
         n1 -.->|"返す"| n3
         n1 -.->|"返す"| n4
-        click n1 "id:MOD-59#classes[SeenStore]"
-        click n2 "id:MOD-60#data_models[SessionKey]"
-        click n3 "id:MOD-60#data_models[LastRead]"
-        click n4 "id:MOD-60#data_models[Activity]"
       ```
 
       <!-- /map -->

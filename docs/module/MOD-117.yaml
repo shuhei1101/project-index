@@ -1,6 +1,6 @@
 id: MOD-117
 title: 権限と作業場所
-lead: 作業場所と `scope` から使用できる配信元と権限を決め、MCP の引数から読み書きする場所を解く権限と作業場所の分類のファイルの並びと決まりを定め、この分類のファイルを追加・移動するときに参照する。
+lead: 作業場所と `scope` から使用できる配信元と権限を決め、MCP の引数から読み書きする場所を解く権限と作業場所の分類の構成を定め、ファイルを追加・移動するときに参照する。
 tags:
   - name: topic:権限
     main: true
@@ -35,27 +35,7 @@ diagrams:
         n3 -.-> n8
         n1 -.->|"返す"| n9
         n5 -.->|"返す"| n9
-        click n1 "id:MOD-7#functions[resolve_read_targets]"
-        click n2 "id:MOD-356-23#functions[current_source]"
-        click n3 "id:MOD-356-23#functions[access_of]"
-        click n4 "id:MOD-356-23#functions[find_worktree]"
-        click n5 "id:MOD-7#functions[resolve_write_target]"
-        click n6 "id:MOD-356-23#functions[available_sources]"
-        click n7 "id:MOD-356-23#functions[describe_workplace]"
-        click n8 "id:MOD-101#functions[match_glob]"
-        click n9 "id:MOD-8#data_models[Target]"
       ```
 
       <!-- /map -->
 visibility: internal
-notes:
-  ファイルの分け方: |-
-    <!-- table: {"kind": "data"} -->
-
-    | ファイル | 受け持つこと |
-    | --- | --- |
-    | [service.py](id:MOD-7) | MCP の引数からの読み書きする場所の解決 |
-    | [workplace.py](id:MOD-356-23) | 作業場所からの使用できる配信元と権限 |
-    | [types.py](id:MOD-8) | 配信元の権限・作業場所・読み書きする場所・権限のレベルの型 |
-
-    <!-- /table -->

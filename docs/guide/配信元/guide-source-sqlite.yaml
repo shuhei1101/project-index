@@ -126,7 +126,7 @@ tips:
       project-index で、種類 game_commentary の説明を表示してください
       ```
 
-      構造に記載できる内容は [設定: 索引のサーバー](id:CFG-1) の補足「JSON 列の構造」を参照してください。
+      構造に記載できる内容は [設定: 索引のサーバー](id:CFG-1) の `documents[].sqlite.columns[].json.schema` を参照してください。
   - title: データの変更が反映される時点
     body: |-
       アプリが行を書き換えると、次の検索から新しい内容が返却されます。

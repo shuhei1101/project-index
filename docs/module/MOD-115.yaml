@@ -1,7 +1,7 @@
 id: MOD-115
 title: 検査
 lead: |-
-  文書を種類のスキーマ・`ids.format`・`related.types`・`validators[]` で検査し、違反を返却する検査の分類のファイルの並びと決まりを定め、この分類のファイルを追加・移動するときに参照する。
+  文書を種類のスキーマ・`ids.format`・`related.types`・`validators[]` で検査し、違反を返却する検査の分類の構成を定め、ファイルを追加・移動するときに参照する。
 tags:
   - name: action:検査
     main: true
@@ -35,16 +35,6 @@ diagrams:
         n9 -.->|"スキーマ"| n1
         n9 -.-> n10
         n1 -.-> n10
-        click n1 "id:MOD-75#classes[DocumentChecker]"
-        click n2 "id:MOD-73#functions[check_schema]"
-        click n3 "id:MOD-73#functions[check_id_format]"
-        click n4 "id:MOD-73#functions[check_related]"
-        click n5 "id:MOD-88#functions[run_script]"
-        click n6 "id:MOD-74#functions[parse_validator_output]"
-        click n7 "id:MOD-98#data_models[Violation]"
-        click n8 "id:MOD-468-2#functions[check_scripts]"
-        click n9 "id:MOD-468-2#functions[check_markdown_documents]"
-        click n10 "id:MOD-468-1#classes[CheckSlots]"
       ```
 
       <!-- /map -->
