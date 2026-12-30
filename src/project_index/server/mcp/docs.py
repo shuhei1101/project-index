@@ -3,6 +3,7 @@
 import asyncio
 import functools
 import logging
+import os
 from collections.abc import Callable
 from typing import TYPE_CHECKING, TypedDict
 
@@ -69,7 +70,11 @@ def _wait_target(request: BaseModel) -> _WaitTarget:
     # 作業範囲の外の一覧は、全ての配信元の説明を並べる
     if getattr(request, "outside_scope", False):
         return {"every": True}
-    cwd: object = getattr(request, "worktree", None) or getattr(request, "cwd", None)
+    worktree: object = getattr(request, "worktree", None)
+    # 絶対パスでない worktree は、待った後の解決で断るため、指す行の判定に使わない
+    if isinstance(worktree, str) and os.path.isabs(worktree):
+        return {"cwd": worktree}
+    cwd: object = getattr(request, "cwd", None)
     return {"cwd": str(cwd)} if cwd else {}
 
 

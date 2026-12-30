@@ -37,12 +37,11 @@ def find_worktree(source: ServedSource, path: Path) -> Path | None:
 
 def resolve_worktree_argument(source: ServedSource, worktree: str) -> Path:
     """引数の `worktree` を検証し、該当する配信元のワークツリーを返す。"""
-    path = normalize_path(worktree)
     # 絶対パスでない: サーバーの作業場所のワークツリーに該当するため、解決せずに断る
     if not os.path.isabs(worktree):
         problem = "絶対パスではありません"
     # 存在しない: 親のフォルダのワークツリーに該当するため、照合せずに断る
-    elif not path.exists():
+    elif not (path := normalize_path(worktree)).exists():
         problem = "存在しません"
     # ワークツリーか、その中のパス: 該当したワークツリーを返す
     elif (found := find_worktree(source, path)) is not None:
