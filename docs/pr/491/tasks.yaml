@@ -56,7 +56,7 @@ tasks:
     updated_at: '2026-12-30T18:27:42.500845+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
-    note: 対象外
+    note: ''
     reason: ツールの追加・削除と接続の変更が無く、引数は IF-6 が定めるため、MCP-1 は今の記載で要件を満たす。説明文はサーバーごとの YAML（content/prompts/mcp/project-index.yaml）が無く、ツールごとのファイルにあるため、実装の工程で修正する
     updated_by: planner
     updated_at: '2026-12-30T18:36:33.998306+00:00'
@@ -86,8 +86,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T18:36:33.998306+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: guide-document-write
+    updated_by: planner
+    updated_at: '2026-12-30T18:40:55.269317+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装

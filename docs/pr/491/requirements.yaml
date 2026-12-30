@@ -39,7 +39,9 @@ docs:
   - page: docs/guide/文書の検索と書き込み/guide-document-write.yaml
     new: false
     change: 作成済みのファイルの内容を文書に書き込む依頼の方法と、読み込めない場合の対処を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T18:40:53.750286+00:00'
   - page: docs/library/LIB-2.yaml
     new: false
     change: 要求の本文の大きさの上限と、動作確認の結果を追加する
