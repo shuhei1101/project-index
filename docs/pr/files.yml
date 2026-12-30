@@ -3298,3 +3298,9 @@ files:
   tags:
   - topic:pr
   - pr:493
+- path: 494/README.md
+  name: 'PR #494 目次と概要'
+  description: 'PR #494「project-index.yaml から、該当する文書が無い種類 module の記載を削除する」の目次と概要を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:494

@@ -1,0 +1,1 @@
+# project-index.yaml から、該当する文書が無い種類 module の記載を削除する
