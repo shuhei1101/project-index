@@ -34,6 +34,10 @@ class UseOrder:
         with self._guard:
             self._used.clear()
 
+    def number_of(self, path: Path) -> int | None:
+        """パスを最後に使用した際の番号を返却する（記録が無ければ `None`）。"""
+        raise NotImplementedError
+
     def oldest_first(self, paths: Iterable[Path]) -> list[Path]:
         """パスを使用した順の古いものから並べて返却する。"""
         with self._guard:
