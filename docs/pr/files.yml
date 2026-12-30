@@ -3232,3 +3232,9 @@ files:
   tags:
   - topic:pr
   - pr:484
+- path: 485/README.md
+  name: 'PR #485 目次と概要'
+  description: 'PR #485「リビジョン書き出しと裏の削除が重なっても、書き出しが失敗しないようにする」の目次と概要を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:485
