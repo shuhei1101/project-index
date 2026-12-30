@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from project_index.features.access.types import CWD_DESCRIPTION
+from project_index.features.access.types import CWD_DESCRIPTION, WORKTREE_DESCRIPTION
 
 DEPTH_DEFAULT = 2
 DEPTH_MAX = 4
@@ -19,7 +19,7 @@ class RelatedRequest(BaseModel):
 
     source: str | None = None
     ref: str | None = None
-    worktree: str | None = None
+    worktree: str | None = Field(default=None, description=WORKTREE_DESCRIPTION)
     from_ids: list[str] | None = None
     code_paths: list[str] | None = None
     depth: int = DEPTH_DEFAULT

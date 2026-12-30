@@ -109,6 +109,30 @@ def test_write_nav(nav_source: Path, make_terminal_config: Callable[..., Termina
     assert result.warnings == []
 
 
+def test_write_nav_when_path_not_absolute(
+    nav_source: Path,
+    make_terminal_config: Callable[..., TerminalConfig],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """絶対パスでない path は、サーバーの作業場所の設定を書き換えない（異常系）。"""
+    from project_index.features.admin.types import NavOperation, WriteNavRequest
+    from project_index.features.admin.write_nav import write_nav
+    from project_index.shared.errors import InvalidArgumentError
+
+    # 準備
+    handlers = admin_handlers(make_terminal_config)
+    monkeypatch.chdir(nav_source)
+    request = WriteNavRequest(
+        path=".",
+        operations=[NavOperation(op="add", tab="mcp", value={"title": "mcp", "items": []})],
+    )
+    # 実行・検証
+    with pytest.raises(InvalidArgumentError, match="引数が正しくありません") as exc_info:
+        write_nav(request, handlers=handlers)
+    assert [item.path for item in exc_info.value.violations] == ["path"]
+    assert (nav_source / "project-index.yaml").read_text(encoding="utf-8") == NAV_CONFIG
+
+
 def test_write_nav_when_zero_count(
     nav_source: Path, make_terminal_config: Callable[..., TerminalConfig]
 ) -> None:

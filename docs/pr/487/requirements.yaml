@@ -1,0 +1,121 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: run_only
+    detail: エージェントがワークツリーを指定して文書を探して参照する流れが壊れないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-7.yaml
+    impact: run_only
+    detail: エージェントがワークツリーを指定して文書を書き込む流れが壊れないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-10.yaml
+    impact: run_only
+    detail: 設定とスクリプトの変更を検査してから配信に入れる流れが壊れないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-15.yaml
+    impact: run_only
+    detail: 配信元の外部の作業場所から文書を参照して直コミットする流れが壊れないことを確認する
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-1.yaml
+    impact: changed
+    detail: develop のワークツリーを指定する箇所の期待値を、絶対パスの指定に修正する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-5.yaml
+    impact: run_only
+    detail: 追加した配信元の文書を、ワークツリーを指定して参照する流れが壊れないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-9.yaml
+    impact: run_only
+    detail: ワークツリーの YAML を直接編集した後に、変更した内容を参照する流れが壊れないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-16.yaml
+    impact: run_only
+    detail: ワークツリーを指定した参照と書き込みの間に起動し直す流れが壊れないことを確認する
+    depends_on: []
+docs:
+  - page: docs/interface/IF-1.yaml
+    new: false
+    change: worktree を存在する絶対パスに限定し、例外に WorktreeNotMatchedError を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T11:10:08.594883+00:00'
+  - page: docs/interface/IF-2.yaml
+    new: false
+    change: worktree を存在する絶対パスに限定し、WorktreeNotMatchedError の条件と異常系に、絶対パスでない値と存在しないパスを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T11:10:08.594883+00:00'
+  - page: docs/interface/IF-3.yaml
+    new: false
+    change: worktree を存在する絶対パスに限定し、例外に WorktreeNotMatchedError を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T11:10:08.594883+00:00'
+  - page: docs/interface/IF-4.yaml
+    new: false
+    change: worktree を存在する絶対パスに限定し、例外に WorktreeNotMatchedError を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T11:10:08.594883+00:00'
+  - page: docs/interface/IF-5.yaml
+    new: false
+    change: worktree を存在する絶対パスに限定し、例外に WorktreeNotMatchedError を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T11:10:08.594883+00:00'
+  - page: docs/interface/IF-6.yaml
+    new: false
+    change: worktree を存在する絶対パスに限定し、WorktreeNotMatchedError の条件と異常系に、絶対パスでない値と存在しないパスを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T11:10:08.594883+00:00'
+  - page: docs/interface/IF-7.yaml
+    new: false
+    change: worktree を存在する絶対パスに限定し、例外に WorktreeNotMatchedError を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T11:10:08.594883+00:00'
+  - page: docs/interface/IF-12.yaml
+    new: false
+    change: path に絶対パスでない値を指定した場合の InvalidArgumentError を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T11:10:08.594883+00:00'
+  - page: docs/interface/IF-13.yaml
+    new: false
+    change: path に絶対パスでない値を指定した場合の InvalidArgumentError を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T11:10:08.594883+00:00'
+  - page: docs/interface/IF-14.yaml
+    new: false
+    change: InvalidArgumentError の条件と異常系に、path に絶対パスでない値を指定した場合を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T11:10:08.594883+00:00'
+  - page: docs/mcp-server/MCP-1.yaml
+    new: false
+    change: 共通の引数の表に、worktree を絶対パスで指定することを追記する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T11:21:50.254615+00:00'
+  - page: docs/guide/配信元/guide-source-scope.yaml
+    new: false
+    change: WorktreeNotMatchedError の対処に、絶対パスでない値と存在しないパスの場合を追加し、ワークツリーを絶対パスで指定することを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T11:28:23.294118+00:00'
+scope_out:
+  - item: write_docs・delete_docs の応答への、書き込み先のワークツリーの追加
+    reason: 誤った指定をエラーにすることで、指定と異なるワークツリーへの書き込みが起きなくなるため
+    plan: none
+  - item: cwd と設定ファイルのパスの、相対パスの拒否
+    reason: cwd はフックがセッションの作業場所で上書きし、設定ファイルのパスは利用者が端末で指定する値のため、同じ事象が起きない
+    plan: none

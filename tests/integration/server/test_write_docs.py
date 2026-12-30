@@ -1595,6 +1595,48 @@ def test_error_when_worktree_not_matched(
     assert list(elsewhere.iterdir()) == []
 
 
+def test_error_when_worktree_path_invalid(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    run_git: Callable[..., str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """絶対パスでない・存在しない worktree を、ほかのワークツリーに読み替えずに断り、何も書かない（異常系）。"""
+    # 準備
+    source, env, worktree = _setup(make_source, make_server, add_worktree)
+    monkeypatch.chdir(worktree)
+    target = worktree / "docs" / "doc-1.yaml"
+    missing = worktree / "nope" / "foo"
+    unknown = worktree.parent / "none"
+    clone_status = run_git(source.folder, "status", "--porcelain")
+    arguments = {
+        "cwd": str(source.folder),
+        "operations": [_update("doc-1", _version(target), set={"name": "新しい名前"})],
+    }
+    # 実行
+    by_relative = env.call("write_docs", worktree="bug/foo", **arguments)
+    by_missing = env.call("write_docs", worktree=str(missing), **arguments)
+    by_unknown = env.call("write_docs", worktree=str(unknown), **arguments)
+    statuses = [run_git(folder, "status", "--porcelain") for folder in (source.folder, worktree)]
+    worktrees = [path.name for path in worktree.parent.iterdir()]
+    by_folder = env.call("write_docs", worktree=str(target.parent), **arguments)
+    # 検証
+    errors = [by_relative, by_missing, by_unknown]
+    assert [result.is_error for result in errors] == [True, True, True]
+    assert [result.text.splitlines()[0] for result in errors] == [
+        "WorktreeNotMatchedError: worktree に指定した bug/foo は、絶対パスではありません",
+        f"WorktreeNotMatchedError: worktree に指定した {missing} は、存在しません",
+        f"WorktreeNotMatchedError: worktree に指定した {unknown} は、存在しません",
+    ]
+    assert ["絶対パスを指定してください" in result.text for result in errors] == [True, True, True]
+    assert statuses == [clone_status, ""]
+    assert worktrees == ["x"]
+    assert not by_folder.is_error, by_folder.text
+    assert by_folder.data["applied"] is True
+    assert "name: 新しい名前" in target.read_text(encoding="utf-8")
+
+
 def test_error_when_placement_excluded(
     make_source: Callable[..., SourceSpec],
     make_server: Callable[..., ServerEnv],

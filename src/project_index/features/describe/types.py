@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from project_index.features.access.types import CWD_DESCRIPTION, Workplace
+from project_index.features.access.types import CWD_DESCRIPTION, WORKTREE_DESCRIPTION, Workplace
 from project_index.features.history.types import WorktreeInfo
 from project_index.features.search.fields import FieldType
 from project_index.shared.json_types import YamlObject
@@ -22,7 +22,7 @@ class DescribeRequest(BaseModel):
 
     source: str | None = None
     kind: str | None = None
-    worktree: str | None = None
+    worktree: str | None = Field(default=None, description=WORKTREE_DESCRIPTION)
     format: Literal["markdown", "json"] = "markdown"
     cwd: str | None = Field(default=None, description=CWD_DESCRIPTION)
     outside_scope: bool = Field(

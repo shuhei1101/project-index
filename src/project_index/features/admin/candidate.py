@@ -1,5 +1,6 @@
 """配信元の設定のファイルの検索と、端末の設定によらない配信元の組み立て。"""
 
+import os
 import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -12,6 +13,7 @@ from project_index.features.sources.assemble import assemble_source
 from project_index.shared.errors import (
     ConfigNotFoundError,
     ConfigParseError,
+    InvalidArgumentError,
     Violation,
 )
 from project_index.shared.narrowing import is_dict
@@ -40,6 +42,23 @@ def find_config_file(root: Path) -> Path:
     return file
 
 
+def resolve_path_argument(path: str) -> Path:
+    """引数の `path` が絶対パスであることを検証し、正規化したパスを返す。"""
+    # 絶対パスでない: サーバーの作業場所を基準に解決すると、別の配信元を指すため断る
+    if not os.path.isabs(path):
+        raise InvalidArgumentError(
+            message="引数が正しくありません: 1 件",
+            violations=[
+                Violation(
+                    path="path",
+                    rule=f"{path!r} は絶対パスではありません",
+                    fix="絶対パスで指定してください",
+                )
+            ],
+        )
+    return normalize_path(path)
+
+
 def load_candidate(
     path: str,
     *,
@@ -48,7 +67,7 @@ def load_candidate(
     storage: StorageType | None = None,
 ) -> CandidateSource:
     """パスか書く前の設定の文字列から、端末の設定によらず配信元を組み立てる。"""
-    target = normalize_path(path)
+    target = resolve_path_argument(path)
     # `.yaml` で終わるパスは設定のファイル、それ以外は配信元のフォルダ
     root, config_file = (
         (target.parent, target) if target.suffix == ".yaml" else (target, find_config_file(target))

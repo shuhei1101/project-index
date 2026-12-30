@@ -1,12 +1,14 @@
 """作業場所から使用できる配信元と権限。"""
 
 import fnmatch
+import os
 from typing import TYPE_CHECKING
 
 from project_index.features.access.types import Workplace
 from project_index.integrations.git import worktree_heads
 from project_index.shared.errors import (
     SourceNotReadableError,
+    WorktreeNotMatchedError,
 )
 from project_index.shared.paths import match_glob, normalize_path
 from project_index.shared.source_access import AccessLevel, SourceAccess
@@ -31,6 +33,30 @@ def find_worktree(source: ServedSource, path: Path) -> Path | None:
         if match_glob(candidate, source.worktree_globs):
             return candidate
     return None
+
+
+def resolve_worktree_argument(source: ServedSource, worktree: str) -> Path:
+    """引数の `worktree` を検証し、該当する配信元のワークツリーを返す。"""
+    # 絶対パスでない: サーバーの作業場所のワークツリーに該当するため、解決せずに断る
+    if not os.path.isabs(worktree):
+        problem = "絶対パスではありません"
+    # 存在しない: 親のフォルダのワークツリーに該当するため、照合せずに断る
+    elif not (path := normalize_path(worktree)).exists():
+        problem = "存在しません"
+    # ワークツリーか、その中のパス: 該当したワークツリーを返す
+    elif (found := find_worktree(source, path)) is not None:
+        return found
+    # クローン本体など、どのワークツリーの中でもないパス
+    else:
+        problem = f"{source.id} のワークツリーに該当しません"
+    raise WorktreeNotMatchedError(
+        message=f"worktree に指定した {worktree} は、{problem}",
+        given=worktree,
+        patterns=source.worktree_globs,
+        next_steps=[
+            f"describe(source: {source.id}) が返却する worktrees の絶対パスを指定してください"
+        ],
+    )
 
 
 def base_of(source: ServedSource, worktree: Path | None) -> Path:
@@ -98,7 +124,7 @@ def commit_read_worktree(source: ServedSource, worktree: str | None, ref: str | 
                 return path
         raise not_readable
     # 渡された: 既定のブランチか上書きできるブランチを指すワークツリーだけ
-    wt = find_worktree(source, normalize_path(worktree))
+    wt = resolve_worktree_argument(source, worktree)
     for path, branch in heads:
         if path != wt:
             continue

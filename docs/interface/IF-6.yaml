@@ -3849,6 +3849,41 @@ flows:
       - 文書 1 の `related` の `to` が、1 回目の後に `doc-9`、2 回目の後に `doc-10` になる
       - クローン本体とワークツリー x の `data/notes.db` は変わらず、`n1` の `related` は `doc-2` と `doc-9` を指したままになる
     test: test_normal_when_rename_with_sqlite_rows
+  - name: 異常系（worktree が絶対パスでない・存在しない・WorktreeNotMatchedError）
+    summary: 絶対パスでない `worktree` と存在しない `worktree` を、ほかのワークツリーに読み替えずに拒否し、何も書き込まない
+    setup:
+      - name: サーバー
+        description: sample のワークツリー x（`.claude/worktrees/x`）を作業場所にして動かす
+      - name: 入力（絶対パスでない値）
+        description: 文書 1 の `update`。1 回目は `worktree` に `bug/foo`
+      - name: 入力（存在しない絶対パス）
+        description: 同じ `update`。2 回目は x の中のパス、3 回目は `.claude/worktrees` の直下のパス
+      - name: 入力（存在するフォルダ）
+        description: 同じ `update`。4 回目は x の中の `docs` フォルダの絶対パス
+    flow: |-
+      <!-- map: {"title": "異常系（worktree が絶対パスでない・存在しない・WorktreeNotMatchedError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_docs
+        participant WT as ワークツリー x
+
+        C->>T: worktree: 絶対パスでない値
+        T-->>C: isError（絶対パスでないこと、絶対パスで指定すること）
+        C->>T: worktree: 存在しない絶対パス
+        T-->>C: isError（存在しないこと、絶対パスで指定すること）
+        C->>T: worktree: x の中の存在するフォルダ
+        T->>WT: 書き込む
+        T-->>C: applied: true
+      ```
+
+      <!-- /map -->
+    expected:
+      - '1〜3 回目は `isError: true` の `WorktreeNotMatchedError` で、指定した値・該当しなかった条件・絶対パスで指定することを返却する'
+      - 3 回目までの後に、クローン本体とワークツリー x のファイルが変わらず、`.claude/worktrees` の直下にフォルダが増えない
+      - '4 回目は `applied: true` で、ワークツリー x の文書 1 を書き換える'
+    test: test_error_when_worktree_path_invalid
 lead: 文書の作成・部分更新・置き換え・改名・複数の文書の文字列の一括置換を検査に合格させてから書き込む `write_docs` の入出力を定め、`write_docs` を修正するときに参照する。
 tags:
   - name: topic:文書
@@ -3938,7 +3973,7 @@ request:
     location: argument
     description: 書き込むワークツリーのパス
     constraints: |-
-      配信元の設定の `worktrees` に当たるパスだけ。
+      配信元の設定の `worktrees` に該当する、存在する絶対パスのみ。`~` で始まる値は絶対パスとして扱わない。
       種類・配置先は、そのワークツリーの `project-index.yaml` で再読み込みした配信元の設定で参照する。
   - name: operations
     type: list[Operation]
@@ -4327,8 +4362,8 @@ exceptions:
     condition: '起動時の検証で外したか `enabled: false` の配信元を指した'
   - name: WorktreeNotMatchedError
     condition: |-
-      `worktree` が配信元の `worktrees` に当たらない。
-      渡したパスと `worktrees` の値を添える。
+      `worktree` が絶対パスでない、存在しない、または配信元の `worktrees` に該当しない。
+      指定したパス・該当しなかった条件・`worktrees` の値と、`describe(source)` が返却する `worktrees[].path` の絶対パスで指定することを添える。
   - name: WriteDeadlineExceededError
     condition: |-
       作業ツリーのファイルを置き換える前に、

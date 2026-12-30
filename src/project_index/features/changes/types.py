@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from project_index.features.access.types import CWD_DESCRIPTION
+from project_index.features.access.types import CWD_DESCRIPTION, WORKTREE_DESCRIPTION
 from project_index.features.search.types import LIMIT_DEFAULT, MAX_CHARS_DEFAULT, Condition, Group
 
 LAST_READ_LABEL = "前回読んだ時点"
@@ -31,7 +31,7 @@ class ChangesRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
     source: str | list[str] | None = None
-    worktree: str | None = None
+    worktree: str | None = Field(default=None, description=WORKTREE_DESCRIPTION)
     from_: str | None = Field(default=None, alias="from")
     to: str | None = None
     filter: Condition | Group | None = None

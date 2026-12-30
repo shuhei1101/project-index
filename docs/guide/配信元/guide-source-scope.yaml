@@ -91,7 +91,7 @@ tips:
       ワークツリーを追加・削除しても、端末の設定を変更する必要はありません。
 
       Git の配信元では、参照と書き込みの対象は作業中のワークツリーになります。
-      クローン本体で起動した Claude Code から書き込む場合は、対象のワークツリーを指すパスを依頼に含めてください。
+      クローン本体で起動した Claude Code から書き込む場合は、対象のワークツリーの絶対パスを依頼に含めてください。
   - title: 参照される内容
     body: |-
       | 作業場所と配信元 | 参照される内容 |
@@ -107,9 +107,9 @@ troubleshooting:
   - problem: '`SourceNotWritableError` が表示される'
     solution: 今の作業場所が `scope.write` に一致しない。書き込みを許可する場合は、作業場所を追加する
   - problem: '`TargetIsCloneError` が表示される'
-    solution: Git の配信元では、クローン本体に書き込めない。ワークツリーで作業するか、ワークツリーのパスを指定する
+    solution: Git の配信元では、クローン本体に書き込めない。ワークツリーで作業するか、ワークツリーの絶対パスを指定する
   - problem: '`WorktreeNotMatchedError` が表示される'
-    solution: 指定したワークツリーが、配信元の `worktrees` に一致しない。リポジトリの外にあるワークツリーは、`worktrees` に絶対パスで記載する
+    solution: 指定したワークツリーが、絶対パスでないか、存在しないか、配信元の `worktrees` に一致しない。存在するワークツリーの絶対パスを指定する。リポジトリの外にあるワークツリーは、`worktrees` に絶対パスで記載する
 tags:
   - name: scope:使い方
   - name: topic:配信元

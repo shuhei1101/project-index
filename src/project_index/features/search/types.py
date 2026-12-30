@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from project_index.features.access.types import CWD_DESCRIPTION
+from project_index.features.access.types import CWD_DESCRIPTION, WORKTREE_DESCRIPTION
 from project_index.features.documents.types import MatchWord
 
 LIMIT_DEFAULT = 20
@@ -116,7 +116,7 @@ class SearchRequest(BaseModel):
 
     source: str | list[str] | None = None
     ref: str | None = None
-    worktree: str | None = None
+    worktree: str | None = Field(default=None, description=WORKTREE_DESCRIPTION)
     filter: Condition | Group | None = None
     term: str | None = Field(
         default=None,
@@ -275,7 +275,7 @@ class MatchWordsRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     source: str
-    worktree: str | None = None
+    worktree: str | None = Field(default=None, description=WORKTREE_DESCRIPTION)
     format: Literal["markdown", "json"] = "markdown"
     cwd: str | None = Field(default=None, description=CWD_DESCRIPTION)
     include_excluded: bool = Field(

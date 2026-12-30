@@ -193,6 +193,7 @@ request:
     default: なし（`cwd` がワークツリーの中ならそのワークツリー）
     location: argument
     description: 文書を読むワークツリーのパス
+    constraints: 配信元の設定の `worktrees` に該当する、存在する絶対パスのみ。`~` で始まる値は絶対パスとして扱わない
   - name: format
     type: Literal['markdown', 'json']
     required: false
@@ -255,6 +256,10 @@ exceptions:
     condition: |-
       要求が指す配信元の行の読み込みが、端末の設定の `timeouts.source_load_sec` までに終了しなかった。
       添える内容は [文書の検索](id:IF-2) と同じ。
+  - name: WorktreeNotMatchedError
+    condition: |-
+      `worktree` が絶対パスでない、存在しない、または配信元の `worktrees` に該当しない。
+      添える内容は [文書の検索](id:IF-2) と同じで、結合テストも文書の検索が持つ。
 constraints:
   - item: 注釈
     constraint: '`readOnlyHint: true`'

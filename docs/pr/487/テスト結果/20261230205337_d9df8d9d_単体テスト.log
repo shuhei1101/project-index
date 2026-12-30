@@ -1,0 +1,191 @@
+$ uv run --with-editable ~/repo/observability/.claude/worktrees/develop pytest -v tests/unit/project_index/features/access/test_workplace.py tests/unit/project_index/features/admin/test_candidate.py tests/unit/project_index/server/mcp/test_docs.py
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpmZFd0U/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-access-reject-invalid-worktree-path
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 75 items
+
+tests/unit/project_index/features/access/test_workplace.py::test_find_worktree PASSED [  1%]
+tests/unit/project_index/features/access/test_workplace.py::test_find_worktree_when_outside_repo PASSED [  2%]
+tests/unit/project_index/features/access/test_workplace.py::test_find_worktree_when_clone PASSED [  4%]
+tests/unit/project_index/features/access/test_workplace.py::test_base_of[worktree] PASSED [  5%]
+tests/unit/project_index/features/access/test_workplace.py::test_base_of[clone] PASSED [  6%]
+tests/unit/project_index/features/access/test_workplace.py::test_access_of_when_write PASSED [  8%]
+tests/unit/project_index/features/access/test_workplace.py::test_access_of_when_read PASSED [  9%]
+tests/unit/project_index/features/access/test_workplace.py::test_access_of_when_worktree PASSED [ 10%]
+tests/unit/project_index/features/access/test_workplace.py::test_access_of_when_none PASSED [ 12%]
+tests/unit/project_index/features/access/test_workplace.py::test_access_of_when_commit PASSED [ 13%]
+tests/unit/project_index/features/access/test_workplace.py::test_committable_kinds PASSED [ 14%]
+tests/unit/project_index/features/access/test_workplace.py::test_committable_kinds_when_default PASSED [ 16%]
+tests/unit/project_index/features/access/test_workplace.py::test_write_api_committable_kinds PASSED [ 17%]
+tests/unit/project_index/features/access/test_workplace.py::test_write_api_committable_kinds_when_default PASSED [ 18%]
+tests/unit/project_index/features/access/test_workplace.py::test_write_api_committable_kinds_when_problems PASSED [ 20%]
+tests/unit/project_index/features/access/test_workplace.py::test_commit_read_worktree PASSED [ 21%]
+tests/unit/project_index/features/access/test_workplace.py::test_commit_read_worktree_when_other[other-worktree] PASSED [ 22%]
+tests/unit/project_index/features/access/test_workplace.py::test_commit_read_worktree_when_other[ref] PASSED [ 24%]
+tests/unit/project_index/features/access/test_workplace.py::test_commit_read_worktree_when_invalid[relative] PASSED [ 25%]
+tests/unit/project_index/features/access/test_workplace.py::test_commit_read_worktree_when_invalid[missing] PASSED [ 26%]
+tests/unit/project_index/features/access/test_workplace.py::test_commit_read_worktree_when_invalid[clone] PASSED [ 28%]
+tests/unit/project_index/features/access/test_workplace.py::test_resolve_worktree_argument[worktree] PASSED [ 29%]
+tests/unit/project_index/features/access/test_workplace.py::test_resolve_worktree_argument[folder] PASSED [ 30%]
+tests/unit/project_index/features/access/test_workplace.py::test_resolve_worktree_argument[file] PASSED [ 32%]
+tests/unit/project_index/features/access/test_workplace.py::test_resolve_worktree_argument_when_invalid[relative] PASSED [ 33%]
+tests/unit/project_index/features/access/test_workplace.py::test_resolve_worktree_argument_when_invalid[home] PASSED [ 34%]
+tests/unit/project_index/features/access/test_workplace.py::test_resolve_worktree_argument_when_invalid[unknown-user-home] FAILED [ 36%]
+tests/unit/project_index/features/access/test_workplace.py::test_resolve_worktree_argument_when_invalid[empty] PASSED [ 37%]
+tests/unit/project_index/features/access/test_workplace.py::test_resolve_worktree_argument_when_invalid[missing-in-worktree] PASSED [ 38%]
+tests/unit/project_index/features/access/test_workplace.py::test_resolve_worktree_argument_when_invalid[missing-worktree] PASSED [ 40%]
+tests/unit/project_index/features/access/test_workplace.py::test_resolve_worktree_argument_when_invalid[clone] PASSED [ 41%]
+tests/unit/project_index/features/access/test_workplace.py::test_current_source PASSED [ 42%]
+tests/unit/project_index/features/access/test_workplace.py::test_current_source_when_worktree PASSED [ 44%]
+tests/unit/project_index/features/access/test_workplace.py::test_current_source_when_none PASSED [ 45%]
+tests/unit/project_index/features/access/test_workplace.py::test_available_sources PASSED [ 46%]
+tests/unit/project_index/features/access/test_workplace.py::test_available_sources_when_no_cwd PASSED [ 48%]
+tests/unit/project_index/features/access/test_workplace.py::test_outside_readable_sources PASSED [ 49%]
+tests/unit/project_index/features/access/test_workplace.py::test_outside_readable_sources_when_no_cwd PASSED [ 50%]
+tests/unit/project_index/features/access/test_workplace.py::test_describe_workplace PASSED [ 52%]
+tests/unit/project_index/features/access/test_workplace.py::test_current_source_when_paths_base_set PASSED [ 53%]
+tests/unit/project_index/features/access/test_workplace.py::test_outside_readable_sources_when_builtin PASSED [ 54%]
+tests/unit/project_index/features/admin/test_candidate.py::test_load_candidate PASSED [ 56%]
+tests/unit/project_index/features/admin/test_candidate.py::test_load_candidate_when_config_text PASSED [ 57%]
+tests/unit/project_index/features/admin/test_candidate.py::test_load_candidate_when_legacy_config PASSED [ 58%]
+tests/unit/project_index/features/admin/test_candidate.py::test_load_candidate_when_not_found PASSED [ 60%]
+tests/unit/project_index/features/admin/test_candidate.py::test_load_candidate_when_parse_error PASSED [ 61%]
+tests/unit/project_index/features/admin/test_candidate.py::test_load_candidate_when_path_not_absolute PASSED [ 62%]
+tests/unit/project_index/features/admin/test_candidate.py::test_resolve_path_argument PASSED [ 64%]
+tests/unit/project_index/features/admin/test_candidate.py::test_resolve_path_argument_when_not_absolute[relative] PASSED [ 65%]
+tests/unit/project_index/features/admin/test_candidate.py::test_resolve_path_argument_when_not_absolute[home] PASSED [ 66%]
+tests/unit/project_index/features/admin/test_candidate.py::test_resolve_path_argument_when_not_absolute[unknown-user-home] PASSED [ 68%]
+tests/unit/project_index/features/admin/test_candidate.py::test_resolve_path_argument_when_not_absolute[empty] PASSED [ 69%]
+tests/unit/project_index/server/mcp/test_docs.py::test_build_docs_mcp PASSED [ 70%]
+tests/unit/project_index/server/mcp/test_docs.py::test_build_docs_mcp_when_instructions PASSED [ 72%]
+tests/unit/project_index/server/mcp/test_docs.py::test_build_docs_mcp_when_call PASSED [ 73%]
+tests/unit/project_index/server/mcp/test_docs.py::test_build_docs_mcp_when_foreground PASSED [ 74%]
+tests/unit/project_index/server/mcp/test_docs.py::test_build_docs_mcp_when_error PASSED [ 76%]
+tests/unit/project_index/server/mcp/test_docs.py::test_build_docs_mcp_when_descriptions PASSED [ 77%]
+tests/unit/project_index/server/mcp/test_docs.py::test_build_docs_mcp_when_loading PASSED [ 78%]
+tests/unit/project_index/server/mcp/test_docs.py::test_docs_mcp_server_when_initialize PASSED [ 80%]
+tests/unit/project_index/server/mcp/test_docs.py::test_docs_mcp_server_when_discover PASSED [ 81%]
+tests/unit/project_index/server/mcp/test_docs.py::test_docs_instructions PASSED [ 82%]
+tests/unit/project_index/server/mcp/test_docs.py::test_docs_instructions_when_exceeds_limit PASSED [ 84%]
+tests/unit/project_index/server/mcp/test_docs.py::test_docs_instructions_when_no_source_guide PASSED [ 85%]
+tests/unit/project_index/server/mcp/test_docs.py::test_wait_target FAILED [ 86%]
+tests/unit/project_index/server/mcp/test_docs.py::test_build_docs_mcp_when_unexpected_error PASSED [ 88%]
+tests/unit/project_index/server/mcp/test_docs.py::test_build_docs_mcp_when_limits PASSED [ 89%]
+tests/unit/project_index/server/mcp/test_docs.py::test_ensure_worktree PASSED [ 90%]
+tests/unit/project_index/server/mcp/test_docs.py::test_ensure_worktree_when_foreground PASSED [ 92%]
+tests/unit/project_index/server/mcp/test_docs.py::test_ensure_worktree_when_loaded PASSED [ 93%]
+tests/unit/project_index/server/mcp/test_docs.py::test_ensure_worktree_when_slow PASSED [ 94%]
+tests/unit/project_index/server/mcp/test_docs.py::test_ensure_worktree_when_write PASSED [ 96%]
+tests/unit/project_index/server/mcp/test_docs.py::test_ensure_worktree_when_reload_slow PASSED [ 97%]
+tests/unit/project_index/server/mcp/test_docs.py::test_ensure_worktree_when_unresolved PASSED [ 98%]
+tests/unit/project_index/server/mcp/test_docs.py::test_build_docs_mcp_when_write_gate PASSED [100%]
+
+=================================== FAILURES ===================================
+________ test_resolve_worktree_argument_when_invalid[unknown-user-home] ________
+
+worktree = '~nouser_zz/x', message = '絶対パスではありません'
+cloned = ServedSource(id='sample', root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8500/test_resolve_worktree_argument5'), con...write_api_config=False, direct_commit_on_conflict=None, direct_commit_problems=[], excluded_rows=(), retry_reason=None)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e9153f990f0>
+
+    @pytest.mark.parametrize(
+        ("worktree", "message"),
+        [
+            pytest.param("docs", "絶対パスではありません", id="relative"),
+            pytest.param("~/x", "絶対パスではありません", id="home"),
+            pytest.param("~nouser_zz/x", "絶対パスではありません", id="unknown-user-home"),
+            pytest.param("", "絶対パスではありません", id="empty"),
+            pytest.param("{root}/.claude/worktrees/x/nope", "存在しません", id="missing-in-worktree"),
+            pytest.param("{root}/.claude/worktrees/none", "存在しません", id="missing-worktree"),
+            pytest.param("{root}", "ワークツリーに該当しません", id="clone"),
+        ],
+    )
+    def test_resolve_worktree_argument_when_invalid(
+        worktree: str, message: str, cloned: ServedSource, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """該当しない条件と、絶対パスでの指定を案内する（異常系）。"""
+        # 準備
+        given = worktree.format(root=cloned.root)
+        monkeypatch.chdir(cloned.root / ".claude" / "worktrees" / "x")
+        # 実行・検証
+        with pytest.raises(WorktreeNotMatchedError, match=message) as exc_info:
+>           resolve_worktree_argument(cloned, given)
+
+/home/shuhei2441/repo/project-index/.claude/worktrees/bug-access-reject-invalid-worktree-path/tests/unit/project_index/features/access/test_workplace.py:377: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/shuhei2441/repo/project-index/.claude/worktrees/bug-access-reject-invalid-worktree-path/src/project_index/features/access/workplace.py:40: in resolve_worktree_argument
+    path = normalize_path(worktree)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+/home/shuhei2441/repo/project-index/.claude/worktrees/bug-access-reject-invalid-worktree-path/src/project_index/shared/paths.py:13: in normalize_path
+    return Path(os.path.abspath(Path(path).expanduser()))
+                                ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('~nouser_zz/x')
+
+    def expanduser(self):
+        """ Return a new path with expanded ~ and ~user constructs
+        (as returned by os.path.expanduser)
+        """
+        if (not (self.drive or self.root) and
+            self._tail and self._tail[0][:1] == '~'):
+            homedir = os.path.expanduser(self._tail[0])
+            if homedir[:1] == "~":
+>               raise RuntimeError("Could not determine home directory.")
+E               RuntimeError: Could not determine home directory.
+
+/home/shuhei2441/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/pathlib/__init__.py:1249: RuntimeError
+_______________________________ test_wait_target _______________________________
+
+    def test_wait_target() -> None:
+        """要求ごとの待つ行の決め方（正常系）。"""
+        # 準備
+        from project_index.features.describe.types import DescribeRequest
+        from project_index.features.write.types import WriteRequest
+    
+        requests = [
+            SearchRequest(source="a"),
+            SearchRequest(source=["a", "*"]),
+            DescribeRequest(outside_scope=True),
+            WriteRequest(cwd="/w/a", operations=[]),
+            WriteRequest(worktree="/w/x", cwd="/w/a", operations=[]),
+            WriteRequest(worktree="bug/foo", cwd="/w/a", operations=[]),
+            WriteRequest(worktree="~nouser_zz/x", cwd="/w/a", operations=[]),
+            DescribeRequest(),
+        ]
+        # 実行
+        targets = [docs_module._wait_target(request) for request in requests]
+        # 検証
+>       assert targets == [
+            {"ids": ["a"]},
+            {"every": True},
+            {"every": True},
+            {"cwd": "/w/a"},
+            {"cwd": "/w/x"},
+            {"cwd": "/w/a"},
+            {"cwd": "/w/a"},
+            {},
+        ]
+E       AssertionError: assert [{'ids': ['a'...ug/foo'}, ...] == [{'ids': ['a'... '/w/a'}, ...]
+E         
+E         At index 5 diff: {'cwd': 'bug/foo'} != {'cwd': '/w/a'}
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [
+E               {
+E                   'ids': [...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/unit/project_index/server/mcp/test_docs.py:417: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/project_index/features/access/test_workplace.py::test_resolve_worktree_argument_when_invalid[unknown-user-home]
+FAILED tests/unit/project_index/server/mcp/test_docs.py::test_wait_target - A...
+========================= 2 failed, 73 passed in 6.29s =========================
+終了コード: 1
+
+## 実装の前から pass した追加のテスト
+
+- test_resolve_path_argument_when_not_absolute[unknown-user-home]: 作業ブランチに既にある振る舞い（src/project_index/features/admin/candidate.py の resolve_path_argument。c5697809）

@@ -13,12 +13,14 @@ from project_index.features.access.workplace import (
     describe_workplace,
     find_worktree,
     outside_readable_sources,
+    resolve_worktree_argument,
     write_api_committable_kinds,
 )
 from project_index.features.sources.types import DirectCommitConfig
 from project_index.shared.errors import (
     SourceNotReadableError,
     Violation,
+    WorktreeNotMatchedError,
 )
 from project_index.shared.source_access import SourceAccess
 
@@ -299,6 +301,85 @@ def test_commit_read_worktree_when_other(
     # 実行・検証
     with pytest.raises(SourceNotReadableError, match="コミットするブランチのワークツリーだけ"):
         commit_read_worktree(commit_source, path, ref)
+
+
+@pytest.mark.parametrize(
+    "worktree",
+    [
+        pytest.param("bug/foo", id="relative"),
+        pytest.param("{root}/.claude/worktrees/x/nope", id="missing"),
+        pytest.param("{root}", id="clone"),
+    ],
+)
+def test_commit_read_worktree_when_invalid(
+    worktree: str, commit_source: ServedSource, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """絶対パスでない・存在しない・ワークツリーに該当しない worktree（異常系）。"""
+    # 準備
+    monkeypatch.chdir(commit_source.root / ".claude" / "worktrees" / "develop")
+    # 実行・検証
+    with pytest.raises(WorktreeNotMatchedError, match="worktree"):
+        commit_read_worktree(commit_source, worktree.format(root=commit_source.root), None)
+
+
+@pytest.fixture
+def cloned(tmp_path: Path, make_served_source: Callable[..., ServedSource]) -> ServedSource:
+    """実在するワークツリー x（中に `docs/a.yaml`）を持つ Git の配信元 sample を返す。"""
+    docs = tmp_path / ".claude" / "worktrees" / "x" / "docs"
+    docs.mkdir(parents=True)
+    (docs / "a.yaml").write_text("id: a\n", encoding="utf-8")
+    return make_served_source(
+        id="sample",
+        root=tmp_path,
+        is_git=True,
+        repo_root=tmp_path,
+        worktree_globs=[str(tmp_path / ".claude" / "worktrees" / "*")],
+    )
+
+
+@pytest.mark.parametrize(
+    "worktree",
+    [
+        pytest.param("{root}/.claude/worktrees/x", id="worktree"),
+        pytest.param("{root}/.claude/worktrees/x/docs", id="folder"),
+        pytest.param("{root}/.claude/worktrees/x/docs/a.yaml", id="file"),
+    ],
+)
+def test_resolve_worktree_argument(worktree: str, cloned: ServedSource) -> None:
+    """実在するワークツリーと、その中のパス（正常系）。"""
+    # 実行
+    result = resolve_worktree_argument(cloned, worktree.format(root=cloned.root))
+    # 検証
+    assert result == cloned.root / ".claude" / "worktrees" / "x"
+
+
+@pytest.mark.parametrize(
+    ("worktree", "message"),
+    [
+        pytest.param("docs", "絶対パスではありません", id="relative"),
+        pytest.param("~/x", "絶対パスではありません", id="home"),
+        pytest.param("~nouser_zz/x", "絶対パスではありません", id="unknown-user-home"),
+        pytest.param("", "絶対パスではありません", id="empty"),
+        pytest.param("{root}/.claude/worktrees/x/nope", "存在しません", id="missing-in-worktree"),
+        pytest.param("{root}/.claude/worktrees/none", "存在しません", id="missing-worktree"),
+        pytest.param("{root}", "ワークツリーに該当しません", id="clone"),
+    ],
+)
+def test_resolve_worktree_argument_when_invalid(
+    worktree: str, message: str, cloned: ServedSource, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """該当しない条件と、絶対パスでの指定を案内する（異常系）。"""
+    # 準備
+    given = worktree.format(root=cloned.root)
+    monkeypatch.chdir(cloned.root / ".claude" / "worktrees" / "x")
+    # 実行・検証
+    with pytest.raises(WorktreeNotMatchedError, match=message) as exc_info:
+        resolve_worktree_argument(cloned, given)
+    assert exc_info.value.given == given
+    assert exc_info.value.patterns == cloned.worktree_globs
+    assert exc_info.value.next_steps == [
+        "describe(source: sample) が返却する worktrees の絶対パスを指定してください"
+    ]
 
 
 def test_current_source(make_served_source: Callable[..., ServedSource]) -> None:

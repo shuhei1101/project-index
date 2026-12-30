@@ -164,7 +164,7 @@ scenarios:
         手元の作業場所で始めたセッションが `commit` を付けた `write_docs` で sample の文書を 1 件作ると、
         sample のリモートの `develop` に、その文書のファイルだけを含む 1 コミットが増え、結果のコミットの SHA と一致する。
         sample のワークツリー x とクローン本体は変わらず、
-        sample のワークツリー x で `worktree` に `.claude/worktrees/develop` を指定した `search_docs` が、作った文書を返却する。
+        sample のワークツリー x で `worktree` に develop のワークツリーの絶対パスを指定した `search_docs` が、作った文書を返却する。
       - |-
         画面のサーバーの代わりにテストのコードが書き込みの API で、S4D で作った文書以外の sample の文書 1 件の修正と 1 件の削除を 1 回で送信すると、
         sample のリモートの `develop` に、その 2 件のファイルだけを含む 1 コミットが増え、応答のコミットの SHA と一致する。

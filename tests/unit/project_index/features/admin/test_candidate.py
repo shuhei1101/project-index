@@ -2,10 +2,11 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from project_index.features.admin.candidate import load_candidate
+from project_index.features.admin.candidate import load_candidate, resolve_path_argument
 from project_index.shared.errors import (
     ConfigNotFoundError,
     ConfigParseError,
+    InvalidArgumentError,
 )
 from tests.unit.project_index.features.admin.conftest import (
     RULE_SCHEMA,
@@ -85,3 +86,42 @@ def test_load_candidate_when_parse_error(tmp_path: Path) -> None:
     # 実行・検証
     with pytest.raises(ConfigParseError):
         load_candidate(str(tmp_path), config="name: [")
+
+
+def test_load_candidate_when_path_not_absolute(
+    make_source_dir: Callable[..., Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """絶対パスでない path は、サーバーの作業場所の配信元を読まない（異常系）。"""
+    # 準備
+    config = make_source_dir("alpha")
+    monkeypatch.chdir(config.parent)
+    # 実行・検証
+    with pytest.raises(InvalidArgumentError, match="引数が正しくありません"):
+        load_candidate(".", config=None)
+
+
+def test_resolve_path_argument(tmp_path: Path) -> None:
+    """絶対パスを正規化する（正常系）。"""
+    # 実行
+    result = resolve_path_argument(f"{tmp_path}/docs/../")
+    # 検証
+    assert result == tmp_path
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        pytest.param("docs", id="relative"),
+        pytest.param("~/sample", id="home"),
+        pytest.param("~nouser_zz/sample", id="unknown-user-home"),
+        pytest.param("", id="empty"),
+    ],
+)
+def test_resolve_path_argument_when_not_absolute(path: str) -> None:
+    """絶対パスでない値（異常系）。"""
+    # 実行・検証
+    with pytest.raises(InvalidArgumentError, match="引数が正しくありません") as exc_info:
+        resolve_path_argument(path)
+    assert [(item.path, item.rule, item.fix) for item in exc_info.value.violations] == [
+        ("path", f"{path!r} は絶対パスではありません", "絶対パスで指定してください")
+    ]

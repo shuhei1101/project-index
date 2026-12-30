@@ -3250,3 +3250,21 @@ files:
   tags:
   - topic:pr
   - pr:485
+- path: 487/README.md
+  name: 'PR #487 目次と概要'
+  description: 'PR #487「MCP の `worktree`・`path` に絶対パスでない値を指定した場合と、`worktree` に存在しないパスを指定した場合をエラーにする」の目次と概要を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:487
+- path: 487/索引のサーバー.mark.md
+  name: 'PR #487 索引のサーバーの計画書'
+  description: 'PR #487「MCP の `worktree`・`path` に絶対パスでない値を指定した場合と、`worktree` に存在しないパスを指定した場合をエラーにする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:487
+- path: 487/要件.mark.md
+  name: 'PR #487 要件と変更箇所の由来'
+  description: 'PR #487「MCP の `worktree`・`path` に絶対パスでない値を指定した場合と、`worktree` に存在しないパスを指定した場合をエラーにする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:487

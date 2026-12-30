@@ -12,6 +12,12 @@ CWD_DESCRIPTION = (
     "ワークツリーを指すときは worktree を指定する"
 )
 
+# 文書の MCP のツールの入力のスキーマで、`worktree` の説明に入れる文
+WORKTREE_DESCRIPTION = (
+    "対象のワークツリーか、その中のパス。存在する絶対パスで指定する。"
+    "絶対パスは describe(source) が返却する一覧で確認できる"
+)
+
 
 @dataclass(frozen=True)
 class Workplace:
