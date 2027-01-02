@@ -50,7 +50,9 @@ tasks:
     updated_by: planner
     updated_at: '2027-01-02T05:24:17.916577+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-02T05:29:00.567797+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: MCP のツール・引数・使用する場面を変えないため対象外
@@ -79,8 +81,10 @@ tasks:
   - process: モジュール構成設計
     status: todo
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: docs/library/LIB-4.yaml
+    updated_by: planner
+    updated_at: '2027-01-02T05:29:00.567797+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装

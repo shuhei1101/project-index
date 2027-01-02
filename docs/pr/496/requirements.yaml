@@ -23,11 +23,15 @@ docs:
   - page: docs/interface/IF-6.yaml
     new: false
     change: YAML 1.1 の読み込みで文字列以外になる文字列に引用符を付ける制約と、その正常系を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-02T05:28:59.646215+00:00'
   - page: docs/library/LIB-4.yaml
     new: false
     change: 引用符の要否の判定に YAML 1.1 の規則を加えることと、動作確認の結果を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-02T05:28:59.646215+00:00'
 scope_out:
   - item: describe とエラーの応答に使用する YAML の書き出し（_dump_yaml・_yaml）
     reason: ファイルへ保存せず、エージェントが文として参照する文字列を作る処理のため。要望は書き込んだ値を対象にしている
