@@ -203,14 +203,14 @@ def test_apply_step_when_move() -> None:
     data = load_roundtrip("name: x\na: 1  # 一つ目\nb: 2  # 二つ目\nlast: y\n")
     # 実行
     apply_step(data, _step("move", "a", to="t.x"))
-    apply_step(data, _step("move", "b", to="t.y"))
+    apply_step(data, _step("move", "b", to="t.w"))
     apply_step(data, _step("move", "c", to="t.z"))
     # 検証
     text = dump_roundtrip(data)
     assert list(data) == ["name", "t", "last"]
-    assert data["t"] == {"x": 1, "y": 2}
+    assert data["t"] == {"x": 1, "w": 2}
     assert "x: 1 # 一つ目" in text
-    assert "y: 2 # 二つ目" in text
+    assert "w: 2 # 二つ目" in text
 
 
 @pytest.mark.parametrize(
