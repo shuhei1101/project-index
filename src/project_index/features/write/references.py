@@ -26,12 +26,6 @@ def renamed_path(path: str, *, old_id: str, new_id: str) -> str | None:
     return posixpath.join(folder, f"{new_id}{dot}{rest}")
 
 
-def _same_kind(original: str, value: str) -> str:
-    """元のスカラーの型（引用符の種類）を保った文字列を返す。"""
-    kind = type(original)
-    return value if kind is str else kind(value)
-
-
 def _relative(target: str, base_dir: str) -> str:
     """`base_dir` から `target` を指す相対のパス。"""
     return posixpath.relpath(target, base_dir or ".")
@@ -134,7 +128,8 @@ def _rewrite_slot(
     if isinstance(value, str):
         after, pieces = rewrite(value)
         if pieces:
-            container[key] = _same_kind(value, after)  # pyright: ignore[reportArgumentType, reportCallIssue]
+            # 引用符とブロックの種類は、代入先の入れ物が元の値から引き継ぐ
+            container[key] = str(after)  # pyright: ignore[reportArgumentType, reportCallIssue]
             changes.extend(ReferenceChange(path=path, before=b, after=a) for b, a in pieces)
         return
     _visit(value, path, rewrite, changes)
@@ -160,7 +155,7 @@ def rewrite_references(
             mapping: MutableMapping[object, object] = row
             to = mapping.get("to")
             if isinstance(to, str) and to == old_id and "source" not in mapping:
-                mapping["to"] = _same_kind(to, new_id)
+                mapping["to"] = new_id
                 changes.append(
                     ReferenceChange(
                         path=f"{related_column}[{position}].to", before=old_id, after=new_id

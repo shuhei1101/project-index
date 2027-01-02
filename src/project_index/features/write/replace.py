@@ -22,9 +22,8 @@ def _replace_slot(
     if isinstance(value, str):
         found = value.count(old)
         if found:
-            replaced = value.replace(old, new)
-            kind = type(value)
-            container[key] = replaced if kind is str else kind(replaced)  # pyright: ignore[reportArgumentType, reportCallIssue]
+            # 引用符とブロックの種類は、代入先の入れ物が元の値から引き継ぐ
+            container[key] = str(value).replace(old, new)  # pyright: ignore[reportArgumentType, reportCallIssue]
         return found
     return _replace_node(value, old, new)
 

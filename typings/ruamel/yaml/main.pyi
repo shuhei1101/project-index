@@ -3,13 +3,17 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import IO
 
+from ruamel.yaml.comments import Anchor
+from ruamel.yaml.constructor import RoundTripConstructor
 from ruamel.yaml.nodes import Node
 
 class Representer:
-    def add_representer(
-        self, data_type: type, representer: Callable[[Representer, str], object]
+    def add_representer[T](
+        self, data_type: type[T], representer: Callable[[Representer, T], object]
     ) -> None: ...
-    def represent_scalar(self, tag: str, value: str, style: str | None = None) -> object: ...
+    def represent_scalar(
+        self, tag: str, value: str, style: str | None = None, anchor: Anchor | None = None
+    ) -> object: ...
 
 class Resolver:
     def resolve(self, kind: type[Node], value: str, implicit: tuple[bool, bool]) -> object: ...
@@ -19,6 +23,7 @@ class YAML:
     preserve_quotes: bool | None
     default_flow_style: bool | None
     allow_unicode: bool
+    Constructor: type[RoundTripConstructor]
     def __init__(self, *, typ: str | list[str] | None = None, pure: bool = False) -> None: ...
     @property
     def representer(self) -> Representer: ...

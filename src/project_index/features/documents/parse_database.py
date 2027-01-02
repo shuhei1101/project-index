@@ -21,7 +21,7 @@ from project_index.shared.timeouts import current_timeouts
 logger = logging.getLogger(__name__)
 
 # テーブルの構造・保存する値・解析と正規化の処理の結果が変わる変更で増やす
-STORE_FORMAT = "1"
+STORE_FORMAT = "2"
 # 使用していない接続を保持する数（1 接続のページのキャッシュは最大 2 MB）
 IDLE_CONNECTIONS = 4
 # 空き領域の 1 回の返却のページの数

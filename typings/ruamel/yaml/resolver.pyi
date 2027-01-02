@@ -1,0 +1,6 @@
+# ruamel.yaml の型の判定は引数か戻り値の型が Unknown になるため、使用する分だけ型を宣言する
+from ruamel.yaml.nodes import Node
+
+class VersionedResolver:
+    def __init__(self, version: tuple[int, int] | None = None) -> None: ...
+    def resolve(self, kind: type[Node], value: str, implicit: tuple[bool, bool]) -> object: ...
