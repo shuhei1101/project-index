@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 import pytest
+from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap
 from ruamel.yaml.parser import Parser
 
@@ -13,6 +14,7 @@ from project_index.shared.yaml_io import (
     flow_entries_without_value,
     load_roundtrip,
     load_yaml,
+    reads_as_string,
 )
 
 if TYPE_CHECKING:
@@ -233,6 +235,115 @@ def test_dump_roundtrip_when_flow_aliased(original: str, expected: str) -> None:
     result = dump_roundtrip(doc, original=original)
     # 検証
     assert result == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        pytest.param("導入", True, id="text"),
+        pytest.param("99:99", True, id="colon_over_60"),
+        pytest.param("7:2x", True, id="colon_with_letter"),
+        pytest.param("7:02", False, id="sexagesimal"),
+        pytest.param("12:30:45", False, id="sexagesimal_three_parts"),
+        pytest.param("1:2.5", False, id="sexagesimal_float"),
+        pytest.param("on", False, id="on"),
+        pytest.param("No", False, id="capitalized_no"),
+        pytest.param("OFF", False, id="upper_off"),
+        pytest.param("y", False, id="y"),
+        pytest.param("N", False, id="upper_n"),
+        pytest.param("true", False, id="boolean"),
+        pytest.param("010", False, id="number"),
+        pytest.param("2027-01-02", False, id="date"),
+    ],
+)
+def test_reads_as_string(text: str, expected: bool) -> None:  # noqa: FBT001
+    """YAML 1.2 と 1.1 の両方で文字列になる場合のみ真にする（正常系）。"""
+    # 実行
+    result = reads_as_string(text)
+    # 検証
+    assert result is expected
+
+
+@pytest.mark.parametrize(
+    ("data", "expected"),
+    [
+        pytest.param({"a": "7:02"}, "a: '7:02'\n", id="sexagesimal"),
+        pytest.param({"a": "1:2.5"}, "a: '1:2.5'\n", id="sexagesimal_float"),
+        pytest.param({"a": "on"}, "a: 'on'\n", id="on"),
+        pytest.param({"a": "y"}, "a: 'y'\n", id="y"),
+        pytest.param({"on": "x"}, "'on': x\n", id="key"),
+        pytest.param({"a": ["23:05", "x"]}, "a:\n  - '23:05'\n  - x\n", id="list"),
+        pytest.param({"a": "99:99"}, "a: 99:99\n", id="text"),
+        pytest.param({"a": 422, "b": True}, "a: 422\nb: true\n", id="not_text"),
+    ],
+)
+def test_dump_roundtrip_when_yaml11_ambiguous(data: dict[str, object], expected: str) -> None:
+    """YAML 1.1 で文字列以外になる文字列に引用符を付け、1.1 でも同じ値で読める（正常系）。"""
+    # 準備
+    yaml11 = YAML(typ="safe", pure=True)
+    yaml11.version = (1, 1)
+    # 実行
+    result = dump_roundtrip(CommentedMap(data))
+    # 検証
+    assert result == expected
+    assert yaml11.load(result) == data
+
+
+def test_dump_roundtrip_when_plain_unchanged() -> None:
+    """変えていない引用符なしの文字列を、値・キー・フロー形式・アンカーのどれでも残す（正常系）。"""
+    # 準備
+    original = (
+        "a: 1\nclock: 7:02  # 時刻\non: x\nslot: {start: 7:02, no: [on, b]}\n"
+        "list:\n  - 7:02\nbase: &k 7:02\nsame: *k\n"
+    )
+    doc = load_roundtrip(original)
+    doc["a"] = 2
+    # 実行
+    result = dump_roundtrip(doc, original=original)
+    # 検証
+    assert result == (
+        "a: 2\nclock: 7:02  # 時刻\non: x\nslot: {start: 7:02, no: [on, b]}\n"
+        "list:\n  - 7:02\nbase: &k 7:02\nsame: *k\n"
+    )
+
+
+def test_dump_roundtrip_when_existing_overwritten() -> None:
+    """既存の項目へ書き込んだ文字列に引用符を付け、キーとコメントを残す（正常系）。"""
+    # 準備
+    original = "clock: 7:02  # 時刻\non: x\nlist:\n  - 7:02\n  - b\n"
+    doc = load_roundtrip(original)
+    doc["clock"] = "8:02"
+    doc["on"] = "off"
+    doc["list"][0] = "7:02"
+    # 実行
+    result = dump_roundtrip(doc, original=original)
+    # 検証
+    assert result == "clock: '8:02'  # 時刻\non: 'off'\nlist:\n  - '7:02'\n  - b\n"
+
+
+def test_dump_roundtrip_when_flow_overwritten_with_same_text() -> None:
+    """フロー形式の中の現在の値と同じ文字列を書き込んでも、引用符を付ける（正常系）。"""
+    # 準備
+    original = "slot: {start: 7:02, end: 8:02}\n"
+    doc = load_roundtrip(original)
+    doc["slot"]["start"] = "7:02"
+    # 実行
+    result = dump_roundtrip(doc, original=original)
+    # 検証
+    assert result == "slot: {start: '7:02', end: 8:02}\n"
+
+
+def test_dump_roundtrip_when_anchored_overwritten() -> None:
+    """アンカー付きの値へ書き込んだ文字列に引用符を付け、2 回目も同じ文字列にする（正常系）。"""
+    # 準備
+    doc = load_roundtrip("a: &k x\nb: &m 7:02\nc: *m\n")
+    doc["a"] = "7:02"
+    # 実行
+    first = dump_roundtrip(doc)
+    second = dump_roundtrip(doc)
+    # 検証
+    assert first == "a: '7:02'\nb: &m 7:02\nc: *m\n"
+    assert second == first
 
 
 def test_flow_entries_without_value() -> None:

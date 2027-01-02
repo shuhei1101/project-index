@@ -18,9 +18,9 @@ _FRAGMENTS = [
     *["a", "b", "あ", "漢", "\u3000", "😀", "1", "0", ".", "-", "~", "=", "<<", "e"],
     *[":", "#", ",", "[", "]", "{", "}", "&", "*", "!", "|", ">", "%", "@", "`", "?"],
     *["'", '"', "\\", " ", " ", "\n", "\n", "\t", "\r", "\x07", "\x85", "\u2028", "\ufeff", "\xa0"],
-    *["true", "null", "2026-12-24", "1e3", "0x1f", "---", "..."],
+    *["true", "null", "2026-12-24", "1e3", "0x1f", "---", "...", "7:02", "on", "y"],
 ]
-_KEYS = ["k", "x1", "名前", "true", "12", "a b", ""]
+_KEYS = ["k", "x1", "名前", "true", "12", "a b", "", "on", "7:02"]
 _SCALARS: list[YamlValue] = [None, True, False, 0, -5, 10**20, 1.0, -0.5, 1e20, 1e-7, 3.14]
 
 
@@ -62,6 +62,9 @@ def roundtrip_calls(monkeypatch: pytest.MonkeyPatch) -> list[CommentedMap]:
         pytest.param("1", "a: '1'\n", id="number_text"),
         pytest.param("true", "a: 'true'\n", id="boolean_text"),
         pytest.param("2026-12-24", "a: '2026-12-24'\n", id="date_text"),
+        pytest.param("7:02", "a: '7:02'\n", id="sexagesimal_text"),
+        pytest.param("on", "a: 'on'\n", id="yaml11_boolean_text"),
+        pytest.param("99:99", "a: 99:99\n", id="colon_text"),
         pytest.param("a: b", "a: 'a: b'\n", id="single_quoted"),
         pytest.param("it's: b", 'a: "it\'s: b"\n', id="double_quoted"),
         pytest.param("x\ny", "a: |-\n  x\n  y\n", id="literal_strip"),
@@ -105,6 +108,7 @@ _SHARED: list[YamlValue] = ["x"]
         pytest.param({"a": "x\n\n"}, id="trailing_newlines"),
         pytest.param({"a": "word " * 1000 + "end"}, id="folded_line"),
         pytest.param({"1": "x"}, id="quoted_key"),
+        pytest.param({"on": "x"}, id="yaml11_quoted_key"),
         pytest.param({"k" * 123: "x"}, id="long_key"),
         pytest.param({"a": [None]}, id="none_in_list"),
         pytest.param({"a": [["x"]]}, id="list_in_list"),

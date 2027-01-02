@@ -6,7 +6,7 @@ from project_index.features.write.references import (
     rewrite_references,
 )
 from project_index.features.write.types import ReferenceChange
-from project_index.shared.yaml_io import load_roundtrip
+from project_index.shared.yaml_io import dump_roundtrip, load_roundtrip
 
 
 def test_renamed_path() -> None:
@@ -62,6 +62,29 @@ def test_rewrite_references() -> None:
     )
     assert len(changes) == 4
     assert changes[0] == ReferenceChange(path="related[0].to", before="doc-2", after="doc-9")
+
+
+def test_rewrite_references_when_quote_styles() -> None:
+    """引用符の種類を保ち、引用符なしの値は必要な場合のみ引用符を付ける（正常系）。"""
+    # 準備
+    content = load_roundtrip(
+        "related:\n  - to: doc-2\n  - to: 'doc-2'\nref: \"doc-2#a\"\nplain: doc-2#a\nkeep: on\n"
+    )
+    # 実行
+    changes = rewrite_references(
+        content,
+        related_column="related",
+        old_id="doc-2",
+        new_id="on",
+        moved=None,
+        base_dir="docs",
+        skip=["id"],
+    )
+    # 検証
+    assert dump_roundtrip(content) == (
+        "related:\n  - to: 'on'\n  - to: 'on'\nref: \"on#a\"\nplain: on#a\nkeep: on\n"
+    )
+    assert len(changes) == 4
 
 
 def test_rewrite_references_when_moved() -> None:
