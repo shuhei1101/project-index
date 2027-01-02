@@ -1758,6 +1758,7 @@ tags:
   - name: topic:キャッシュ
   - name: action:改名
   - name: topic:ファイル
+  - name: topic:引用符
 primary_actor: エージェント（Claude Code）
 stakeholders:
   - name: エージェント（Claude Code）

@@ -633,6 +633,7 @@ tags:
   - name: action:削除
   - name: tool:mcp
   - name: topic:sqlite
+  - name: topic:引用符
 aliases:
   - 'delete_docs'
 identifier: delete_docs
