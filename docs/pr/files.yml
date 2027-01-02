@@ -3316,3 +3316,9 @@ files:
   tags:
   - topic:pr
   - pr:494
+- path: 496/README.md
+  name: 'PR #496 目次と概要'
+  description: 'PR #496「YAML の書き出しで、YAML 1.1 の読み込みで数や真偽値に変わる文字列に引用符を付ける」の目次と概要を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:496
