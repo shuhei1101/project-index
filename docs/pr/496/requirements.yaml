@@ -1,0 +1,43 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-7.yaml
+    impact: run_only
+    detail: エージェントが文書を書き込む流れは変わらない。書き込んだ文字列の引用符の有無が変わるため、変更していない項目の記載が保たれることを含めて確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-15.yaml
+    impact: run_only
+    detail: 手元のセッションが文書を書き込んで直コミットする流れが壊れないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-17.yaml
+    impact: run_only
+    detail: 画面のサーバーが同じ書き出しで文書を直コミットする流れが壊れないことを確認する
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-1.yaml
+    impact: run_only
+    detail: エージェントと画面のサーバーが文書を書き込む流れが壊れないことを確認する
+    depends_on: []
+docs:
+  - page: docs/interface/IF-6.yaml
+    new: false
+    change: YAML 1.1 の読み込みで文字列以外になる文字列に引用符を付ける制約と、その正常系を追加する
+    status: todo
+  - page: docs/library/LIB-4.yaml
+    new: false
+    change: 引用符の要否の判定に YAML 1.1 の規則を加えることと、動作確認の結果を追加する
+    status: todo
+scope_out:
+  - item: describe とエラーの応答に使用する YAML の書き出し（_dump_yaml・_yaml）
+    reason: ファイルへ保存せず、エージェントが文として参照する文字列を作る処理のため。要望は書き込んだ値を対象にしている
+    plan: none
+  - item: replace の content で受けた YAML の本文の引用符
+    reason: 受け取った本文を 1 文字も変えずに書き込む仕様のため。引用符の有無は送信側が決める
+    plan: none
+  - item: ai-monitor・dev-docs に保存済みの引用符なしの on・off（4 件）
+    reason: ほかのリポジトリの文書で、project-index の読み込みでは文字列のまま扱われる。この変更の後も、その項目を書き込むまで元の記載を残す
+    plan: none
+  - item: aituber の mat-32e45349.yaml の修正
+    reason: aituber の文書で、起点 Issue の受付判断で対象に含めないと決めた。現在の develop に該当する値は無い
+    plan: none

@@ -1,0 +1,89 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2027-01-02T05:24:17.916577+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 対象の設計書（IF-6・LIB-4）が既にあるため対象外
+    updated_by: planner
+    updated_at: '2027-01-02T05:24:17.916577+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2027-01-02T05:24:17.916577+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 既存の書き出しの判定規則の変更で実現でき、未検証の技術機構に依存しないため対象外
+    updated_by: planner
+    updated_at: '2027-01-02T05:24:17.916577+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 業務フローを変えないため対象外
+    updated_by: planner
+    updated_at: '2027-01-02T05:24:17.916577+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面の見た目を変えないため対象外
+    updated_by: planner
+    updated_at: '2027-01-02T05:24:17.916577+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の見た目を変えないため対象外
+    updated_by: planner
+    updated_at: '2027-01-02T05:24:17.916577+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 書き込みの流れを変えず、引用符の条件はインターフェース定義に記載するため対象外
+    updated_by: planner
+    updated_at: '2027-01-02T05:24:17.916577+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面の見た目を変えないため対象外
+    updated_by: planner
+    updated_at: '2027-01-02T05:24:17.916577+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データの構造を変えないため対象外
+    updated_by: planner
+    updated_at: '2027-01-02T05:24:17.916577+00:00'
+  - process: インターフェース定義設計
+    status: todo
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: MCP のツール・引数・使用する場面を変えないため対象外
+    updated_by: planner
+    updated_at: '2027-01-02T05:24:17.916577+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフローと LLM 呼び出しを変えないため対象外
+    updated_by: planner
+    updated_at: '2027-01-02T05:24:17.916577+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM を使用するノードを変えないため対象外
+    updated_by: planner
+    updated_at: '2027-01-02T05:24:17.916577+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面部品を持たない変更のため対象外
+    updated_by: planner
+    updated_at: '2027-01-02T05:24:17.916577+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 変更が画面に及ばないため対象外
+    updated_by: planner
+    updated_at: '2027-01-02T05:24:17.916577+00:00'
+  - process: モジュール構成設計
+    status: todo
+  - process: ドキュメント修正
+    status: todo
+    note: docs/library/LIB-4.yaml
+  - process: 単体テスト作成
+    status: todo
+  - process: 実装
+    status: todo
+  - process: 結合テスト作成
+    status: todo
