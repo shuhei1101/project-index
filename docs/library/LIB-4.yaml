@@ -34,7 +34,13 @@ catalogs:
         purpose: '`(1, 1)` を指定した `YAML()` の `resolver` で、YAML 1.1 の規則による型を判定する'
       - name: PlainScalarString
         kind: クラス
-        purpose: 引用符なしで読み込んだ文字列を、書き込んだ文字列（`str`）と区別して、引用符なしのまま書き出す
+        purpose: アンカー付きの引用符なしの文字列の型。アンカーの名前の有無で、読み込んだ値と書き込んだ値を区別する
+      - name: RoundTripConstructor.construct_scalar
+        kind: 関数
+        purpose: 上書きして、引用符なしの文字列を独自の型で読み込む。`YAML.Constructor` に指定する
+      - name: YAML.representer.add_representer
+        kind: 関数
+        purpose: 型ごとの書き出し方法を登録し、引用符の有無を決める
 lead: コメント・キーの順序・引用符を保ったまま YAML を読み込み・書き込みする ruamel.yaml の利用方法を定め、文書や設定の YAML の読み込み・書き込みを修正するときに参照する。
 tags:
   - name: topic:ライブラリ
@@ -62,8 +68,11 @@ verification:
     PyYAML で文字列以外になる 1,298 件は、全て YAML 1.1 の規則でも文字列以外になった。
     YAML 1.1 の規則でのみ文字列以外になるのは、`y`・`Y`・`n`・`N` の 4 件だった。
 
-    引用符なしの文字列を `PlainScalarString` で読み込み、`str` の書き出しにのみ引用符を付ける試作を動かした（2027-01-02）。
-    変更していない値・キー・フロー形式の中の `7:02` と `on` は引用符なしのまま残り、追加した値とキーには引用符が付いた
+    引用符なしの文字列を `ScalarString` を継承しない `str` の派生クラスで読み込み、
+    `str` の書き出しにのみ引用符を付ける試作を動かした（2027-01-02）。
+    変更しない場合は入力と一致し、辞書・フロー形式・配列の既存の項目に書き込んだ `7:02`・`8:02`・`on` には引用符が付いた。
+    単一引用符・二重引用符・`>-`・`|-` の値へ `str` を代入すると、元の種類のまま書き出された。
+    試作は ruamel.yaml のみで読み書きし、元の文字列のフロー形式を残す処理は含まない
 selection:
   candidates: |-
     ruamel.yaml 0.19.1・
@@ -83,4 +92,8 @@ limitations:
     content: '`YAML.resolver` は、最初の `resolve` で型の判定の規則を 1 件ずつ追加する。複数のスレッドで共有する場合は、共有の前に `resolve` を 1 回呼んで規則を揃える'
   - item: 1 行で書き出すキーの長さ
     content: キーの文字数とタグの文字数（文字列は `!!str` の 5 文字）の和が 128 以上のキーは、`? ` で始まる書式で書き出す
+  - item: 代入時の型の引き継ぎ
+    content: '`CommentedMap`・`CommentedSeq` の既存の値が `ScalarString`（`PlainScalarString` を含む）の場合、代入した `str` は既存の値と同じ型に変換される'
+  - item: 空のアンカー
+    content: '`ScalarString.anchor` を参照すると、名前の無い `Anchor` が作成される。アンカーの有無は、`yaml_anchor(any=True)` が `None` かではなく、`value` の有無で判定する'
 visibility: internal

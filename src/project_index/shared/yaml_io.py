@@ -135,11 +135,6 @@ def reads_as_string(text: str) -> bool:
     raise NotImplementedError
 
 
-def keep_quote_style(original: str, value: str) -> str:
-    """書き換えた値を、元の値が引用符つきなら同じ引用符の種類の文字列にして返す。"""
-    raise NotImplementedError
-
-
 def flow_entries_without_value(
     text: str, *, file: str | None = None
 ) -> list[FlowEntryWithoutValue]:
