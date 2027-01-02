@@ -29,12 +29,19 @@ catalogs:
       - name: YAML.resolver
         kind: 属性
         purpose: 引用符なしの文字列が、数値・真偽値・日付などの別の型として読み込まれるかを、書き出しの前に判定する（`resolve`）
+      - name: YAML.version
+        kind: 属性
+        purpose: '`(1, 1)` を指定した `YAML()` の `resolver` で、YAML 1.1 の規則による型を判定する'
+      - name: PlainScalarString
+        kind: クラス
+        purpose: 引用符なしで読み込んだ文字列を、書き込んだ文字列（`str`）と区別して、引用符なしのまま書き出す
 lead: コメント・キーの順序・引用符を保ったまま YAML を読み込み・書き込みする ruamel.yaml の利用方法を定め、文書や設定の YAML の読み込み・書き込みを修正するときに参照する。
 tags:
   - name: topic:ライブラリ
     main: true
   - name: tool:ruamel.yaml
   - name: tool:yaml
+  - name: topic:引用符
 purl: pkg:pypi/ruamel.yaml
 dependency_scope: 必須
 adoption: 採用
@@ -43,12 +50,20 @@ official_url: https://sourceforge.net/p/ruamel-yaml/code/
 docs_url: https://yaml.dev/doc/ruamel.yaml/
 verification:
   state: 済
-  date: '2026-12-24'
+  date: '2027-01-02'
   detail: |-
     Python 3.14 で `YAML()`（rt）に `preserve_quotes = True` と `indent(mapping=2, sequence=4, offset=2)` を設定し、
     コメント・クォートつきの `sources[]` の値を 1 つ書き換えて、他の行のコメントとクォートが残ることと、書き換えずに書き戻すと入力と一致することを確かめた（2026-10-27）。
     `YAML.resolver` の `resolve` で引用符の要否を判定した書き出しの試作が、実データ 6,328 件とランダムな値 8,000 件で rt の書き出しと一致すること、
     文字列のキーが 122 文字までは 1 行、123 文字から `? ` の書式になること、最初の `resolve` で規則が追加され、その後は変わらないことを確かめた（2026-12-24）
+
+    YAML 1.2 の規則で文字列になる短い文字列 282,722 件で、
+    `YAML.version = (1, 1)` の `resolve` と、PyYAML 6.0.5 の `SafeLoader` の規則を比べた（2027-01-02）。
+    PyYAML で文字列以外になる 1,298 件は、全て YAML 1.1 の規則でも文字列以外になった。
+    YAML 1.1 の規則でのみ文字列以外になるのは、`y`・`Y`・`n`・`N` の 4 件だった。
+
+    引用符なしの文字列を `PlainScalarString` で読み込み、`str` の書き出しにのみ引用符を付ける試作を動かした（2027-01-02）。
+    変更していない値・キー・フロー形式の中の `7:02` と `on` は引用符なしのまま残り、追加した値とキーには引用符が付いた
 selection:
   candidates: |-
     ruamel.yaml 0.19.1・
