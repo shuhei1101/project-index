@@ -1,16 +1,16 @@
 # 単体テスト（全件）
 実行場所: GitHub Actions のランナー（テスト実行方法の単体テストの run_runner と同じ workflow・入力。状態の確認のみ、30 秒間隔の gh run view に置き換えた）
 コマンド: gh workflow run test.yml --ref bug/write/quote-yaml11-ambiguous-strings -f layer=unit
-対象の commit: 94c3b05a
+対象の commit: 83b4cef2（be117f62 の後の変更は docs/pr/496/ のみ）
 結果: 2859 passed（終了の状態: success）
 
 ==== 出力
-run: https://github.com/shuhei1101/project-index/actions/runs/53258003418
-15:07:01 in_progress 
-15:07:30 in_progress 
-15:07:59 in_progress 
-15:08:28 in_progress 
-15:08:57 completed success
+run: https://github.com/shuhei1101/project-index/actions/runs/53259691567
+15:23:26 in_progress 
+15:23:55 in_progress 
+15:24:24 in_progress 
+15:24:53 in_progress 
+15:25:22 completed success
 ============================= test session starts ==============================
 platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- /home/runner/work/project-index/project-index/.venv/bin/python
 cachedir: .pytest_cache
@@ -2879,4 +2879,4 @@ tests/unit/scripts/test_restart_check.py::test_planned_status_when_default_ref P
 tests/unit/test_conftest.py::test_write_files_when_same_size_and_mtime PASSED [ 99%]
 tests/unit/test_conftest.py::test_write_files_when_existing PASSED       [100%]
 
-======================= 2859 passed in 84.34s (0:01:24) ========================
+======================= 2859 passed in 91.00s (0:01:31) ========================
