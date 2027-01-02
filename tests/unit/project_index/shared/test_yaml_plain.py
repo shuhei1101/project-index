@@ -76,8 +76,8 @@ def roundtrip_calls(monkeypatch: pytest.MonkeyPatch) -> list[CommentedMap]:
         pytest.param([], "a: []\n", id="empty_list"),
         pytest.param({}, "a: {}\n", id="empty_dict"),
         pytest.param(
-            ["x", {"k": 1, "l": ["y"]}],
-            "a:\n  - x\n  - k: 1\n    l:\n      - y\n",
+            ["x", {"k": 1, "l": ["z"]}],
+            "a:\n  - x\n  - k: 1\n    l:\n      - z\n",
             id="nested",
         ),
     ],

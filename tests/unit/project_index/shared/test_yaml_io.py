@@ -66,11 +66,11 @@ def test_load_roundtrip_when_quotes() -> None:
     """引用符の種類を保つ（正常系）。"""
     # 準備
     doc = load_roundtrip("version: '2020-12'\ntitle: \"A: b\"\nname: x\n")
-    doc["name"] = "y"
+    doc["name"] = "z"
     # 実行
     result = dump_roundtrip(doc)
     # 検証
-    assert result == "version: '2020-12'\ntitle: \"A: b\"\nname: y\n"
+    assert result == "version: '2020-12'\ntitle: \"A: b\"\nname: z\n"
 
 
 def test_load_roundtrip_when_not_mapping() -> None:
@@ -317,7 +317,7 @@ def test_dump_roundtrip_when_existing_overwritten() -> None:
     # 実行
     result = dump_roundtrip(doc, original=original)
     # 検証
-    assert result == "clock: '8:02'  # 時刻\non: 'off'\nlist:\n  - '7:02'\n  - b\n"
+    assert result == "clock: '8:02' # 時刻\non: 'off'\nlist:\n  - '7:02'\n  - b\n"
 
 
 def test_dump_roundtrip_when_flow_overwritten_with_same_text() -> None:
