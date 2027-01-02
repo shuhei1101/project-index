@@ -26,15 +26,28 @@ catalogs:
       - name: YAML(typ="safe")
         kind: クラス
         purpose: 素の値で読み込む。`pure=False` で ruamel.yaml.clib の C の解析を使用し、読めないときだけ `pure=True` で読み直す
-      - name: YAML.resolver
-        kind: 属性
-        purpose: 引用符なしの文字列が、数値・真偽値・日付などの別の型として読み込まれるかを、書き出しの前に判定する（`resolve`）
+      - name: VersionedResolver.resolve
+        kind: 関数
+        purpose: 引用符なしの文字列が、数値・真偽値・日付などの別の型として読み込まれるかを、書き出しの前に判定する
+      - name: VersionedResolver
+        kind: クラス
+        purpose: '`version` に `(1, 2)` と `(1, 1)` を指定し、YAML のバージョンごとの型の判定の規則を用意する'
+      - name: PlainScalarString
+        kind: クラス
+        purpose: アンカー付きの引用符なしの文字列の型。アンカーの名前の有無で、読み込んだ値と書き込んだ値を区別する
+      - name: RoundTripConstructor.construct_scalar
+        kind: 関数
+        purpose: 上書きして、引用符なしの文字列を独自の型で読み込む。`YAML.Constructor` に指定する
+      - name: YAML.representer.add_representer
+        kind: 関数
+        purpose: 型ごとの書き出し方法を登録し、引用符の有無を決める
 lead: コメント・キーの順序・引用符を保ったまま YAML を読み込み・書き込みする ruamel.yaml の利用方法を定め、文書や設定の YAML の読み込み・書き込みを修正するときに参照する。
 tags:
   - name: topic:ライブラリ
     main: true
   - name: tool:ruamel.yaml
   - name: tool:yaml
+  - name: topic:引用符
 purl: pkg:pypi/ruamel.yaml
 dependency_scope: 必須
 adoption: 採用
@@ -43,12 +56,24 @@ official_url: https://sourceforge.net/p/ruamel-yaml/code/
 docs_url: https://yaml.dev/doc/ruamel.yaml/
 verification:
   state: 済
-  date: '2026-12-24'
+  date: '2027-01-02'
   detail: |-
     Python 3.14 で `YAML()`（rt）に `preserve_quotes = True` と `indent(mapping=2, sequence=4, offset=2)` を設定し、
     コメント・クォートつきの `sources[]` の値を 1 つ書き換えて、他の行のコメントとクォートが残ることと、書き換えずに書き戻すと入力と一致することを確かめた（2026-10-27）。
     `YAML.resolver` の `resolve` で引用符の要否を判定した書き出しの試作が、実データ 6,328 件とランダムな値 8,000 件で rt の書き出しと一致すること、
     文字列のキーが 122 文字までは 1 行、123 文字から `? ` の書式になること、最初の `resolve` で規則が追加され、その後は変わらないことを確かめた（2026-12-24）
+
+    YAML 1.2 の規則で文字列になる短い文字列 282,722 件で、
+    `YAML.version = (1, 1)` の `resolve` と、PyYAML 6.0.5 の `SafeLoader` の規則を比べた（2027-01-02）。
+    PyYAML で文字列以外になる 1,298 件は、全て YAML 1.1 の規則でも文字列以外になった。
+    YAML 1.1 の規則でのみ文字列以外になるのは、`y`・`Y`・`n`・`N` の 4 件だった。
+    `VersionedResolver(version=(1, 1))` の `resolve` でも、298,639 件のうち PyYAML で文字列以外になる 12,352 件の全てを判定できた（2027-01-02）。
+
+    引用符なしの文字列を `ScalarString` を継承しない `str` の派生クラスで読み込み、
+    `str` の書き出しにのみ引用符を付ける試作を動かした（2027-01-02）。
+    変更しない場合は入力と一致し、辞書・フロー形式・配列の既存の項目に書き込んだ `7:02`・`8:02`・`on` には引用符が付いた。
+    単一引用符・二重引用符・`>-`・`|-` の値へ `str` を代入すると、元の種類のまま書き出された。
+    試作は ruamel.yaml のみで読み書きし、元の文字列のフロー形式を残す処理は含まない
 selection:
   candidates: |-
     ruamel.yaml 0.19.1・
@@ -65,7 +90,11 @@ limitations:
   - item: C 実装のローダー
     content: '`ruamel.yaml.clib` ではコメントが残らない'
   - item: 規則の遅延読み込み
-    content: '`YAML.resolver` は、最初の `resolve` で型の判定の規則を 1 件ずつ追加する。複数のスレッドで共有する場合は、共有の前に `resolve` を 1 回呼んで規則を揃える'
+    content: '`VersionedResolver` は、最初の `resolve` で型の判定の規則を 1 件ずつ追加する。複数のスレッドで共有する場合は、共有の前に `resolve` を 1 回呼んで規則を揃える'
   - item: 1 行で書き出すキーの長さ
     content: キーの文字数とタグの文字数（文字列は `!!str` の 5 文字）の和が 128 以上のキーは、`? ` で始まる書式で書き出す
+  - item: 代入時の型の引き継ぎ
+    content: '`CommentedMap`・`CommentedSeq` の既存の値が `ScalarString`（`PlainScalarString` を含む）の場合、代入した `str` は既存の値と同じ型に変換される'
+  - item: 空のアンカー
+    content: '`ScalarString.anchor` を参照すると、名前の無い `Anchor` が作成される。アンカーの有無は、`yaml_anchor(any=True)` が `None` かではなく、`value` の有無で判定する'
 visibility: internal

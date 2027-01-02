@@ -75,6 +75,16 @@ def test_parse_text_when_not_mapping_element(make_parsed: Callable[..., ParsedFi
     assert "items[1]" in result.problems[0].detail
 
 
+def test_parse_text_when_yaml11_ambiguous_string(make_parsed: Callable[..., ParsedFile]) -> None:
+    """本文のファイルを持たない要素の本文で、YAML 1.1 で数になる文字列に引用符を付ける（正常系）。"""
+    # 実行
+    result = make_parsed("items:\n- id: a\n  at: 7:02\n", ITEMS, path="items.yaml")
+    # 検証
+    body = result.entries[0].document.own_body
+    assert body is not None
+    assert body.text == "id: a\nat: '7:02'\n"
+
+
 def test_build_documents_when_index_moved(make_parsed: Callable[..., ParsedFile]) -> None:
     """番号が変わった要素の ID と名前（正常系）。"""
     # 準備

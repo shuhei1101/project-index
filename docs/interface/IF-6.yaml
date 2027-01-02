@@ -4046,6 +4046,76 @@ flows:
       - 秘密の値を含む要求の応答に、その値が無い
       - ワークツリーとリモートは変わらない
     test: test_error_when_text_file_content_invalid
+  - name: 正常系（YAML 1.1 で文字列以外になる文字列に引用符を付ける）
+    summary: 書き込んだ文字列のうち、YAML 1.1 の読み込みで数や真偽値になるものに引用符を付けて書き出す
+    setup:
+      - name: Mock
+        description: なし
+      - name: 書き込み先の文書
+        description: '引用符なしの `slot: {start: 7:02}` を持つ文書 1 と、`旧時刻` を持つ文書 2'
+        notes: 種類のスキーマは、キーの名前を制限しない辞書の項目 `extra` を持つ
+      - name: 入力（1 回目）
+        description: '`extra` を持つ文書 3 の `create`'
+        notes: '`extra` の値は `7:02`・`12:30:45`・`1:2.5`・`on`・`No`・`y`・`99:99`・`導入`。キー `on` も持つ'
+      - name: 入力（2 回目）
+        description: 文書 1 の `update`
+        notes: '`set: {slot: {start: "7:02"}}`（現在の値と同じ）と `add_to: {items: ["23:05"]}`'
+      - name: 入力（3 回目）
+        description: '`replace_text`（文書 2 の `旧時刻` → `7:02`）'
+    flow: |-
+      <!-- map: {"title": "正常系（YAML 1.1 で文字列以外になる文字列に引用符を付ける）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_docs
+        participant WT as ワークツリー x
+
+        loop 入力ごと
+          C->>T: create・update・replace_text
+          T->>T: 変更を適用して検査する
+          T->>T: 書き込んだ文字列のうち、YAML 1.1 で文字列以外になるものに引用符を付ける
+          T->>WT: 文書を書き込む
+          T-->>C: status・diff
+        end
+      ```
+
+      <!-- /map -->
+    expected:
+      - 文書 3 の YAML で、`7:02`・`12:30:45`・`1:2.5`・`on`・`No`・`y` の値とキー `on` に引用符が付き、`99:99` と `導入` には付かない
+      - 文書 1 の YAML で、`slot` の `start` と、`items` に追加した `23:05` に引用符が付く
+      - 文書 2 の YAML で、置換した `7:02` に引用符が付く
+      - 書き込んだ値とキーを YAML 1.1 で読み込むと、全て入力と同じ文字列になる
+    test: test_normal_when_yaml11_ambiguous_strings_quoted
+  - name: 正常系（変更していない項目の引用符なしの文字列を保つ）
+    summary: YAML 1.1 の読み込みで数や真偽値になる引用符なしの文字列も、変更していない項目では元の記載のまま残す
+    setup:
+      - name: Mock
+        description: なし
+      - name: 引用符なしの文字列を持つ文書
+        description: '`clock: 7:02`・キー `on`・フロー形式の `slot: {start: 7:02}` を持つ文書 1'
+      - name: 入力
+        description: '`update`（`id`: 文書 1・`set: {weight: 2}`）'
+    flow: |-
+      <!-- map: {"title": "正常系（変更していない項目の引用符なしの文字列を保つ）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_docs
+        participant WT as ワークツリー x
+
+        C->>T: update 文書 1・set {weight: 2}
+        T->>T: 引用符の有無を保って読み込み、変更を適用して検査する
+        T->>WT: 文書 1 を書き換える
+        T-->>C: status updated・diff
+      ```
+
+      <!-- /map -->
+    expected:
+      - 書き換えた文書 1 の YAML の、`weight` の行以外の行が書き込み前の文字列と一致する
+      - '`results[0].diff` が `weight` の行の `-`・`+` のみを持つ'
+    test: test_normal_when_unchanged_plain_strings_preserved
 lead: 文書の作成・部分更新・置き換え・改名・複数の文書の文字列の一括置換を検査に合格させてから書き込む `write_docs` の入出力を定め、`write_docs` を修正するときに参照する。
 tags:
   - name: topic:文書
@@ -4060,6 +4130,7 @@ tags:
   - name: action:改名
   - name: topic:sqlite
   - name: topic:ファイル
+  - name: topic:引用符
 aliases:
   - 'write_docs'
 identifier: write_docs
@@ -4622,6 +4693,7 @@ constraints:
     constraint: |-
       変更していない項目は、コメント・順序・字下げ・引用符の種類（単一引用符・二重引用符・引用符なし）・フロー形式（`{}`・`[]`）のコレクションの記載方法を元のまま書き出す。
       改行を含む引用符なしの文字列だけをブロックのリテラル（`|-`）で書く。
+      制約「引用符を付ける文字列」に該当する引用符なしの文字列も、変更していない項目では引用符を付けない。
   - item: 検査
     constraint: |-
       スキーマ・ID の形式・関連の種類は操作を適用するたびに検査し、`validators[]` は全ての操作を適用した後に実行する。
@@ -5168,6 +5240,19 @@ constraints:
 
       内容を読み込む前に大きさを確認する。同じファイルを 2 か所で指定した場合は 2 回分を数える。
       違反は、上限と合計の大きさを持つ。
+  - item: 引用符を付ける文字列
+    constraint: |-
+      書き込んだ文字列の値とマッピングのキーのうち、引用符なしでは YAML 1.1 の読み込みで文字列以外になるものに引用符を付ける。
+      現在の値と同じ文字列を書き込んだ項目にも付ける。
+      既にあるキーは、値を書き込んでも元の記載のまま残す。
+
+      | 該当する文字列 | 例 | YAML 1.1 での値 |
+      | --- | --- | --- |
+      | `:` で区切った 60 進数 | `7:02`・`12:30:45`・`1:2.5` | 422・45045・62.5 |
+      | `yes`・`no`・`on`・`off`・`y`・`n`（先頭のみ大文字・全て大文字を含む） | `on`・`No`・`y` | 真偽値 |
+
+      YAML 1.2 の読み込みで文字列以外になる文字列（`true`・`010`・`2027-01-02` など）にも引用符を付ける。
+      `replace` の `content` は、受け取った本文のまま書き込むため対象にしない。
 refs:
   - to: SC-7
     item: scenarios[正常シナリオ]
@@ -5184,5 +5269,9 @@ refs:
     item: limitations[要求の本文の大きさ]
     type: references
     when: '`@file` の大きさの上限を変える際に、引数の文字列で書き込める量の上限を確認する。'
+  - to: LIB-4
+    item: catalogs[API].entries[VersionedResolver]
+    type: references
+    when: 引用符を付ける文字列の条件を変える際に、YAML 1.1 の規則の判定方法と実測の結果を確認する。
 test_file: tests/integration/server/test_write_docs.py
 visibility: internal

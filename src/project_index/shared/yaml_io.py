@@ -4,13 +4,17 @@ import contextlib
 import importlib
 import re
 from dataclasses import dataclass
+from functools import lru_cache
 from io import StringIO
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, override
 
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap
+from ruamel.yaml.constructor import RoundTripConstructor
 from ruamel.yaml.error import MarkedYAMLError, YAMLError
 from ruamel.yaml.nodes import CollectionNode, MappingNode, Node, ScalarNode, SequenceNode
+from ruamel.yaml.resolver import VersionedResolver
+from ruamel.yaml.scalarstring import PlainScalarString
 
 if TYPE_CHECKING:
     from ruamel.yaml.main import Representer
@@ -20,6 +24,13 @@ type ItemPath = tuple[str | int, ...]
 
 YAML_WIDTH = 4096
 YAML_INDENT = {"mapping": 2, "sequence": 4, "offset": 2}
+
+_TEXT_TAG = "tag:yaml.org,2002:str"
+# 引用符なしの文字列の型の判定の規則（YAML 1.2 と 1.1）
+_RESOLVERS = tuple(VersionedResolver(version=version) for version in ((1, 2), (1, 1)))
+# 規則は最初の `resolve` で 1 件ずつ追加される: スレッドで共有する前に 1 回呼んで揃える
+for _resolver in _RESOLVERS:
+    _resolver.resolve(ScalarNode, "a", (True, False))
 
 # 値を持たないキーの行（`{キー}:` で終わる行。配列の要素の中のキーは `- ` の後ろの列）
 _VALUELESS_KEY = re.compile(r"^(?P<indent> *)(?P<dash>(?:- )*)[^\s#-][^#]*?:\s*$")
@@ -102,6 +113,7 @@ def load_roundtrip(text: str, *, file: str | None = None) -> CommentedMap:
     yaml = YAML(typ="rt", pure=True)
     # 引用符つきの文字列を、引用符の種類を持つ文字列で読む（書き出しで同じ引用符になる）
     yaml.preserve_quotes = True
+    yaml.Constructor = _UnquotedTextConstructor
     try:
         value = yaml.load(text)
     except MarkedYAMLError as error:
@@ -123,11 +135,56 @@ def dump_roundtrip(doc: CommentedMap, *, original: str | None = None) -> str:
     yaml.indent(**indent)
     yaml.preserve_quotes = True
     yaml.representer.add_representer(str, _represent_str)
+    yaml.representer.add_representer(_UnquotedText, _represent_unquoted_text)
+    yaml.representer.add_representer(PlainScalarString, _represent_anchored_text)
     stream = StringIO()
     yaml.dump(doc, stream)
     dumped = stream.getvalue()
     # 元の文字列があれば、値の変わらないフロー形式のコレクションを元の書き方に戻す
     return dumped if original is None else _restore_flow_text(dumped, original)
+
+
+def reads_as_string(text: str) -> bool:
+    """引用符なしの文字列が、YAML 1.2 と 1.1 のどちらの読み込みでも文字列になるかを返す。"""
+    # 短い文字列（キー・タグ・状態・日時）は繰り返し出るため、判定の結果を保持する
+    cached_length = 40
+    return _cached_reads_as_string(text) if len(text) <= cached_length else _resolves_to_text(text)
+
+
+# 1 件は最大でも約 0.4 KB のため、上限まで保持しても 2 MB に収まる
+@lru_cache(maxsize=4096)
+def _cached_reads_as_string(text: str) -> bool:
+    """短い文字列の型の判定の結果を保持する。"""
+    return _resolves_to_text(text)
+
+
+def _resolves_to_text(text: str) -> bool:
+    """YAML 1.2 と 1.1 の規則のどちらでも、型が文字列になるかを返す。"""
+    return all(
+        str(resolver.resolve(ScalarNode, text, (True, False))) == _TEXT_TAG
+        for resolver in _RESOLVERS
+    )
+
+
+class _UnquotedText(str):
+    """引用符が要るのに引用符なしで書かれていた文字列（書き込んだ `str` と区別する）。
+
+    `ScalarString` の派生クラスにすると、既存の値へ代入した `str` が同じ型に変換され、区別できない。
+    """
+
+    __slots__ = ()
+
+
+class _UnquotedTextConstructor(RoundTripConstructor):
+    """引用符が要る引用符なしの文字列を `_UnquotedText` で読む。"""
+
+    @override
+    def construct_scalar(self, node: ScalarNode) -> object:
+        """スカラーを読み、引用符が要る引用符なしの文字列のみ型を変える。"""
+        value: object = super().construct_scalar(node)
+        if type(value) is str and node.style is None and not reads_as_string(value):
+            return _UnquotedText(value)
+        return value
 
 
 def flow_entries_without_value(
@@ -156,6 +213,8 @@ class _YamlNode:
     column: int
     # スカラーの値。コレクションは `None`
     scalar: str | None
+    # 引用符が要る引用符なしの文字列なら真
+    unquoted: bool
     # マッピングのキーと値の組・配列の要素
     pairs: tuple[tuple[_YamlNode, _YamlNode], ...]
     items: tuple[_YamlNode, ...]
@@ -189,6 +248,10 @@ def _to_node(source: Node) -> _YamlNode:
         line=source.start_mark.line,
         column=source.start_mark.column,
         scalar=str(source.value) if isinstance(source, ScalarNode) else None,
+        unquoted=isinstance(source, ScalarNode)
+        and source.style is None
+        and str(source.tag) == _TEXT_TAG
+        and not reads_as_string(str(source.value)),
         pairs=pairs,
         items=items,
     )
@@ -224,15 +287,21 @@ def _lacks_value_indicator(key: _YamlNode, value: _YamlNode, text: str) -> bool:
     return empty and text[key.end :].lstrip(" \t\r\n")[:1] != ":"
 
 
-def _flow_ranges(node: _YamlNode, path: ItemPath) -> dict[ItemPath, tuple[int, int]]:
-    """ほかのフロー形式の中にないフロー形式のコレクションを、パス → 文字列の範囲で集める。"""
-    # フロー形式のコレクション: 範囲を記録し、中はたどらない
+def _flow_nodes(node: _YamlNode, path: ItemPath) -> dict[ItemPath, _YamlNode]:
+    """ほかのフロー形式の中にないフロー形式のコレクションを、パス → ノードで集める。"""
+    # フロー形式のコレクション: 記録し、中はたどらない
     if node.flow:
-        return {path: (node.start, node.end)}
-    ranges: dict[ItemPath, tuple[int, int]] = {}
+        return {path: node}
+    nodes: dict[ItemPath, _YamlNode] = {}
     for child_path, child in _children(node, path):
-        ranges.update(_flow_ranges(child, child_path))
-    return ranges
+        nodes.update(_flow_nodes(child, child_path))
+    return nodes
+
+
+def _unquoted_count(node: _YamlNode) -> int:
+    """ノードの配下の、引用符が要る引用符なしの文字列（キーを含む）を数える。"""
+    nested = [*node.items, *(part for pair in node.pairs for part in pair)]
+    return int(node.unquoted) + sum(_unquoted_count(child) for child in nested)
 
 
 def _same_value(left: str, right: str) -> bool:
@@ -250,23 +319,26 @@ def _restore_flow_text(dumped: str, original: str) -> str:
     dumped_root = _compose(dumped, file=None)
     if original_root is None or dumped_root is None:
         return dumped
-    original_ranges = _flow_ranges(original_root, ())
-    dumped_ranges = _flow_ranges(dumped_root, ())
+    original_nodes = _flow_nodes(original_root, ())
+    dumped_nodes = _flow_nodes(dumped_root, ())
     pieces: list[str] = []
     copied = 0
     # ほかの範囲に含まれない範囲だけのため、前から順につなぐ
-    for path, (start, end) in sorted(dumped_ranges.items(), key=lambda item: item[1][0]):
+    for path, node in sorted(dumped_nodes.items(), key=lambda item: item[1].start):
         # エイリアスのパスは参照先と同じ範囲を持つ: 置き換えた範囲を重ねてつながない
-        if path not in original_ranges or start < copied:
+        if path not in original_nodes or node.start < copied:
             continue
-        source_start, source_end = original_ranges[path]
-        source = original[source_start:source_end]
-        current = dumped[start:end]
+        source_node = original_nodes[path]
+        source = original[source_node.start : source_node.end]
+        current = dumped[node.start : node.end]
         # 同じ文字列: 置き換えても変わらないため、値を読まずに残す
         if source == current or not _same_value(source, current):
             continue
-        pieces += [dumped[copied:start], source]
-        copied = end
+        # 同じ値の書き込みで引用符を付けた: 元の文字列に戻すと引用符が外れるため、書き出したまま残す
+        if _unquoted_count(source_node) != _unquoted_count(node):
+            continue
+        pieces += [dumped[copied : node.start], source]
+        copied = node.end
     return "".join([*pieces, dumped[copied:]])
 
 
@@ -301,7 +373,23 @@ def _indent_of(original: str) -> dict[str, int]:
 
 
 def _represent_str(representer: Representer, data: str) -> object:
-    """改行を含む引用符なしの文字列をブロックのリテラル（`|-`）で書く。"""
+    """改行を含む文字列をブロックのリテラル（`|-`）、型が変わる文字列を引用符つきで書く。"""
     if "\n" in data:
-        return representer.represent_scalar("tag:yaml.org,2002:str", data, style="|")
-    return representer.represent_scalar("tag:yaml.org,2002:str", data)
+        return representer.represent_scalar(_TEXT_TAG, data, style="|")
+    return representer.represent_scalar(
+        _TEXT_TAG, data, style=None if reads_as_string(data) else "'"
+    )
+
+
+def _represent_unquoted_text(representer: Representer, data: _UnquotedText) -> object:
+    """変えていない引用符なしの文字列を、引用符なしのまま書く。"""
+    return representer.represent_scalar(_TEXT_TAG, str(data), style="")
+
+
+def _represent_anchored_text(representer: Representer, data: PlainScalarString) -> object:
+    """アンカー付きで読んだ文字列を元のまま書き、代入で型だけを引き継いだ文字列は `str` と同じに書く。"""
+    # 書き出しの途中で名前の無いアンカーが作られるため、アンカーの有無は名前で判定する
+    anchor = data.yaml_anchor(any=True)
+    if anchor is None or anchor.value is None:
+        return _represent_str(representer, str(data))
+    return representer.represent_scalar(_TEXT_TAG, str(data), style="", anchor=anchor)

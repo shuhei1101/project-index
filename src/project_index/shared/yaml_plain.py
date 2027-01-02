@@ -4,11 +4,14 @@ import re
 from functools import lru_cache
 from typing import TYPE_CHECKING
 
-from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap
-from ruamel.yaml.nodes import ScalarNode
 
-from project_index.shared.yaml_io import YAML_INDENT, YAML_WIDTH, dump_roundtrip
+from project_index.shared.yaml_io import (
+    YAML_INDENT,
+    YAML_WIDTH,
+    dump_roundtrip,
+    reads_as_string,
+)
 
 if TYPE_CHECKING:
     from project_index.shared.json_types import YamlObject, YamlValue
@@ -23,10 +26,6 @@ _ESCAPED = re.compile(
 _LEADING_INDICATOR = re.compile(r"""[#,\[\]{}&*!|>'"%@` ]|[-?:](?: |\Z)|---|\.\.\.""")
 # 空でない行の前の改行（空の行には字下げを付けない）
 _LINE_START = re.compile(r"\n(?=[^\n])")
-
-_resolver = YAML(typ="rt", pure=True).resolver
-# 規則は最初の `resolve` で 1 件ずつ追加される: スレッドで共有する前に 1 回呼んで揃える
-_TEXT_TAG = str(_resolver.resolve(ScalarNode, "a", (True, False)))
 
 
 class _UnsupportedValueError(Exception):
@@ -151,7 +150,7 @@ def _is_plain(text: str) -> bool:
     if _LEADING_INDICATOR.match(text):
         return False
     # 数値・真偽値・日付などに見える文字列: 引用符が要る
-    return str(_resolver.resolve(ScalarNode, text, (True, False))) == _TEXT_TAG
+    return reads_as_string(text)
 
 
 def _literal(text: str, column: int) -> str:

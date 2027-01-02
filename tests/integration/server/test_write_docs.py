@@ -10,9 +10,10 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from itertools import accumulate
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
+from ruamel.yaml import YAML
 
 from project_index.shared.hashing import content_hash, value_hash
 from project_index.shared.narrowing import as_yaml_list
@@ -5874,6 +5875,131 @@ def test_normal_when_flow_style_preserved(
     # 検証
     assert not result.is_error
     assert target.read_text(encoding="utf-8") == FLOW_DOC.replace("weight: 1", "weight: 2")
+    assert dig(result.data, "results", 0, "diff") == "- weight: 1\n+ weight: 2"
+
+
+# キーの名前を制限しない辞書の項目 `extra` を持つスキーマ
+AMBIGUOUS_SCHEMA = (
+    "type: object\n"
+    "properties:\n"
+    "  id: {type: string}\n"
+    "  name: {type: string}\n"
+    "  extra: {type: object, additionalProperties: {type: string}}\n"
+)
+
+
+def _load_yaml11(path: Path) -> YamlObject:
+    """文書のファイルを YAML 1.1 の規則で読む。"""
+    yaml = YAML(typ="safe", pure=True)
+    return cast("YamlObject", yaml.load(f"%YAML 1.1\n---\n{path.read_text(encoding='utf-8')}"))
+
+
+def test_normal_when_yaml11_ambiguous_strings_quoted(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    sample_file_set: Callable[..., dict[str, str]],
+) -> None:
+    """書き込んだ文字列のうち、YAML 1.1 で数や真偽値になるものに引用符を付けて書き出す（正常系）。"""
+    # 準備
+    files = sample_file_set(
+        **{
+            "schemas/sample.schema.yaml": AMBIGUOUS_SCHEMA,
+            "docs/doc-1.yaml": "id: doc-1\nname: 文書 1\nslot: {start: 7:02}\nitems:\n  - 導入\n",
+            "docs/doc-2.yaml": "id: doc-2\nname: 文書 2\nclock: 旧時刻\n",
+        }
+    )
+    source, env, worktree = _setup(make_source, make_server, add_worktree, files)
+    common = {"cwd": str(source.folder), "worktree": str(worktree)}
+    docs = worktree / "docs"
+    extra = {
+        "a": "7:02",
+        "b": "12:30:45",
+        "c": "1:2.5",
+        "d": "on",
+        "e": "No",
+        "f": "y",
+        "g": "99:99",
+        "h": "導入",
+        "on": "x",
+    }
+    data = {"id": "doc-3", "name": "文書 3", "extra": extra}
+    # 実行
+    created = env.call(
+        "write_docs",
+        **common,
+        operations=[{"op": "create", "kind": "sample", "id": "doc-3", "data": data}],
+    )
+    updated = env.call(
+        "write_docs",
+        **common,
+        operations=[
+            _update(
+                "doc-1",
+                _version(docs / "doc-1.yaml"),
+                set={"slot": {"start": "7:02"}},
+                add_to={"items": ["23:05"]},
+            )
+        ],
+    )
+    replaced = env.call(
+        "write_docs",
+        **common,
+        operations=[
+            {
+                "op": "replace_text",
+                "filter": {"field": "id", "op": "eq", "values": ["doc-2"]},
+                "old": "旧時刻",
+                "new": "7:02",
+            }
+        ],
+    )
+    # 検証
+    assert dig(created.data, "results", 0, "status") == "created"
+    assert (docs / "doc-3.yaml").read_text(encoding="utf-8") == (
+        "id: doc-3\nname: 文書 3\nextra:\n"
+        "  a: '7:02'\n  b: '12:30:45'\n  c: '1:2.5'\n  d: 'on'\n  e: 'No'\n  f: 'y'\n"
+        "  g: 99:99\n  h: 導入\n  'on': x\n"
+    )
+    assert _load_yaml11(docs / "doc-3.yaml") == data
+    assert dig(updated.data, "results", 0, "status") == "updated"
+    updated_doc = _load_yaml11(docs / "doc-1.yaml")
+    assert "start: '7:02'" in (docs / "doc-1.yaml").read_text(encoding="utf-8")
+    assert "  - '23:05'\n" in (docs / "doc-1.yaml").read_text(encoding="utf-8")
+    assert updated_doc["slot"] == {"start": "7:02"}
+    assert updated_doc["items"] == ["導入", "23:05"]
+    assert dig(replaced.data, "results", 0, "status") == "updated"
+    assert (docs / "doc-2.yaml").read_text(encoding="utf-8") == (
+        "id: doc-2\nname: 文書 2\nclock: '7:02'\n"
+    )
+    assert _load_yaml11(docs / "doc-2.yaml")["clock"] == "7:02"
+
+
+# YAML 1.1 で数や真偽値になる引用符なしの文字列を、値・キー・フロー形式に持つ文書
+AMBIGUOUS_DOC = "id: doc-1\nname: 文書 1\nclock: 7:02\non: x\nslot: {start: 7:02}\nweight: 1\n"
+
+
+def test_normal_when_unchanged_plain_strings_preserved(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    sample_file_set: Callable[..., dict[str, str]],
+) -> None:
+    """YAML 1.1 で数や真偽値になる引用符なしの文字列を、変更していない項目では元のまま残す（正常系）。"""
+    # 準備
+    files = sample_file_set(**{"docs/doc-1.yaml": AMBIGUOUS_DOC})
+    source, env, worktree = _setup(make_source, make_server, add_worktree, files)
+    target = worktree / "docs" / "doc-1.yaml"
+    # 実行
+    result = env.call(
+        "write_docs",
+        cwd=str(source.folder),
+        worktree=str(worktree),
+        operations=[_update("doc-1", _version(target), set={"weight": 2})],
+    )
+    # 検証
+    assert not result.is_error
+    assert target.read_text(encoding="utf-8") == AMBIGUOUS_DOC.replace("weight: 1", "weight: 2")
     assert dig(result.data, "results", 0, "diff") == "- weight: 1\n+ weight: 2"
 
 

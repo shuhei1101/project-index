@@ -1818,6 +1818,8 @@ files:
   description: YAML の読み込みと、往復編集の読み書きを受け持ち、共通の yaml_io.py を修正するときに参照する。
   tags:
   - topic:共通
+  - topic:yaml
+  - tool:ruamel.yaml
 - path: project_index/migrations/project-index/2/steps.yaml
   name: 配信元の設定のバージョン 2 への移し替えの手順
   description: '`documents[].type` の削除と `metadata` の固定値・参照の持ち替えを受け持ち、`project-index migrate` のバージョン 2 の手順を修正するときに参照する。'
