@@ -280,13 +280,12 @@ def test_reads_as_string(text: str, expected: bool) -> None:  # noqa: FBT001
 def test_dump_roundtrip_when_yaml11_ambiguous(data: dict[str, object], expected: str) -> None:
     """YAML 1.1 で文字列以外になる文字列に引用符を付け、1.1 でも同じ値で読める（正常系）。"""
     # 準備
-    yaml11 = YAML(typ="safe", pure=True)
-    yaml11.version = (1, 1)
+    yaml = YAML(typ="safe", pure=True)
     # 実行
     result = dump_roundtrip(CommentedMap(data))
     # 検証
     assert result == expected
-    assert yaml11.load(result) == data
+    assert yaml.load(f"%YAML 1.1\n---\n{result}") == data
 
 
 def test_dump_roundtrip_when_plain_unchanged() -> None:
