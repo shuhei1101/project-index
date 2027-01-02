@@ -5270,7 +5270,7 @@ refs:
     type: references
     when: '`@file` の大きさの上限を変える際に、引数の文字列で書き込める量の上限を確認する。'
   - to: LIB-4
-    item: catalogs[API].entries[YAML.version]
+    item: catalogs[API].entries[VersionedResolver]
     type: references
     when: 引用符を付ける文字列の条件を変える際に、YAML 1.1 の規則の判定方法と実測の結果を確認する。
 test_file: tests/integration/server/test_write_docs.py

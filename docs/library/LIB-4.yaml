@@ -26,12 +26,12 @@ catalogs:
       - name: YAML(typ="safe")
         kind: クラス
         purpose: 素の値で読み込む。`pure=False` で ruamel.yaml.clib の C の解析を使用し、読めないときだけ `pure=True` で読み直す
-      - name: YAML.resolver
-        kind: 属性
-        purpose: 引用符なしの文字列が、数値・真偽値・日付などの別の型として読み込まれるかを、書き出しの前に判定する（`resolve`）
-      - name: YAML.version
-        kind: 属性
-        purpose: '`(1, 1)` を指定した `YAML()` の `resolver` で、YAML 1.1 の規則による型を判定する'
+      - name: VersionedResolver.resolve
+        kind: 関数
+        purpose: 引用符なしの文字列が、数値・真偽値・日付などの別の型として読み込まれるかを、書き出しの前に判定する
+      - name: VersionedResolver
+        kind: クラス
+        purpose: '`version` に `(1, 2)` と `(1, 1)` を指定し、YAML のバージョンごとの型の判定の規則を用意する'
       - name: PlainScalarString
         kind: クラス
         purpose: アンカー付きの引用符なしの文字列の型。アンカーの名前の有無で、読み込んだ値と書き込んだ値を区別する
@@ -67,6 +67,7 @@ verification:
     `YAML.version = (1, 1)` の `resolve` と、PyYAML 6.0.5 の `SafeLoader` の規則を比べた（2027-01-02）。
     PyYAML で文字列以外になる 1,298 件は、全て YAML 1.1 の規則でも文字列以外になった。
     YAML 1.1 の規則でのみ文字列以外になるのは、`y`・`Y`・`n`・`N` の 4 件だった。
+    `VersionedResolver(version=(1, 1))` の `resolve` でも、298,639 件のうち PyYAML で文字列以外になる 12,352 件の全てを判定できた（2027-01-02）。
 
     引用符なしの文字列を `ScalarString` を継承しない `str` の派生クラスで読み込み、
     `str` の書き出しにのみ引用符を付ける試作を動かした（2027-01-02）。
@@ -89,7 +90,7 @@ limitations:
   - item: C 実装のローダー
     content: '`ruamel.yaml.clib` ではコメントが残らない'
   - item: 規則の遅延読み込み
-    content: '`YAML.resolver` は、最初の `resolve` で型の判定の規則を 1 件ずつ追加する。複数のスレッドで共有する場合は、共有の前に `resolve` を 1 回呼んで規則を揃える'
+    content: '`VersionedResolver` は、最初の `resolve` で型の判定の規則を 1 件ずつ追加する。複数のスレッドで共有する場合は、共有の前に `resolve` を 1 回呼んで規則を揃える'
   - item: 1 行で書き出すキーの長さ
     content: キーの文字数とタグの文字数（文字列は `!!str` の 5 文字）の和が 128 以上のキーは、`? ` で始まる書式で書き出す
   - item: 代入時の型の引き継ぎ

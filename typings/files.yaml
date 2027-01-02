@@ -10,6 +10,16 @@ files:
   related:
   - to: LIB-4
     type: see_also
+- path: ruamel/yaml/constructor.pyi
+  name: ruamel.yaml の Constructor の型の宣言
+  description: pyright の strict で使用する Constructor のスカラーの読み込みの型を受け持ち、YAML の値を独自の型で読み込む処理の型を修正する際に参照する。
+  tags:
+  - topic:型ヒント
+  - tool:ruamel.yaml
+  - tool:pyright
+  related:
+  - to: LIB-4
+    type: see_also
 - path: ruamel/yaml/main.pyi
   name: ruamel.yaml の YAML クラスの型の宣言
   description: pyright の strict で使用する YAML クラスの読み込み・書き出しの型を受け持ち、ruamel.yaml の読み書きの型を修正するときに参照する。
@@ -36,6 +46,26 @@ files:
   tags:
   - topic:型ヒント
   - tool:pyright
+- path: ruamel/yaml/resolver.pyi
+  name: ruamel.yaml の型の判定の型の宣言
+  description: pyright の strict で使用する、YAML のバージョンごとの型の判定の型を受け持ち、引用符の要否を判定する処理の型を修正する際に参照する。
+  tags:
+  - topic:型ヒント
+  - tool:ruamel.yaml
+  - tool:pyright
+  related:
+  - to: LIB-4
+    type: see_also
+- path: ruamel/yaml/scalarstring.pyi
+  name: ruamel.yaml の文字列の型の宣言
+  description: pyright の strict で使用する、引用符の種類とアンカーを持つ文字列の型を受け持ち、YAML の文字列の書式を扱う処理の型を修正する際に参照する。
+  tags:
+  - topic:型ヒント
+  - tool:ruamel.yaml
+  - tool:pyright
+  related:
+  - to: LIB-4
+    type: see_also
 checkpoint:
   commit: b993fd808f7e5508c0f2e02101c1f615d2b4674b
   reviewed: []
