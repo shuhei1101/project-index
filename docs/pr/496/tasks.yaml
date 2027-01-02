@@ -79,7 +79,9 @@ tasks:
     updated_by: planner
     updated_at: '2027-01-02T05:24:17.916577+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-02T05:39:31.096626+00:00'
   - process: ドキュメント修正
     status: done
     note: docs/library/LIB-4.yaml
