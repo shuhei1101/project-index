@@ -1,0 +1,44 @@
+$ テスト実行方法の lint 層（TL-6）の run_all と同じ検査を、検査ごとに並行して実行した
+対象の commit: f48f0d71（src・tests・typings・docs/pr/496/反映作業 を含む）
+==== ruff check .
+All checks passed!
+exit=0
+==== ruff format --check .
+1409 files already formatted
+exit=0
+==== basedpyright（ベースラインとの差分）
+updated undefined with 865 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+exit=0 diff=0
+==== complexipy src tests scripts
+    planned_status 5  ✅  PASSED  
+    regressions 10  ✅  PASSED  
+
+All functions are within the allowed complexity.
+────────────────────────── 🎉 Analysis completed! 🎉 ───────────────────────────
+exit=0
+==== lint-imports
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 282 files, 1187 dependencies.
+--------------------------------------
+
+パッケージ全体の依存の向き KEPT
+features の中の依存の向き KEPT
+integrations の独立 KEPT
+
+Contracts: 3 kept, 0 broken.
+exit=0
