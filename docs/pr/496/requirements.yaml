@@ -32,6 +32,18 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2027-01-02T05:28:59.646215+00:00'
+  - page: docs/scenario/SC-7.yaml
+    new: false
+    change: タグ topic:引用符 を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-02T05:35:55.798901+00:00'
+  - page: docs/interface/IF-7.yaml
+    new: false
+    change: タグ topic:引用符 を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-02T05:35:55.798901+00:00'
 scope_out:
   - item: describe とエラーの応答に使用する YAML の書き出し（_dump_yaml・_yaml）
     reason: ファイルへ保存せず、エージェントが文として参照する文字列を作る処理のため。要望は書き込んだ値を対象にしている
