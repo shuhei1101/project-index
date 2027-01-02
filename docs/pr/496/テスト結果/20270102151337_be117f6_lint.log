@@ -1,5 +1,5 @@
 $ テスト実行方法の lint 層（TL-6）の run_all と同じ検査を、検査ごとに並行して実行した
-対象の commit: 94c3b05a
+対象の commit: be117f6
 ==== ruff check .
 All checks passed!
 exit=0
